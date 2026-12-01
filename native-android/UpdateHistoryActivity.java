@@ -46,8 +46,8 @@ public final class UpdateHistoryActivity extends Activity {
         String cached = prefs.getString("releases", "");
         if (!cached.isEmpty()) {
             try { render(new JSONArray(cached)); status.setText("Release history · saved"); }
-            catch (Exception ignored) { }
-        }
+            catch (Exception ignored) { render(new JSONArray()); status.setText("Preview build · release not published"); }
+        } else { render(new JSONArray()); status.setText("Preview build · release not published"); }
         load();
     }
 
@@ -105,7 +105,7 @@ public final class UpdateHistoryActivity extends Activity {
                     releases = new JSONArray(out.toString("UTF-8"));
                 }
                 prefs.edit().putString("releases", releases.toString()).apply();
-                main.post(() -> { if (!isFinishing()) { render(releases); status.setText(releases.length() + " releases · newest first"); } });
+                main.post(() -> { if (!isFinishing()) { render(releases); status.setText(releases.length() == 0 ? "Preview build · no public releases yet" : "Preview build · " + releases.length() + " public releases"); } });
             } catch (Exception error) {
                 main.post(() -> { if (!isFinishing()) { status.setText("Couldn't refresh release history"); if (entries.getChildCount() == 0) showRetry(); } });
             } finally { if (connection != null) connection.disconnect(); }
@@ -122,6 +122,13 @@ public final class UpdateHistoryActivity extends Activity {
 
     private void render(JSONArray releases) {
         entries.removeAllViews();
+        boolean currentVersionPublished = false;
+        for (int i = 0; i < releases.length(); i++) {
+            JSONObject item = releases.optJSONObject(i);
+            if (item != null && safeVersion(item.optString("tag_name", "")).replaceFirst("^[vV]", "").equals("3.8.1")) currentVersionPublished = true;
+        }
+        boolean previewAdded = !currentVersionPublished;
+        if (previewAdded) addPreviewEntry();
         for (int i = 0; i < releases.length(); i++) {
             JSONObject release = releases.optJSONObject(i); if (release == null) continue;
             String version = safeVersion(release.optString("tag_name", "Version"));
@@ -136,7 +143,7 @@ public final class UpdateHistoryActivity extends Activity {
             LinearLayout heading = new LinearLayout(this); heading.setGravity(Gravity.CENTER_VERTICAL);
             TextView versionText = text(version, 18, Color.WHITE, true);
             heading.addView(versionText, new LinearLayout.LayoutParams(0, -2, 1));
-            if (i == 0) {
+            if (i == 0 && !previewAdded) {
                 TextView latest = text("LATEST", 9, 0xffffb27d, true);
                 latest.setPadding(dp(10), dp(6), dp(10), dp(6));
                 latest.setBackground(shape(0xff382419, 18)); heading.addView(latest);
@@ -163,6 +170,29 @@ public final class UpdateHistoryActivity extends Activity {
             }
         }
         if (entries.getChildCount() == 0) showRetry();
+    }
+
+    private void addPreviewEntry() {
+        LinkedHashMap<String, ArrayList<String>> notes = parseNotes(
+            "Added:\n- Installable Zekify 3.8.1 preview build with the latest native Android changes\n- Three-dot pulsing splash loader and improved match skeleton shimmer\n- Eight recommended matches, with hot matches placed first\nFixed:\n- Internet reachability check so Wi-Fi or mobile data without working internet stays on the offline screen\n- Mini and fullscreen play/pause indicators follow the actual playback state\n- Lock and unlock icons, status feedback, and Cast device chooser integration\nImproved:\n- Mini-player controls, cast icon visibility, and fullscreen controls without the black control background\n- Original fullscreen source picker styling preserved; mini-player source selection remains separate\n- Offline team badge coverage with genuine provider-logo fallback when a bundled badge is unavailable\nRemoved:\n- Redundant settings icons from mini and fullscreen player controls\n- Follows screen and follow functionality"
+        );
+        LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(16), dp(15), dp(16), dp(16)); card.setBackground(shape(0xff111111, 20));
+        LinearLayout.LayoutParams cardP = new LinearLayout.LayoutParams(-1, -2); cardP.bottomMargin = dp(12); entries.addView(card, cardP);
+        LinearLayout heading = new LinearLayout(this); heading.setGravity(Gravity.CENTER_VERTICAL);
+        TextView versionText = text("3.8.1", 18, Color.WHITE, true); heading.addView(versionText, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView preview = text("TEST BUILD", 9, 0xffffb27d, true); preview.setPadding(dp(10), dp(6), dp(10), dp(6)); preview.setBackground(shape(0xff382419, 18)); heading.addView(preview);
+        card.addView(heading);
+        TextView note = text("Unreleased preview · installable test build only", 10, 0xff858585, false);
+        LinearLayout.LayoutParams noteP = new LinearLayout.LayoutParams(-1, -2); noteP.topMargin = dp(6); card.addView(note, noteP);
+        View divider = new View(this); divider.setBackgroundColor(0xff292929);
+        LinearLayout.LayoutParams dividerP = new LinearLayout.LayoutParams(-1, dp(1)); dividerP.topMargin = dp(13); dividerP.bottomMargin = dp(2); card.addView(divider, dividerP);
+        addSection(card, "Added", notes.get("Added"), 0xff83d6a4);
+        addSection(card, "Fixed", notes.get("Fixed"), ORANGE);
+        addSection(card, "Improved", notes.get("Improved"), 0xff8dbdff);
+        addSection(card, "Removed", notes.get("Removed"), 0xffe28d8d);
+        TextView footer = text("This build has not been published as a public release.", 10, 0xff858585, false);
+        LinearLayout.LayoutParams footerP = new LinearLayout.LayoutParams(-1, -2); footerP.topMargin = dp(14); card.addView(footer, footerP);
     }
 
     private String safeVersion(String value) {
