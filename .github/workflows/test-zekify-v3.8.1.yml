@@ -56,6 +56,7 @@ jobs:
           grep -q 'panel(i == sourceIndex ? 0xffff8a3d : 0xe6242424, 22)' native-android/PlayerActivity.java
           grep -q 'renderMiniSources' native-android/MainActivity.java
           grep -q 'locked ? "zekify_ic_unlock" : "zekify_ic_lock"' native-android/PlayerActivity.java
+          grep -q 'webPlaybackStateTicker' native-android/PlayerActivity.java
       - name: Verify Material Motion, predictive back, and splash screen
         run: |
           grep -q 'setDuration(300L)' native-android/MainActivity.java
