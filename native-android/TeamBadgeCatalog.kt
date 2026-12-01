@@ -40,13 +40,6 @@ object TeamBadgeCatalog {
             }
         }
 
-        record.optJSONArray("aliases")?.let { aliases ->
-            for (i in 0 until aliases.length()) {
-                val alias = aliases.optString(i, "")
-                if (alias.isNotBlank()) candidates.add(normalize(alias))
-            }
-        }
-
         for (candidate in candidates) {
             val value = entries.opt(candidate) ?: continue
             val path = when (value) {
