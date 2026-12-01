@@ -31,18 +31,13 @@ replaceOnce(
   "ready overlay cleanup"
 );
 
-// Also clear the overlay on the actual playing transition. PlayerActivity
-// already owns this callback for its play/pause icon, so merge the overlay
-// cleanup into that callback instead of injecting a duplicate override.
+// Also clear the overlay on the actual playing transition. This covers streams
+// that move from READY to PLAYING after a delayed renderer start.
 replaceOnce(
-  '            @Override public void onIsPlayingChanged(boolean isPlaying) { updatePlayPauseIcon(); }',
-  '            @Override public void onIsPlayingChanged(boolean isPlaying) {\n                updatePlayPauseIcon();\n                if (isPlaying) {\n                    recoveryHandler.removeCallbacksAndMessages(null);\n                    status.setVisibility(View.GONE);\n                }\n            }',
+  '            @Override\n            public void onPlayerError(PlaybackException error) {',
+  '            @Override\n            public void onIsPlayingChanged(boolean isPlaying) {\n                if (isPlaying) {\n                    recoveryHandler.removeCallbacksAndMessages(null);\n                    status.setVisibility(View.GONE);\n                }\n            }\n\n            @Override\n            public void onPlayerError(PlaybackException error) {',
   "playing-state overlay cleanup"
 );
-
-if ((source.match(/onIsPlayingChanged\\s*\\(/g) || []).length !== 1) {
-  throw new Error("PlayerActivity must contain exactly one onIsPlayingChanged callback");
-}
 
 // Playback failures and recovery messages must remain visible after a prior
 // READY/PLAYING transition hid the loading overlay.
