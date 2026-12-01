@@ -583,7 +583,7 @@ public class PlayerActivity extends Activity {
                 });
             }
         }
-        lockButton = playerIconButton("unlock", "Lock player controls");
+        lockButton = playerIconButton("lock", "Lock player controls");
         LinearLayout.LayoutParams lockParams = new LinearLayout.LayoutParams(dp(40), dp(46));
         lockParams.leftMargin = dp(2);
         toolbar.addView(lockButton, lockParams);
@@ -591,7 +591,7 @@ public class PlayerActivity extends Activity {
         try {
             castRouteButton = new MediaRouteButton(this);
             castRouteButton.setBackgroundColor(Color.TRANSPARENT);
-            CastButtonFactory.setUpMediaRouteButton(getApplicationContext(), castRouteButton);
+            configureCastButton(castRouteButton);
             toolbar.addView(castRouteButton, new LinearLayout.LayoutParams(dp(44), dp(46)));
         } catch (Exception ignored) { castRouteButton = null; }
         FrameLayout.LayoutParams barParams =
@@ -602,11 +602,7 @@ public class PlayerActivity extends Activity {
         playbackControls.setOrientation(LinearLayout.HORIZONTAL);
         playbackControls.setGravity(Gravity.CENTER);
         playbackControls.setPadding(dp(8), dp(4), dp(8), dp(4));
-        GradientDrawable playbackGlass = new GradientDrawable();
-        playbackGlass.setColor(0xB8121212);
-        playbackGlass.setCornerRadius(dp(26));
-        playbackGlass.setStroke(dp(1), 0x44ffffff);
-        playbackControls.setBackground(playbackGlass);
+        playbackControls.setBackgroundColor(Color.TRANSPARENT);
         muteButton = playerIconButton("volume_up", "Mute sound");
         playbackControls.addView(muteButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
         muteButton.setOnClickListener(v -> toggleMute());
@@ -619,9 +615,6 @@ public class PlayerActivity extends Activity {
         View forwardButton = playerIconButton("forward", "Forward 10 seconds");
         playbackControls.addView(forwardButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
         forwardButton.setOnClickListener(v -> { seekBy(10000L); scheduleControlsHide(); });
-        View qualityButton = playerIconButton("settings", "Stream settings and quality");
-        playbackControls.addView(qualityButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
-        qualityButton.setOnClickListener(v -> chooseQuality());
         View fitButton = playerIconButton("fit", "Change video fit");
         playbackControls.addView(fitButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
         fitButton.setOnClickListener(v -> toggleResizeMode());
@@ -673,6 +666,16 @@ public class PlayerActivity extends Activity {
         holder.setClickable(true);
         holder.setFocusable(true);
         return holder;
+    }
+
+    private void configureCastButton(MediaRouteButton button) {
+        CastButtonFactory.setUpMediaRouteButton(this, button);
+        android.graphics.drawable.Drawable indicator = getDrawable(R.drawable.zekify_ic_cast);
+        if (indicator != null) {
+            indicator = indicator.mutate();
+            if (Build.VERSION.SDK_INT >= 21) indicator.setTint(Color.WHITE);
+            button.setRemoteIndicatorDrawable(indicator);
+        }
     }
 
     private View playerIconButton(String icon, String description) {
@@ -802,7 +805,7 @@ public class PlayerActivity extends Activity {
         toast.bringToFront();
         toast.setClickable(false);
         toast.setFocusable(false);
-        controlsHandler.postDelayed(() -> { if (toast.getParent() == root) root.removeView(toast); }, locked ? 5000L : 1300L);
+        controlsHandler.postDelayed(() -> { if (toast.getParent() == root) root.removeView(toast); }, 1300L);
     }
 
     private void unlockScreen() {
@@ -1084,8 +1087,9 @@ public class PlayerActivity extends Activity {
         Toast.makeText(this, "Sending stream to Cast device…", Toast.LENGTH_SHORT).show();
     }
 
-    private void togglePlayback(){if(player!=null){if(player.isPlaying())player.pause();else player.play();updatePlayPauseIcon();}else if(webView!=null&&webView.getVisibility()==View.VISIBLE){webView.evaluateJavascript("(function(){var v=document.querySelector('video');if(v){if(v.paused)v.play();else v.pause();}})()",null);webViewPlaying=!webViewPlaying;updatePlayPauseIcon();}scheduleControlsHide();}
-    private void updatePlayPauseIcon(){boolean playing=player!=null?player.isPlaying():webViewPlaying;if(!(playPauseButton instanceof ViewGroup)||((ViewGroup)playPauseButton).getChildCount()==0)return;View child=((ViewGroup)playPauseButton).getChildAt(0);if(child instanceof ImageView){int icon=getResources().getIdentifier(playing?"zekify_ic_pause":"zekify_ic_play","drawable",getPackageName());if(icon!=0)((ImageView)child).setImageResource(icon);}if(playPauseButton!=null)playPauseButton.setContentDescription(playing?"Pause playback":"Play playback");}
+    private void togglePlayback(){if(player!=null){if(player.isPlaying())player.pause();else player.play();updatePlayPauseIcon();}else if(webView!=null&&webView.getVisibility()==View.VISIBLE){webView.evaluateJavascript("(function(){var v=document.querySelector('video');if(v){if(v.paused){var p=v.play();if(p&&p.catch)p.catch(function(){});}else v.pause();return !!v&&!v.paused;}return false;})()",value->applyPlayPauseIcon("true".equals(value)));}scheduleControlsHide();}
+    private void updatePlayPauseIcon(){if(player!=null){applyPlayPauseIcon(player.isPlaying());return;}if(webView!=null&&webView.getVisibility()==View.VISIBLE){webView.evaluateJavascript("(function(){var v=document.querySelector('video');return !!v&&!v.paused;})()",value->applyPlayPauseIcon("true".equals(value)));return;}applyPlayPauseIcon(webViewPlaying);}
+    private void applyPlayPauseIcon(boolean playing){if(!(playPauseButton instanceof ViewGroup)||((ViewGroup)playPauseButton).getChildCount()==0)return;View child=((ViewGroup)playPauseButton).getChildAt(0);if(child instanceof ImageView){int icon=getResources().getIdentifier(playing?"zekify_ic_pause":"zekify_ic_play","drawable",getPackageName());if(icon!=0)((ImageView)child).setImageResource(icon);}if(playPauseButton!=null)playPauseButton.setContentDescription(playing?"Pause playback":"Play playback");}
 
     private JSONObject currentSource() {
         return sources == null ? null : sources.optJSONObject(sourceIndex);
@@ -1393,7 +1397,7 @@ public class PlayerActivity extends Activity {
         }
         if (timelinePanel != null) timelinePanel.setVisibility(visible && player != null && playerView != null && playerView.getVisibility() == View.VISIBLE ? View.VISIBLE : View.GONE);
         if (timelinePanel != null && timelinePanel.getVisibility() == View.VISIBLE) timelinePanel.bringToFront();
-        if (visible) scheduleControlsHide();
+        if (visible) { updatePlayPauseIcon(); scheduleControlsHide(); }
         else controlsHandler.removeCallbacks(hideControlsTask);
     }
 
