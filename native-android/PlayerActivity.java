@@ -106,7 +106,7 @@ public class PlayerActivity extends Activity {
     private boolean controlsVisible = true;
     private boolean screenLocked = false;
     private boolean muted = false;
-    private View lockButton, muteButton, unlockButton;
+    private View lockButton, muteButton, unlockButton, playPauseButton;
     private final Runnable hideControlsTask = () -> setControlsVisible(false);
 
     @Override
@@ -554,14 +554,37 @@ public class PlayerActivity extends Activity {
         lockParams.leftMargin = dp(2);
         toolbar.addView(lockButton, lockParams);
         lockButton.setOnClickListener(v -> lockScreen());
-        muteButton = playerIconButton("volume_up", "Mute sound");
-        LinearLayout.LayoutParams muteParams = new LinearLayout.LayoutParams(dp(40), dp(46));
-        toolbar.addView(muteButton, muteParams);
-        muteButton.setOnClickListener(v -> toggleMute());
         FrameLayout.LayoutParams barParams =
             new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
         barParams.setMargins(dp(12), dp(12), dp(12), 0);
         root.addView(toolbar, barParams);
+        LinearLayout playbackControls = new LinearLayout(this);
+        playbackControls.setOrientation(LinearLayout.HORIZONTAL);
+        playbackControls.setGravity(Gravity.CENTER);
+        playbackControls.setPadding(dp(8), dp(4), dp(8), dp(4));
+        GradientDrawable playbackGlass = new GradientDrawable();
+        playbackGlass.setColor(0xB8121212);
+        playbackGlass.setCornerRadius(dp(26));
+        playbackGlass.setStroke(dp(1), 0x44ffffff);
+        playbackControls.setBackground(playbackGlass);
+        muteButton = playerIconButton("volume_up", "Mute sound");
+        playbackControls.addView(muteButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
+        muteButton.setOnClickListener(v -> toggleMute());
+        View rewindButton = playerIconButton("rewind", "Rewind 10 seconds");
+        playbackControls.addView(rewindButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
+        rewindButton.setOnClickListener(v -> { seekBy(-10000L); scheduleControlsHide(); });
+        playPauseButton = playerIconButton("pause", "Pause playback");
+        playbackControls.addView(playPauseButton, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        playPauseButton.setOnClickListener(v -> togglePlayback());
+        View forwardButton = playerIconButton("forward", "Forward 10 seconds");
+        playbackControls.addView(forwardButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
+        forwardButton.setOnClickListener(v -> { seekBy(10000L); scheduleControlsHide(); });
+        View qualityButton = playerIconButton("settings", "Stream settings and quality");
+        playbackControls.addView(qualityButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
+        qualityButton.setOnClickListener(v -> chooseQuality());
+        FrameLayout.LayoutParams playbackParams = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        playbackParams.bottomMargin = dp(62);
+        root.addView(playbackControls, playbackParams);
         buildGestureIndicator();
         buildUnlockControl();
         if (handedOffFromMain) {
@@ -966,14 +989,8 @@ public class PlayerActivity extends Activity {
             if (e.getAction() == MotionEvent.ACTION_UP) {
                 long now = System.currentTimeMillis();
                 if (!moved) {
-                    if (now - lastTap < 320) {
-                        if (x < view.getWidth() / 2f) seekBy(-10000); else seekBy(10000);
-                        lastTap = 0;
-                        if (!direct) return true;
-                    } else {
-                        lastTap = now;
-                        toggleControls();
-                    }
+                    lastTap = now;
+                    toggleControls();
                 }
                 return direct || moved;
             }
@@ -984,7 +1001,10 @@ public class PlayerActivity extends Activity {
             return direct;
         }
     }
-    private void seekBy(long delta){if(player==null)return;if(!player.isCurrentMediaItemSeekable()){Toast.makeText(this,"This live stream does not support rewind or forward.",Toast.LENGTH_SHORT).show();return;}player.seekTo(Math.max(0,player.getCurrentPosition()+delta));}
+    private void seekBy(long delta){if(player!=null){if(!player.isCurrentMediaItemSeekable()){Toast.makeText(this,"This live stream does not support rewind or forward.",Toast.LENGTH_SHORT).show();return;}player.seekTo(Math.max(0,player.getCurrentPosition()+delta));return;}if(webView!=null&&webView.getVisibility()==View.VISIBLE){webView.evaluateJavascript("(function(){var v=document.querySelector('video');if(v&&isFinite(v.duration)){v.currentTime=Math.max(0,Math.min(v.duration,v.currentTime+"+(delta/1000.0)+"));}})()",null);return;}Toast.makeText(this,"Seeking is unavailable for this source.",Toast.LENGTH_SHORT).show();}
+
+    private void togglePlayback(){if(player!=null){if(player.isPlaying())player.pause();else player.play();updatePlayPauseIcon();}else if(webView!=null&&webView.getVisibility()==View.VISIBLE){webView.evaluateJavascript("(function(){var v=document.querySelector('video');if(v){if(v.paused)v.play();else v.pause();}})()",null);}scheduleControlsHide();}
+    private void updatePlayPauseIcon(){if(!(playPauseButton instanceof ViewGroup)||((ViewGroup)playPauseButton).getChildCount()==0)return;View child=((ViewGroup)playPauseButton).getChildAt(0);if(child instanceof ImageView){int icon=getResources().getIdentifier(player!=null&&player.isPlaying()?"zekify_ic_pause":"zekify_ic_play","drawable",getPackageName());if(icon!=0)((ImageView)child).setImageResource(icon);}if(playPauseButton!=null)playPauseButton.setContentDescription(player!=null&&player.isPlaying()?"Pause playback":"Play playback");}
 
     private JSONObject currentSource() {
         return sources == null ? null : sources.optJSONObject(sourceIndex);
@@ -1282,6 +1302,7 @@ public class PlayerActivity extends Activity {
             }
         }
         if (timelinePanel != null) timelinePanel.setVisibility(visible && player != null && playerView != null && playerView.getVisibility() == View.VISIBLE ? View.VISIBLE : View.GONE);
+        if (timelinePanel != null && timelinePanel.getVisibility() == View.VISIBLE) timelinePanel.bringToFront();
         if (visible) scheduleControlsHide();
         else controlsHandler.removeCallbacks(hideControlsTask);
     }
