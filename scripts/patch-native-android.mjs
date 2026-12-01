@@ -265,6 +265,9 @@ for (const icon of [
  "zekify_ic_pause.xml",
  "zekify_ic_settings.xml",
  "zekify_ic_cast.xml",
+ "zekify_ic_x.xml",
+ "zekify_ic_tiktok.xml",
+ "zekify_ic_website.xml",
  "zekify_illustration_offline.xml",
  "zekify_illustration_empty_fixtures.xml"
 ]) {
