@@ -158,7 +158,7 @@ jobs:
           grep -q 'setRemoteIndicatorDrawable' native-android/MainActivity.java
           grep -q 'LinearLayout loadingDots=row()' native-android/MainActivity.java
           grep -q 'public void onPaused()' native-android/MainActivity.java
-          grep -q 'block,"alpha",0.42f,0.92f' native-android/MainActivity.java
+          grep -q 'card,"alpha",0.62f,1f' native-android/MainActivity.java
           ! grep -q 'ImageView miniSettings' native-android/MainActivity.java
           grep -q 'miniLocked?"unlock":"lock"' native-android/MainActivity.java
           grep -q 'OFFLINE_COUNTRIES' scripts/download-global-badges.mjs
