@@ -116,6 +116,7 @@ public class PlayerActivity extends Activity {
     private boolean muted = false;
     private View lockButton, muteButton, unlockButton, playPauseButton;
     private LinearLayout playbackControls;
+    private boolean webViewPlaying = true;
     private CastContext castContext;
     private CastSession castSession;
     private MediaRouteButton castRouteButton;
@@ -1083,7 +1084,7 @@ public class PlayerActivity extends Activity {
         Toast.makeText(this, "Sending stream to Cast device…", Toast.LENGTH_SHORT).show();
     }
 
-    private void togglePlayback(){if(player!=null){if(player.isPlaying())player.pause();else player.play();updatePlayPauseIcon();}else if(webView!=null&&webView.getVisibility()==View.VISIBLE){webView.evaluateJavascript("(function(){var v=document.querySelector('video');if(v){if(v.paused)v.play();else v.pause();}})()",null);}scheduleControlsHide();}
+    private void togglePlayback(){if(player!=null){if(player.isPlaying())player.pause();else player.play();updatePlayPauseIcon();}else if(webView!=null&&webView.getVisibility()==View.VISIBLE){webView.evaluateJavascript("(function(){var v=document.querySelector('video');if(v){if(v.paused)v.play();else v.pause();}})()",null);webViewPlaying=!webViewPlaying;updatePlayPauseIcon();}scheduleControlsHide();}
     private void updatePlayPauseIcon(){if(!(playPauseButton instanceof ViewGroup)||((ViewGroup)playPauseButton).getChildCount()==0)return;View child=((ViewGroup)playPauseButton).getChildAt(0);if(child instanceof ImageView){int icon=getResources().getIdentifier(player!=null&&player.isPlaying()?"zekify_ic_pause":"zekify_ic_play","drawable",getPackageName());if(icon!=0)((ImageView)child).setImageResource(icon);}if(playPauseButton!=null)playPauseButton.setContentDescription(player!=null&&player.isPlaying()?"Pause playback":"Play playback");}
 
     private JSONObject currentSource() {
@@ -1664,7 +1665,7 @@ public class PlayerActivity extends Activity {
         super.onUserLeaveHint();
         if (Build.VERSION.SDK_INT < 26
             || !getSharedPreferences("zekify_cache", MODE_PRIVATE).getBoolean("setting_floating_player", false)) return;
-        boolean playing = player != null && player.isPlaying();
+        boolean playing = player != null ? player.isPlaying() : webViewPlaying;
         boolean webPlaying = webView != null && webView.getVisibility() == View.VISIBLE && !webLoadFailed;
         if (!playing && !webPlaying) return;
         try {
