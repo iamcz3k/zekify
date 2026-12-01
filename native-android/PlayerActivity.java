@@ -22,6 +22,7 @@ import android.webkit.*;
 import android.widget.*;
 import android.widget.FrameLayout;
 
+import androidx.fragment.app.FragmentActivity;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MimeTypes;
 import androidx.media3.datasource.DefaultDataSource;
@@ -51,7 +52,7 @@ import java.util.Iterator;
 import java.util.Locale;
 import java.util.Map;
 
-public class PlayerActivity extends Activity {
+public class PlayerActivity extends FragmentActivity {
     static ExoPlayer transferredPlayer;
     static PlayerView transferredPlayerView;
     static WebView transferredWebView;
