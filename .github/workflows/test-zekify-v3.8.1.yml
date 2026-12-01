@@ -182,22 +182,24 @@ jobs:
           const path = "android/app/src/main/java/com/v3x/zekify/PlayerActivity.java";
           let source = await readFile(path, "utf8");
           const original = "            @Override public void onIsPlayingChanged(boolean isPlaying) { updatePlayPauseIcon(); }";
-          const injected = `            @Override
-                      public void onIsPlayingChanged(boolean isPlaying) {
-                          if (isPlaying) {
-                              recoveryHandler.removeCallbacksAndMessages(null);
-                              status.setVisibility(View.GONE);
-                          }
-                      }`;
+          const injected = [
+            "            @Override",
+            "            public void onIsPlayingChanged(boolean isPlaying) {",
+            "                if (isPlaying) {",
+            "                    recoveryHandler.removeCallbacksAndMessages(null);",
+            "                    status.setVisibility(View.GONE);",
+            "                }",
+            "            }"
+          ].join("\n");
           if (source.split(original).length - 1 !== 1 || source.split(injected).length - 1 !== 1) {
             throw new Error("Expected exactly one original and one compatibility playback callback");
           }
           source = source.replace(original, "");
           source = source.replace(injected, injected.replace(
-            "                      if (isPlaying) {",
-            "                      updatePlayPauseIcon();\n                      if (isPlaying) {"
+            "                if (isPlaying) {",
+            "                updatePlayPauseIcon();\n                if (isPlaying) {"
           ));
-          if ((source.match(/onIsPlayingChanged\\s*\\(/g) || []).length !== 1) {
+          if ((source.match(/onIsPlayingChanged\s*\(/g) || []).length !== 1) {
             throw new Error("PlayerActivity must contain exactly one playback-state callback");
           }
           await writeFile(path, source);
