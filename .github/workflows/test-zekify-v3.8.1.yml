@@ -52,6 +52,9 @@ jobs:
           grep -q 'playbackControls.setBackgroundColor(Color.TRANSPARENT)' native-android/PlayerActivity.java
           ! grep -q 'View qualityButton = playerIconButton("settings"' native-android/PlayerActivity.java
           grep -q 'HorizontalScrollView sourceStrip' native-android/PlayerActivity.java
+          grep -q 'chip.setTextColor(i == sourceIndex ? Color.BLACK : Color.WHITE)' native-android/PlayerActivity.java
+          grep -q 'panel(i == sourceIndex ? 0xffff8a3d : 0xe6242424, 22)' native-android/PlayerActivity.java
+          grep -q 'renderMiniSources' native-android/MainActivity.java
           grep -q 'locked ? "zekify_ic_unlock" : "zekify_ic_lock"' native-android/PlayerActivity.java
       - name: Verify Material Motion, predictive back, and splash screen
         run: |
