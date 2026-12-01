@@ -190,6 +190,8 @@ jobs:
           test ! -e android/app/src/main/assets/public/index.html
           echo "Native Activity screens and remote provider WebViews are retained; bundled Vite website UI is excluded."
       - name: Test and build the compact attributed football badge bundle
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           node scripts/download-global-badges.mjs --self-test
           node scripts/download-global-badges.mjs
