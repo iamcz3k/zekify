@@ -5,6 +5,7 @@ on:
     branches:
       - feature/zekify-v3.8.1-optimization
       - fix/zekify-v3.8.1-stream-launch
+      - fix/zekify-recommended-stream-responsiveness
   workflow_dispatch:
 concurrency:
   group: zekify-v3.8.1-test-${{ github.ref }}
