@@ -99,6 +99,7 @@ jobs:
           grep -q 'resolveBundledTeamBadge' native-android/TeamBadgeCatalog.kt
           grep -q 'normalize' native-android/TeamBadgeCatalog.kt
           ! grep -q '"id", "teamId", "team_id"' native-android/TeamBadgeCatalog.kt
+          ! grep -q 'optJSONArray("aliases")' native-android/TeamBadgeCatalog.kt
           grep -q 'case "broadcast"' native-android/MainActivity.java
           grep -q 'configureTeamName(eventName)' native-android/MainActivity.java
           grep -q 'hotScore' native-android/MainActivity.java
@@ -140,6 +141,9 @@ jobs:
           grep -q 'chooseQuality' native-android/PlayerActivity.java
           grep -q 'showMiniQualityPicker' native-android/MainActivity.java
           grep -q 'Mbps' native-android/PlayerActivity.java
+          grep -q 'exo_buffering' native-android/PlayerActivity.java
+          ! grep -q 'now - lastTap < 320' native-android/PlayerActivity.java
+          ! grep -q 'now-lastTap<320' native-android/MainActivity.java
           grep -q 'Mbps' native-android/MainActivity.java
           grep -q 'onCapabilitiesChanged' native-android/MainActivity.java
           grep -q 'OFFLINE_COUNTRIES' scripts/download-global-badges.mjs
