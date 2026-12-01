@@ -105,17 +105,6 @@ class FootballEntityActivity : Activity() {
         val country = first(entity, "country", "countryName", "country_name", "area")
         hero.addView(text(country.ifBlank { if (entityType == "competition") "Football competition" else "Football team" }, 12, mutedColor, false).apply { gravity = Gravity.CENTER })
 
-        val favourite = text(if (isFavourite()) "♥  Following" else "♡  Follow", 13, Color.WHITE, true).apply {
-            gravity = Gravity.CENTER
-            background = rounded(Color.rgb(48, 32, 22), 14)
-            setPadding(dp(18), dp(12), dp(18), dp(12))
-            setOnClickListener {
-                val following = !isFavourite()
-                saveFavourite(following)
-                text = if (following) "♥  Following" else "♡  Follow"
-            }
-        }
-        hero.addView(favourite, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(17) })
         body.addView(hero, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(20) })
 
         addTeamOverview()
@@ -325,25 +314,6 @@ class FootballEntityActivity : Activity() {
             }
         }.start()
     }
-
-    private fun favouriteKey(): String = first(entity, "id", "teamId", "team_id", "competitionId", "competition_id", "leagueId", "league_id", "providerId", "provider_id").ifBlank { normalize(entityName) }
-    private fun favouriteStoreKey(): String = if (entityType == "competition") "competitions" else "teams"
-    private fun isFavourite(): Boolean = favouriteSet().contains(favouriteKey())
-    private fun saveFavourite(enabled: Boolean) {
-        val prefs = getSharedPreferences("zekify_favourites", MODE_PRIVATE)
-        val values = favouriteSet().toMutableSet()
-        if (enabled) values.add(favouriteKey()) else values.remove(favouriteKey())
-        val editor = prefs.edit().putStringSet(favouriteStoreKey(), values)
-        if (enabled) {
-            entity.put("name", entityName)
-            entity.put("sport", sport)
-            val prefix = if (entityType == "team") "team_meta_" else "competition_meta_"
-            editor.putString(prefix + favouriteKey(), entity.toString())
-        }
-        editor.apply()
-    }
-    private fun favouriteSet(): Set<String> =
-        getSharedPreferences("zekify_favourites", MODE_PRIVATE).getStringSet(favouriteStoreKey(), emptySet()) ?: emptySet()
 
     private fun first(obj: JSONObject?, vararg keys: String): String {
         if (obj == null) return ""
