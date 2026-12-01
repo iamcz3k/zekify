@@ -155,12 +155,15 @@ jobs:
           grep -q 'zekify_ic_x.xml' scripts/patch-native-android.mjs
           grep -q 'zekify_ic_tiktok.xml' scripts/patch-native-android.mjs
           grep -q 'zekify_ic_website.xml' scripts/patch-native-android.mjs
+          grep -q 'await cp(footballBadgesSource' scripts/patch-native-android.mjs
+          ! grep -q 'isFavourite' native-android/FootballEntityActivity.kt
+          ! grep -q 'zekify_favourites' native-android/FootballEntityActivity.kt
       - name: Strip unused website bundle from native APK
         run: |
           rm -rf android/app/src/main/assets/public
           test ! -e android/app/src/main/assets/public/index.html
           echo "Native Activity screens and remote provider WebViews are retained; bundled Vite website UI is excluded."
-      - name: Test and build the compact MIT football badge bundle
+      - name: Test and build the compact attributed football badge bundle
         run: |
           node scripts/download-global-badges.mjs --self-test
           node scripts/download-global-badges.mjs
