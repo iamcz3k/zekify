@@ -215,7 +215,7 @@ if(!gradle.includes("androidx.work:work-runtime"))gradle=gradle.replace(/depende
 if(!gradle.includes("play-services-cast-framework"))gradle=gradle.replace(/dependencies\s*\{/, 'dependencies {\n    implementation "com.google.android.gms:play-services-cast-framework:22.3.0"');
 const proguardPath="android/app/proguard-rules.pro";
 let proguard=await readFile(proguardPath,"utf8").catch(()=> "");
-if(!proguard.includes("ZekifyCastOptionsProvider")){proguard+="\\n-keep class com.v3x.zekify.ZekifyCastOptionsProvider { *; }\\n";await writeFile(proguardPath,proguard);}
+if(!proguard.includes("ZekifyCastOptionsProvider")){proguard+="\n-keep class com.v3x.zekify.ZekifyCastOptionsProvider { *; }\n";await writeFile(proguardPath,proguard);}
 if(!gradle.includes("com.caverock:androidsvg-aar")) {
  gradle=gradle.replace(/dependencies\s*\{/, 'dependencies {\n    implementation "com.caverock:androidsvg-aar:1.4"');
 }
