@@ -252,6 +252,14 @@ jobs:
           CERT="$(awk '/Signer #1 certificate SHA-256 digest:/ {print $NF; exit}' signing-certificate.txt)"
           test "$CERT" = "f8f7f6f4ee9dabfb6004af5862edffbe78fd48622d90a8ac6eb79128a63f7119"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Zekify-v3.8.1-test.apk | grep "versionCode='383' versionName='3.8.1'"
+      - name: Report APK size against 20 MB target
+        run: |
+          SIZE_BYTES="$(stat -c%s Zekify-v3.8.1-test.apk)"
+          SIZE_MB="$(awk -v bytes="$SIZE_BYTES" 'BEGIN { printf "%.2f", bytes / 1048576 }')"
+          echo "Zekify v3.8.1 test APK: ${SIZE_MB} MB"
+          if [ "$SIZE_BYTES" -gt $((20 * 1024 * 1024)) ]; then
+            echo "::warning::APK is above the 20 MB target; review bundled assets before testing."
+          fi
       - name: Upload signed v3.8.1 test APK
         uses: actions/upload-artifact@v4
         with:
