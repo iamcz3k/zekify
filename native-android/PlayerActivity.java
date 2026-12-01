@@ -773,10 +773,10 @@ public class PlayerActivity extends Activity {
         if (!(lockButton instanceof ViewGroup) || ((ViewGroup) lockButton).getChildCount() == 0) return;
         View child = ((ViewGroup) lockButton).getChildAt(0);
         if (child instanceof ImageView) {
-            int drawable = getResources().getIdentifier(locked ? "zekify_ic_lock" : "zekify_ic_unlock", "drawable", getPackageName());
+            int drawable = getResources().getIdentifier(locked ? "zekify_ic_unlock" : "zekify_ic_lock", "drawable", getPackageName());
             if (drawable != 0) ((ImageView) child).setImageResource(drawable);
         }
-        if (lockButton != null) lockButton.setContentDescription(locked ? "Player controls locked" : "Lock player controls");
+        if (lockButton != null) lockButton.setContentDescription(locked ? "Unlock player controls" : "Lock player controls");
     }
 
     private void showLockStateMessage(boolean locked, String message) {
