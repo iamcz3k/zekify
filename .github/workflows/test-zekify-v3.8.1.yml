@@ -156,7 +156,12 @@ jobs:
           grep -q 'Mbps' native-android/MainActivity.java
           grep -q 'onCapabilitiesChanged' native-android/MainActivity.java
           grep -q 'verifyInternetAccess' native-android/MainActivity.java
-          grep -q 'new URL(API+"/")' native-android/MainActivity.java
+          grep -q 'NET_CAPABILITY_INTERNET' native-android/MainActivity.java
+          ! grep -q 'NET_CAPABILITY_VALIDATED' native-android/MainActivity.java
+          ! grep -q 'new URL(API+"/")' native-android/MainActivity.java
+          grep -q 'private void renderAndStartInlineSource' native-android/MainActivity.java
+          grep -q 'inlineFrame.postDelayed(start,120L)' native-android/MainActivity.java
+          grep -q 'ensureInlineWebView();inlineSurface.removeAllViews()' native-android/MainActivity.java
           grep -q 'if(shown>=8)' native-android/MainActivity.java
           grep -q 'hotOrder=Integer.compare(hotScore(y),hotScore(x))' native-android/MainActivity.java
           grep -q 'configureCastButton' native-android/MainActivity.java
