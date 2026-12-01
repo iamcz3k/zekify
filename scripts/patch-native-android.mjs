@@ -140,7 +140,7 @@ const footballBadgesTarget="android/app/src/main/assets/football/badges";
 await rm(footballBadgesTarget,{recursive:true,force:true});
 await cp(footballBadgesSource,footballBadgesTarget,{recursive:true,filter:(source)=>{
  const name=source.split("/").pop()||"";
- return !name.includes(".")||/\\.(webp|png|svg|json|md|txt)$/i.test(name);
+ return !name.includes(".")||/\.(webp|png|svg|json|md|txt)$/i.test(name);
 }});
 
 const manifestPath="android/app/src/main/AndroidManifest.xml";
