@@ -160,6 +160,8 @@ jobs:
           grep -q 'hotOrder=Integer.compare(hotScore(y),hotScore(x))' native-android/MainActivity.java
           grep -q 'configureCastButton' native-android/MainActivity.java
           grep -q 'setRemoteIndicatorDrawable' native-android/MainActivity.java
+          grep -q 'public class MainActivity extends FragmentActivity' native-android/MainActivity.java
+          grep -q 'public class PlayerActivity extends FragmentActivity' native-android/PlayerActivity.java
           grep -q 'LinearLayout loadingDots=row()' native-android/MainActivity.java
           grep -q 'public void onPaused()' native-android/MainActivity.java
           grep -q 'card,"alpha",0.62f,1f' native-android/MainActivity.java
