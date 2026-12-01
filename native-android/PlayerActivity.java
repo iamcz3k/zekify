@@ -35,6 +35,14 @@ import androidx.media3.common.TrackSelectionOverride;
 import androidx.media3.common.TrackGroup;
 import androidx.media3.ui.PlayerView;
 import androidx.media3.ui.AspectRatioFrameLayout;
+import androidx.mediarouter.app.MediaRouteButton;
+import com.google.android.gms.cast.MediaInfo;
+import com.google.android.gms.cast.MediaMetadata;
+import com.google.android.gms.cast.framework.CastButtonFactory;
+import com.google.android.gms.cast.framework.CastContext;
+import com.google.android.gms.cast.framework.CastSession;
+import com.google.android.gms.cast.framework.SessionManagerListener;
+import com.google.android.gms.cast.framework.media.RemoteMediaClient;
 
 import org.json.*;
 
@@ -107,11 +115,30 @@ public class PlayerActivity extends Activity {
     private boolean screenLocked = false;
     private boolean muted = false;
     private View lockButton, muteButton, unlockButton, playPauseButton;
+    private CastContext castContext;
+    private CastSession castSession;
+    private MediaRouteButton castRouteButton;
+    private final SessionManagerListener<CastSession> castSessionListener = new SessionManagerListener<CastSession>() {
+        @Override public void onSessionStarting(CastSession session) { }
+        @Override public void onSessionStarted(CastSession session, String sessionId) { castSession = session; castCurrentStream(); }
+        @Override public void onSessionStartFailed(CastSession session, int error) { Toast.makeText(PlayerActivity.this, "Could not start casting.", Toast.LENGTH_SHORT).show(); }
+        @Override public void onSessionEnding(CastSession session) { }
+        @Override public void onSessionEnded(CastSession session, int error) { castSession = null; }
+        @Override public void onSessionResuming(CastSession session, String sessionId) { }
+        @Override public void onSessionResumed(CastSession session, boolean wasSuspended) { castSession = session; castCurrentStream(); }
+        @Override public void onSessionResumeFailed(CastSession session, int error) { castSession = null; }
+        @Override public void onSessionSuspended(CastSession session, int reason) { }
+    };
     private final Runnable hideControlsTask = () -> setControlsVisible(false);
 
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
+        try {
+            castContext = CastContext.getSharedInstance(this);
+            castContext.getSessionManager().addSessionManagerListener(castSessionListener, CastSession.class);
+            castSession = castContext.getSessionManager().getCurrentCastSession();
+        } catch (Exception ignored) { castContext = null; }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         meterVibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
         if (android.os.Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
@@ -554,6 +581,12 @@ public class PlayerActivity extends Activity {
         lockParams.leftMargin = dp(2);
         toolbar.addView(lockButton, lockParams);
         lockButton.setOnClickListener(v -> lockScreen());
+        try {
+            castRouteButton = new MediaRouteButton(this);
+            castRouteButton.setBackgroundColor(Color.TRANSPARENT);
+            CastButtonFactory.setUpMediaRouteButton(getApplicationContext(), castRouteButton);
+            toolbar.addView(castRouteButton, new LinearLayout.LayoutParams(dp(44), dp(46)));
+        } catch (Exception ignored) { castRouteButton = null; }
         FrameLayout.LayoutParams barParams =
             new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
         barParams.setMargins(dp(12), dp(12), dp(12), 0);
@@ -1002,6 +1035,42 @@ public class PlayerActivity extends Activity {
         }
     }
     private void seekBy(long delta){if(player!=null){if(!player.isCurrentMediaItemSeekable()){Toast.makeText(this,"This live stream does not support rewind or forward.",Toast.LENGTH_SHORT).show();return;}player.seekTo(Math.max(0,player.getCurrentPosition()+delta));return;}if(webView!=null&&webView.getVisibility()==View.VISIBLE){webView.evaluateJavascript("(function(){var v=document.querySelector('video');if(v&&isFinite(v.duration)){v.currentTime=Math.max(0,Math.min(v.duration,v.currentTime+"+(delta/1000.0)+"));}})()",null);return;}Toast.makeText(this,"Seeking is unavailable for this source.",Toast.LENGTH_SHORT).show();}
+
+    private void castCurrentStream(){
+        if (castSession == null) return;
+        JSONObject source = currentSource();
+        String url = firstNonEmpty(source, "streamUrl", "mediaUrl", "url", "embedUrl");
+        if (url.isEmpty() || !isDirectMedia(source, url)) {
+            Toast.makeText(this, "Casting requires a direct video stream. This provider only exposes an embedded player.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        JSONObject headers = source == null ? null : source.optJSONObject("headers");
+        if ((headers != null && headers.length() > 0)
+            || !firstNonEmpty(source, "referer", "referrer", "origin").isEmpty()) {
+            Toast.makeText(this, "This stream requires provider-specific headers and cannot be sent to a Cast receiver.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        String lower = url.toLowerCase(Locale.ROOT);
+        String contentType = isHls(source, url) ? "application/x-mpegURL"
+            : lower.matches("(?s).*\\.(mpd)(?:[?#].*)?$") ? "application/dash+xml"
+            : lower.matches("(?s).*\\.(mp4|m4v|mov|webm)(?:[?#].*)?$") ? "video/mp4"
+            : "application/octet-stream";
+        MediaMetadata metadata = new MediaMetadata(MediaMetadata.MEDIA_TYPE_MOVIE);
+        if (!matchTitle.isEmpty()) metadata.putString(MediaMetadata.KEY_TITLE, matchTitle);
+        MediaInfo media = new MediaInfo.Builder(url)
+            .setStreamType(MediaInfo.STREAM_TYPE_LIVE)
+            .setContentType(contentType)
+            .setMetadata(metadata)
+            .build();
+        RemoteMediaClient remote = castSession.getRemoteMediaClient();
+        if (remote == null) {
+            Toast.makeText(this, "The Cast receiver is not ready yet.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (player != null) player.pause();
+        remote.load(media, true, 0);
+        Toast.makeText(this, "Sending stream to Cast device…", Toast.LENGTH_SHORT).show();
+    }
 
     private void togglePlayback(){if(player!=null){if(player.isPlaying())player.pause();else player.play();updatePlayPauseIcon();}else if(webView!=null&&webView.getVisibility()==View.VISIBLE){webView.evaluateJavascript("(function(){var v=document.querySelector('video');if(v){if(v.paused)v.play();else v.pause();}})()",null);}scheduleControlsHide();}
     private void updatePlayPauseIcon(){if(!(playPauseButton instanceof ViewGroup)||((ViewGroup)playPauseButton).getChildCount()==0)return;View child=((ViewGroup)playPauseButton).getChildAt(0);if(child instanceof ImageView){int icon=getResources().getIdentifier(player!=null&&player.isPlaying()?"zekify_ic_pause":"zekify_ic_play","drawable",getPackageName());if(icon!=0)((ImageView)child).setImageResource(icon);}if(playPauseButton!=null)playPauseButton.setContentDescription(player!=null&&player.isPlaying()?"Pause playback":"Play playback");}
@@ -1621,6 +1690,9 @@ public class PlayerActivity extends Activity {
             networkCallback = null;
         }
         controlsHandler.removeCallbacks(hideControlsTask);
+        if (castContext != null) {
+            try { castContext.getSessionManager().removeSessionManagerListener(castSessionListener, CastSession.class); } catch (Exception ignored) { }
+        }
         recoveryHandler.removeCallbacksAndMessages(null);
         if (customVideoView != null) hideCustomVideoView();
         if (handedOffFromMain && !handedBackToMain) returnPlaybackToMain();
