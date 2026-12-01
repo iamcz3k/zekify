@@ -32,9 +32,7 @@ object TeamBadgeCatalog {
         val candidates = LinkedHashSet<String>()
 
         listOf(
-            "id", "teamId", "team_id", "competitionId", "competition_id",
-            "tournamentId", "tournament_id", "leagueId", "league_id",
-            "uid", "providerId", "provider_id", "slug"
+            "slug"
         ).forEach { key -> firstValue(record, key)?.let(candidates::add) }
 
         val name = firstValue(record, "name", "teamName", "team_name", "displayName", "title", "league")
