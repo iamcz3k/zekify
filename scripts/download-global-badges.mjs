@@ -27,11 +27,13 @@ function safeName(value) {
     .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "team";
 }
 async function request(url, binary = false, attempt = 0) {
+  const headers = {
+    "User-Agent": "Zekify/3.8.1 (free football app; MIT-licensed logo source attribution included)",
+    "Accept": binary ? "image/svg+xml,image/*;q=0.9,*/*;q=0.5" : "application/vnd.github+json,application/json"
+  };
+  if (url.startsWith("https://api.github.com/") && process.env.GITHUB_TOKEN) headers.Authorization = "Bearer " + process.env.GITHUB_TOKEN;
   const response = await fetch(url, {
-    headers: {
-      "User-Agent": "Zekify/3.8.1 (free football app; MIT-licensed logo source attribution included)",
-      "Accept": binary ? "image/svg+xml,image/*;q=0.9,*/*;q=0.5" : "application/vnd.github+json,application/json"
-    },
+    headers,
     signal: AbortSignal.timeout(binary ? 25000 : 30000)
   });
   if ((response.status === 429 || response.status >= 500) && attempt < 4) {
