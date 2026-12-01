@@ -590,19 +590,22 @@ public class MainActivity extends FragmentActivity {
    if(shown==0){if(matchesLoading.get()){addMatchSkeletons();}else{LinearLayout empty=col();empty.setGravity(Gravity.CENTER);empty.setBackground(shape(0xff151515,24));pad(empty,20,26,20,26);LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(-1,-2);ep.topMargin=dp(8);content.addView(empty,ep);TextView title=txt(tab.equals("live")?"No live matches right now":"No upcoming matches found",15,Color.WHITE,true);title.setGravity(Gravity.CENTER);empty.addView(title);TextView note=txt(tab.equals("live")?"When a match goes live, it will appear here.":"Try another competition or sport.",11,MUTED,false);note.setGravity(Gravity.CENTER);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2);np.topMargin=dp(6);empty.addView(note,np);}}
    if(matchesScroll!=null)matchesScroll.postDelayed(this::loadVisibleBadges,80L);
   }
-    private ArrayList<JSONObject> buildRecommendedMatches(JSONObject current,int limit){
+    private long matchKickoffMillis(JSONObject match){
+   if(match==null)return 0L;long value=match.optLong("date",0L);
+   return value>0L&&value<100000000000L?value*1000L:value;
+  }
+  private ArrayList<JSONObject> buildRecommendedMatches(JSONObject current,int limit){
    ArrayList<JSONObject> live=new ArrayList<>(),upcoming=new ArrayList<>(),result=new ArrayList<>();
    String currentId=current==null?"":current.optString("id","");long now=System.currentTimeMillis();
    for(JSONObject item:matches){
     if(item==null||currentId.equals(item.optString("id","")))continue;
     if(isLiveMatch(item)){live.add(item);continue;}
     if(isFinishedMatch(item))continue;
-    long kickoff=item.optLong("date",0L);
-    if(kickoff>0L&&kickoff<100000000000L)kickoff*=1000L;
+    long kickoff=matchKickoffMillis(item);
     if(kickoff>now)upcoming.add(item);
    }
    Collections.sort(live,(a,b)->{int hot=Integer.compare(hotScore(b),hotScore(a));return hot!=0?hot:Integer.compare(popularScore(b),popularScore(a));});
-   Collections.sort(upcoming,(a,b)->Long.compare(a.optLong("date",0L),b.optLong("date",0L)));
+   Collections.sort(upcoming,(a,b)->Long.compare(matchKickoffMillis(a),matchKickoffMillis(b)));
    for(JSONObject item:live){if(result.size()>=limit)break;result.add(item);}
    for(JSONObject item:upcoming){if(result.size()>=limit)break;result.add(item);}
    return result;
