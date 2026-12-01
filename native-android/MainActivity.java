@@ -590,7 +590,24 @@ public class MainActivity extends FragmentActivity {
    if(shown==0){if(matchesLoading.get()){addMatchSkeletons();}else{LinearLayout empty=col();empty.setGravity(Gravity.CENTER);empty.setBackground(shape(0xff151515,24));pad(empty,20,26,20,26);LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(-1,-2);ep.topMargin=dp(8);content.addView(empty,ep);TextView title=txt(tab.equals("live")?"No live matches right now":"No upcoming matches found",15,Color.WHITE,true);title.setGravity(Gravity.CENTER);empty.addView(title);TextView note=txt(tab.equals("live")?"When a match goes live, it will appear here.":"Try another competition or sport.",11,MUTED,false);note.setGravity(Gravity.CENTER);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2);np.topMargin=dp(6);empty.addView(note,np);}}
    if(matchesScroll!=null)matchesScroll.postDelayed(this::loadVisibleBadges,80L);
   }
-   private void renderMatchScreen(){
+    private ArrayList<JSONObject> buildRecommendedMatches(JSONObject current,int limit){
+   ArrayList<JSONObject> live=new ArrayList<>(),upcoming=new ArrayList<>(),result=new ArrayList<>();
+   String currentId=current==null?"":current.optString("id","");long now=System.currentTimeMillis();
+   for(JSONObject item:matches){
+    if(item==null||currentId.equals(item.optString("id","")))continue;
+    if(isLiveMatch(item)){live.add(item);continue;}
+    if(isFinishedMatch(item))continue;
+    long kickoff=item.optLong("date",0L);
+    if(kickoff>0L&&kickoff<100000000000L)kickoff*=1000L;
+    if(kickoff>now)upcoming.add(item);
+   }
+   Collections.sort(live,(a,b)->{int hot=Integer.compare(hotScore(b),hotScore(a));return hot!=0?hot:Integer.compare(popularScore(b),popularScore(a));});
+   Collections.sort(upcoming,(a,b)->Long.compare(a.optLong("date",0L),b.optLong("date",0L)));
+   for(JSONObject item:live){if(result.size()>=limit)break;result.add(item);}
+   for(JSONObject item:upcoming){if(result.size()>=limit)break;result.add(item);}
+   return result;
+  }
+ private void renderMatchScreen(){
     LinearLayout screen=col();screen.setBackgroundColor(BG);
     View miniPlayer=buildInlinePlayer();screen.addView(miniPlayer,new LinearLayout.LayoutParams(-1,-2));
     ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.setVerticalScrollBarEnabled(false);scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -599,12 +616,9 @@ public class MainActivity extends FragmentActivity {
     HorizontalScrollView sourceScroll=new HorizontalScrollView(this);sourceScroll.setHorizontalScrollBarEnabled(false);sourceScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
     inlineSources=row();pad(inlineSources,0,9,0,8);sourceScroll.addView(inlineSources);LinearLayout.LayoutParams sourceParams=new LinearLayout.LayoutParams(-1,-2);sourceParams.bottomMargin=dp(12);scrollContent.addView(sourceScroll,sourceParams);
     renderMiniSources();
-    TextView recommendations=txt("MORE TO WATCH",10,Color.WHITE,true);LinearLayout.LayoutParams recP=new LinearLayout.LayoutParams(-1,-2);recP.topMargin=dp(4);recP.bottomMargin=dp(8);scrollContent.addView(recommendations,recP);
-    ArrayList<JSONObject> candidates=new ArrayList<>();for(JSONObject item:matches){if(!item.optString("id").equals(selected.optString("id")))candidates.add(item);}
-    boolean popular=false;for(JSONObject item:candidates)if(popularScore(item)>0){popular=true;break;}
-    if(popular)Collections.sort(candidates,(x,y)->Integer.compare(popularScore(y),popularScore(x)));
-    Collections.sort(candidates,(x,y)->{int hotOrder=Integer.compare(hotScore(y),hotScore(x));if(hotOrder!=0)return hotOrder;return Integer.compare(popularScore(y),popularScore(x));});
-    int shown=0;for(JSONObject item:candidates){if(shown>=4)break;scrollContent.addView(matchCard(item,popularScore(item)>0));shown++;}
+    TextView recommendations=txt("RECOMMENDED",10,Color.WHITE,true);LinearLayout.LayoutParams recP=new LinearLayout.LayoutParams(-1,-2);recP.topMargin=dp(4);recP.bottomMargin=dp(8);scrollContent.addView(recommendations,recP);
+    ArrayList<JSONObject> candidates=buildRecommendedMatches(selected,8);
+    int shown=0;for(JSONObject item:candidates){if(shown>=8)break;scrollContent.addView(matchCard(item));shown++;}
     if(shown==0){TextView empty=txt("No other matches available yet.",11,MUTED,false);pad(empty,8,16,8,16);scrollContent.addView(empty);}
     safeScrollAdd(scroll,scrollContent);screen.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
     root=screen;setAnimatedScreen(screen);
@@ -806,12 +820,26 @@ public class MainActivity extends FragmentActivity {
   final String matchId=match.optString("id");apiIo.execute(()->{try{
    JSONObject p=request("/api/public/football-streams?mode=detail&sport="+URLEncoder.encode(sport,"UTF-8")+"&id="+URLEncoder.encode(matchId,"UTF-8"));
    JSONObject d=p.optJSONObject("data");JSONArray src=d==null?null:d.optJSONArray("sources");saveCachedMatchDetail(sport,matchId,d);
-   runOnUiThread(()->{if(selected==null||!selected.optString("id").equals(matchId)||!selectedSport.equals(sport))return;boolean hadSources=selectedSources!=null&&selectedSources.length()>0;detail=d;if(src!=null&&src.length()>0){selectedSources=src;inlineLoading=false;if(startIfNeeded&&!hadSources&&inlinePlayer==null&&inlineWebView==null)openSelectedMatchSources();else renderMiniSources();}else if(!hadSources){selectedSources=src;inlineLoading=false;sourceChoicePending=false;selected=null;detail=null;render();Toast.makeText(this,"No stream sources are available for this match.",Toast.LENGTH_LONG).show();}});
+   runOnUiThread(()->{if(selected==null||!selected.optString("id").equals(matchId)||!selectedSport.equals(sport))return;boolean hadSources=selectedSources!=null&&selectedSources.length()>0;detail=d;if(src!=null&&src.length()>0){selectedSources=src;inlineLoading=false;warmInlineWebViewForSources(src);if(startIfNeeded&&!hadSources&&inlinePlayer==null&&inlineWebView==null)openSelectedMatchSources();else renderMiniSources();}else if(!hadSources){selectedSources=src;inlineLoading=false;sourceChoicePending=false;selected=null;detail=null;render();Toast.makeText(this,"No stream sources are available for this match.",Toast.LENGTH_LONG).show();}});
   }catch(Exception e){runOnUiThread(()->{if(selected!=null&&selected.optString("id").equals(matchId)&&selectedSport.equals(sport)){inlineLoading=false;sourceChoicePending=false;selected=null;detail=null;render();Toast.makeText(this,"Could not load stream sources. Try again.",Toast.LENGTH_LONG).show();}});}});
  }
  private String sourcePreferenceKey(JSONObject match){return "preferred_source_"+selectedSport+"_"+match.optString("id","");}
  private int preferredSourceIndex(JSONArray list,JSONObject match){if(list==null||match==null)return 0;String saved=appPrefs.getString(sourcePreferenceKey(match),"");for(int i=0;i<list.length();i++){JSONObject s=list.optJSONObject(i);if(s!=null&&!saved.isEmpty()&&saved.equals(s.optString("source","")))return i;}return 0;}
  private void rememberSelectedSource(int index){if(selected==null||selectedSources==null||index<0||index>=selectedSources.length())return;JSONObject s=selectedSources.optJSONObject(index);if(s!=null)appPrefs.edit().putString(sourcePreferenceKey(selected),s.optString("source","")).apply();}
+ private void warmInlineWebViewForSources(JSONArray sources){
+  if(inlineWebView!=null||sources==null||isFinishing()||isDestroyed())return;
+  boolean needsWebView=false;
+  for(int i=0;i<sources.length();i++){
+   JSONObject source=sources.optJSONObject(i);if(source==null)continue;
+   String url=firstNonEmpty(source,"streamUrl","mediaUrl","url","embedUrl");if(url.startsWith("/"))url=API+url;
+   if(!url.isEmpty()&&!directInline(source,url)){needsWebView=true;break;}
+  }
+  if(needsWebView)inlineNetworkHandler.postDelayed(()->{
+   if(!isFinishing()&&!isDestroyed()&&inlineWebView==null&&selectedSources==sources){
+    try{ensureInlineWebView();}catch(RuntimeException error){recordBug("INLINE_WEBVIEW_WARMUP",error,null);}
+   }
+  },180L);
+ }
  private void showMatchSourcePicker(){
   if(selectedSources==null||selectedSources.length()<=1){startInlineSource(0);return;}
   Dialog dialog=new Dialog(this);LinearLayout shell=col();shell.setBackground(shape(0xff11151d,26));pad(shell,18,18,18,16);
@@ -831,14 +859,14 @@ public class MainActivity extends FragmentActivity {
   TextView cancel=txt("×   Cancel",14,Color.WHITE,true);cancel.setGravity(Gravity.CENTER);cancel.setBackground(ripple(0xff1d2634,18));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,dp(54));cp.topMargin=dp(10);shell.addView(cancel,cp);cancel.setOnClickListener(v->{dialog.dismiss();sourceChoicePending=false;selected=null;detail=null;selectedSources=null;stopInlinePlayback();render();});
   dialog.setContentView(shell);dialog.setOnCancelListener(d->{sourceChoicePending=false;selected=null;detail=null;selectedSources=null;stopInlinePlayback();render();});dialog.show();Window w=dialog.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setLayout(Math.min(getResources().getDisplayMetrics().widthPixels-dp(36),dp(520)),-2);}
  }
- private void renderAndStartInlineSource(int index){final JSONObject match=selected;final JSONArray sources=selectedSources;if(match==null||sources==null||index<0||index>=sources.length())return;sourceChoicePending=false;render();inlineNetworkHandler.postDelayed(()->{if(!isFinishing()&&!isDestroyed()&&selected==match&&selectedSources==sources)startInlineSource(index);},120L);}
+ private void renderAndStartInlineSource(int index){final JSONObject match=selected;final JSONArray sources=selectedSources;if(match==null||sources==null||index<0||index>=sources.length())return;sourceChoicePending=false;render();inlineNetworkHandler.postDelayed(()->{if(!isFinishing()&&!isDestroyed()&&selected==match&&selectedSources==sources)startInlineSource(index);},280L);}
  private void openSelectedMatchSources(){if(selectedSources==null||selectedSources.length()==0)return;selectedSourceIndex=preferredSourceIndex(selectedSources,selected);if(selectedSources.length()>1){sourceChoicePending=true;showMatchSourcePicker();}else{rememberSelectedSource(0);renderAndStartInlineSource(0);}}
  private void selectMatch(JSONObject m){
   if(m==null)return;if(selected!=null&&selected.optString("id").equals(m.optString("id")))return;
   if(selected==null)matchReturnDestination=destination;if(pendingMotionOrigin==null)pendingMotionKind="shared-x";
   stopInlinePlayback();selected=m;detail=null;selectedSources=null;selectedSourceIndex=0;detailTab="overview";sourceChoicePending=true;
   JSONObject cached=readCachedMatchDetail(selectedSport,m.optString("id"));JSONArray cachedSources=cached==null?null:cached.optJSONArray("sources");
-  boolean hasCached=cachedSources!=null&&cachedSources.length()>0;detail=cached;selectedSources=cachedSources;inlineLoading=!hasCached;
+  boolean hasCached=cachedSources!=null&&cachedSources.length()>0;detail=cached;selectedSources=cachedSources;inlineLoading=!hasCached;if(hasCached)warmInlineWebViewForSources(cachedSources);
   if(hasCached)openSelectedMatchSources();
   refreshMatchSourcesQuietly(m,selectedSport,!hasCached);
  }
