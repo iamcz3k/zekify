@@ -18,6 +18,7 @@ import android.widget.*;
 import androidx.media3.common.*;
 import androidx.media3.datasource.*;
 import androidx.media3.exoplayer.*;
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector;
 import androidx.media3.exoplayer.hls.*;
 import androidx.media3.ui.*;
 import androidx.core.content.FileProvider;
