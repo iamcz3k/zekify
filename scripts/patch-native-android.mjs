@@ -213,6 +213,7 @@ if(!gradle.includes("androidx.media3:media3-exoplayer-hls")) {
 }
 if(!gradle.includes("androidx.work:work-runtime"))gradle=gradle.replace(/dependencies\s*\{/, 'dependencies {\n    implementation "androidx.work:work-runtime:2.9.1"');
 if(!gradle.includes("play-services-cast-framework"))gradle=gradle.replace(/dependencies\s*\{/, 'dependencies {\n    implementation "com.google.android.gms:play-services-cast-framework:22.3.0"');
+if(!gradle.includes("androidx.fragment:fragment"))gradle=gradle.replace(/dependencies\s*\{/, 'dependencies {\n    implementation "androidx.fragment:fragment:1.8.5"');
 const proguardPath="android/app/proguard-rules.pro";
 let proguard=await readFile(proguardPath,"utf8").catch(()=> "");
 if(!proguard.includes("ZekifyCastOptionsProvider")){proguard+="\n-keep class com.v3x.zekify.ZekifyCastOptionsProvider { *; }\n";await writeFile(proguardPath,proguard);}
