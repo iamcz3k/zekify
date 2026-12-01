@@ -7,7 +7,7 @@ const ROOT = path.resolve("native-android/assets/football/badges");
 const RESERVED = new Set(["all", "national-teams", "tournaments", "collections", "map", "new", "request", "submit", "dls", "kit-brands"]);
 const PAGE_CONCURRENCY = Number(process.env.BADGE_PAGE_CONCURRENCY || 8);
 const IMAGE_CONCURRENCY = Number(process.env.BADGE_IMAGE_CONCURRENCY || 12);
-const MIN_BADGES = Number(process.env.MIN_BADGES || 4000);
+const MIN_BADGES = Number(process.env.MIN_BADGES || 300);
 const MAX_BADGES = Number(process.env.MAX_BADGES || 0);
 
 function decodeHtml(value) {
@@ -137,8 +137,12 @@ await fs.mkdir(ROOT, { recursive: true });
 console.log("Discovering football logo countries...");
 const allHtml = await request(BASE + "/all/");
 const countryPages = discoverCountryPages(allHtml);
-const pages = [...countryPages, BASE + "/national-teams/", BASE + "/tournaments/"];
-console.log("Discovered " + countryPages.length + " country pages plus national teams and tournaments.");
+// Keep a compact offline pack for major football markets; all other teams fall back to genuine provider logos and persistent cache.
+const OFFLINE_COUNTRIES = new Set(["england","spain","germany","italy","france","portugal","netherlands","scotland","turkey","saudi-arabia","brazil","argentina","usa","mexico","japan","south-korea","egypt","morocco","south-africa","nigeria"]);
+const selectedCountryPages = countryPages.filter(pageUrl => OFFLINE_COUNTRIES.has(new URL(pageUrl).pathname.split("/").filter(Boolean)[0]));
+if (selectedCountryPages.length < 8) throw new Error("Compact badge pack discovery failed: only " + selectedCountryPages.length + " selected country pages were found.");
+const pages = [...selectedCountryPages, BASE + "/national-teams/", BASE + "/tournaments/"];
+console.log("Discovered " + selectedCountryPages.length + " selected country pages plus national teams and tournaments (from " + countryPages.length + " available).");
 
 const pageResults = await mapLimit(pages, PAGE_CONCURRENCY, async pageUrl => {
   const html = await request(pageUrl);
