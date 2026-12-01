@@ -169,7 +169,7 @@ jobs:
         run: |
           sed -i 's/versionCode 1/versionCode 383/' android/app/build.gradle
           sed -i 's/versionName "1.0"/versionName "3.8.1"/' android/app/build.gradle
-          grep -q 'versionCode 382' android/app/build.gradle
+          grep -q 'versionCode 383' android/app/build.gradle
           grep -q 'versionName "3.8.1"' android/app/build.gradle
       - name: Verify updater handoff, notifications, and build metadata
         run: |
@@ -223,14 +223,14 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk ../Zekify-v3.8.1-test.apk
           cd ..
           rm -f android/zekify-release.jks
-          test -s Zekify-v3.8.1-updater-test.apk
+          test -s Zekify-v3.8.1-test.apk
       - name: Verify production signing certificate and package version
         run: |
           set -o pipefail
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs Zekify-v3.8.1-updater-test.apk | tee signing-certificate.txt
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs Zekify-v3.8.1-test.apk | tee signing-certificate.txt
           CERT="$(awk '/Signer #1 certificate SHA-256 digest:/ {print $NF; exit}' signing-certificate.txt)"
           test "$CERT" = "f8f7f6f4ee9dabfb6004af5862edffbe78fd48622d90a8ac6eb79128a63f7119"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Zekify-v3.8.1-updater-test.apk | grep "versionCode='383' versionName='3.8.1'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Zekify-v3.8.1-test.apk | grep "versionCode='383' versionName='3.8.1'"
       - name: Upload signed v3.8.1 test APK
         uses: actions/upload-artifact@v4
         with:
