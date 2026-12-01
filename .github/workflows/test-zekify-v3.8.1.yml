@@ -146,6 +146,7 @@ jobs:
           grep -q 'CastButtonFactory' native-android/MainActivity.java
           grep -q 'ZekifyCastOptionsProvider' scripts/patch-native-android.mjs
           grep -q 'play-services-cast-framework' scripts/patch-native-android.mjs
+          grep -q 'androidx.fragment:fragment:1.8.5' scripts/patch-native-android.mjs
           grep -q 'chooseQuality' native-android/PlayerActivity.java
           grep -q 'showMiniQualityPicker' native-android/MainActivity.java
           grep -q 'Mbps' native-android/PlayerActivity.java
