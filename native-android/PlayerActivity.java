@@ -268,6 +268,11 @@ public class PlayerActivity extends Activity {
         }
         playerView.setUseController(false);
         playerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FILL);
+        playerView.setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS);
+        View bufferingIndicator = playerView.findViewById(androidx.media3.ui.R.id.exo_buffering);
+        if (bufferingIndicator instanceof ProgressBar && Build.VERSION.SDK_INT >= 21) {
+            ((ProgressBar) bufferingIndicator).setIndeterminateTintList(android.content.res.ColorStateList.valueOf(0xffff8a3d));
+        }
         playerView.setShutterBackgroundColor(Color.BLACK);
         playerView.setOnTouchListener(new GestureSurface(true));
         root.addView(playerView, playerParams);
