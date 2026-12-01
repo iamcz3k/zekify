@@ -5,6 +5,7 @@ on:
     branches:
       - feature/zekify-v3.8.1-optimization
       - fix/zekify-v3.8.1-stream-launch
+      - fix/zekify-recommended-stream-responsiveness
   workflow_dispatch:
 concurrency:
   group: zekify-v3.8.1-test-${{ github.ref }}
@@ -136,7 +137,7 @@ jobs:
           grep -q 'private void startInlineSourceInternal' native-android/MainActivity.java
           grep -q 'INLINE_SOURCE_START' native-android/MainActivity.java
           grep -q 'isFinishing()&&!isDestroyed()' native-android/MainActivity.java
-          grep -q 'if(shown>=4)' native-android/MainActivity.java
+          grep -q 'if(shown>=8)' native-android/MainActivity.java
           grep -q 'showMatchSourcePicker' native-android/MainActivity.java
           grep -q 'sourceChoicePending' native-android/MainActivity.java
           grep -q 'updateMeterHaptics' native-android/PlayerActivity.java
@@ -167,8 +168,10 @@ jobs:
           grep -q 'private void renderAndStartInlineSource' native-android/MainActivity.java
           grep -q 'inlineNetworkHandler.postDelayed' native-android/MainActivity.java
           grep -q 'inlineSurface.removeAllViews()' native-android/MainActivity.java
-          grep -q 'if(shown>=4)' native-android/MainActivity.java
-          grep -q 'hotOrder=Integer.compare(hotScore(y),hotScore(x))' native-android/MainActivity.java
+          grep -q 'if(shown>=8)' native-android/MainActivity.java
+          grep -q 'buildRecommendedMatches(selected,8)' native-android/MainActivity.java
+          grep -q 'RECOMMENDED' native-android/MainActivity.java
+          grep -q 'warmInlineWebViewForSources' native-android/MainActivity.java
           grep -q 'configureCastButton' native-android/MainActivity.java
           grep -q 'setRemoteIndicatorDrawable' native-android/MainActivity.java
           grep -q 'public class MainActivity extends FragmentActivity' native-android/MainActivity.java
