@@ -99,7 +99,9 @@ if (process.argv.includes("--self-test")) {
   const index = {
     version: 2,
     source: REPOSITORY,
-    license: "MIT",
+    repository_license: "MIT",
+    artwork_source: "football-logos.cc",
+    artwork_usage: "non-commercial editorial and fan use only; club marks remain trademarks of their owners",
     counts: { bundled_team_badges: 0, bundled_competition_badges: 0 },
     teams: {},
     competitions: {}
@@ -149,7 +151,9 @@ if (process.argv.includes("--self-test")) {
   await fs.writeFile(path.join(ROOT, "FOOTBALL_LOGOS_ATTRIBUTION.txt"), [
     "Football team badge assets are derived from " + REPOSITORY + ".",
     "Source repository: https://github.com/" + REPOSITORY,
-    "Source license: MIT. The complete upstream MIT license is included as FOOTBALL_LOGOS_LICENSE.txt.",
+    "Repository code license: MIT. The complete repository MIT license is included as FOOTBALL_LOGOS_LICENSE.txt.",
+    "The SVG artwork is sourced from football-logos.cc and is not relicensed by the repository MIT license.",
+    "Artwork terms: non-commercial editorial and fan use only. See https://football-logos.cc/license/.",
     "Club and competition names, emblems and marks remain the property of their respective rights holders.",
     "No affiliation with or endorsement by any club, league, federation or rights holder is implied."
   ].join("\n"));
