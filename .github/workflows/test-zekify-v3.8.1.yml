@@ -135,6 +135,7 @@ jobs:
         run: |
           grep -q 'private void startInlineSourceInternal' native-android/MainActivity.java
           grep -q 'INLINE_SOURCE_START' native-android/MainActivity.java
+          grep -q 'isFinishing()&&!isDestroyed()' native-android/MainActivity.java
           grep -q 'if(shown>=4)' native-android/MainActivity.java
           grep -q 'showMatchSourcePicker' native-android/MainActivity.java
           grep -q 'sourceChoicePending' native-android/MainActivity.java
