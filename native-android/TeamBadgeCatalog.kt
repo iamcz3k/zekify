@@ -7,10 +7,9 @@ import java.text.Normalizer
 /**
  * Global football identity resolver.
  *
- * Provider IDs are authoritative. When a provider has no stable ID in the
- * event payload, the resolver tries country-qualified names, aliases and
- * normalized slugs. Missing images are intentionally left to MainActivity's
- * existing real-URL fetch and persistent badge cache.
+ * The compact MIT-licensed offline pack is resolved by country-qualified team
+ * name, exact aliases and normalized slugs. Missing images are intentionally
+ * left to MainActivity's genuine provider-URL fetch and persistent badge cache.
  */
 object TeamBadgeCatalog {
     private const val INDEX_PATH = "football/badges/index.json"
