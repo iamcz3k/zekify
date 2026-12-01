@@ -616,6 +616,9 @@ public class PlayerActivity extends Activity {
         View qualityButton = playerIconButton("settings", "Stream settings and quality");
         playbackControls.addView(qualityButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
         qualityButton.setOnClickListener(v -> chooseQuality());
+        View fitButton = playerIconButton("fit", "Change video fit");
+        playbackControls.addView(fitButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
+        fitButton.setOnClickListener(v -> toggleResizeMode());
         FrameLayout.LayoutParams playbackParams = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         playbackParams.bottomMargin = dp(62);
         root.addView(playbackControls, playbackParams);
@@ -624,6 +627,7 @@ public class PlayerActivity extends Activity {
         if (handedOffFromMain) {
             controlsVisible = false;
             toolbar.setVisibility(View.GONE);
+            if (playbackControls != null) playbackControls.setVisibility(View.GONE);
         }
         root.setOnClickListener(v -> { if (screenLocked) toggleUnlockControl(); else toggleControls(); });
         timelineHandler.removeCallbacks(timelineTicker);
