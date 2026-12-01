@@ -132,6 +132,7 @@ public class PlayerActivity extends Activity {
         @Override public void onSessionSuspended(CastSession session, int reason) { }
     };
     private final Runnable hideControlsTask = () -> setControlsVisible(false);
+    private final Runnable webPlaybackStateTicker = new Runnable() { @Override public void run() { if (!controlsVisible || webView == null || webView.getVisibility() != View.VISIBLE || isFinishing()) return; updatePlayPauseIcon(); controlsHandler.postDelayed(this, 350L); } };
 
     @Override
     public void onCreate(Bundle state) {
@@ -1397,8 +1398,8 @@ public class PlayerActivity extends Activity {
         }
         if (timelinePanel != null) timelinePanel.setVisibility(visible && player != null && playerView != null && playerView.getVisibility() == View.VISIBLE ? View.VISIBLE : View.GONE);
         if (timelinePanel != null && timelinePanel.getVisibility() == View.VISIBLE) timelinePanel.bringToFront();
-        if (visible) { updatePlayPauseIcon(); scheduleControlsHide(); }
-        else controlsHandler.removeCallbacks(hideControlsTask);
+        if (visible) { updatePlayPauseIcon(); if (player == null && webView != null && webView.getVisibility() == View.VISIBLE) { controlsHandler.removeCallbacks(webPlaybackStateTicker); controlsHandler.post(webPlaybackStateTicker); } scheduleControlsHide(); }
+        else { controlsHandler.removeCallbacks(hideControlsTask); controlsHandler.removeCallbacks(webPlaybackStateTicker); }
     }
 
     private void scheduleControlsHide() {
@@ -1711,6 +1712,7 @@ public class PlayerActivity extends Activity {
             networkCallback = null;
         }
         controlsHandler.removeCallbacks(hideControlsTask);
+        controlsHandler.removeCallbacks(webPlaybackStateTicker);
         if (castContext != null) {
             try { castContext.getSessionManager().removeSessionManagerListener(castSessionListener, CastSession.class); } catch (Exception ignored) { }
         }
