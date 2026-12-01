@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/zekify-v3.8.1-optimization
+      - fix/zekify-v3.8.1-stream-launch
   workflow_dispatch:
 concurrency:
   group: zekify-v3.8.1-test-${{ github.ref }}
@@ -132,6 +133,9 @@ jobs:
           PY
       - name: Verify source selection, playback controls, casting, and connectivity
         run: |
+          grep -q 'private void startInlineSourceInternal' native-android/MainActivity.java
+          grep -q 'INLINE_SOURCE_START' native-android/MainActivity.java
+          grep -q 'if(shown>=4)' native-android/MainActivity.java
           grep -q 'showMatchSourcePicker' native-android/MainActivity.java
           grep -q 'sourceChoicePending' native-android/MainActivity.java
           grep -q 'updateMeterHaptics' native-android/PlayerActivity.java
