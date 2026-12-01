@@ -117,8 +117,10 @@ if (process.argv.includes("--self-test")) {
     return { record, relative };
   });
   let failed = 0;
+  let successCount = 0;
   for (const result of downloaded) {
     if (!result || result.error) { failed++; continue; }
+    successCount++;
     const record = result.record;
     const key = normalize(record.name);
     const countryKey = normalize(record.country) + "::" + key;
@@ -126,19 +128,21 @@ if (process.argv.includes("--self-test")) {
     if (!index.teams[key]) index.teams[key] = result.relative;
   }
   const aliases = {
-    "real madrid": ["real madrid cf", "real madrid club de futbol"],
-    "barcelona": ["fc barcelona", "barcelona fc"],
-    "bayern munich": ["bayern munchen", "fc bayern munchen", "fc bayern munich"],
-    "paris saint germain": ["paris saint-germain", "psg"],
-    "inter milan": ["internazionale", "fc internazionale milano"],
-    "atletico madrid": ["atletico de madrid", "atletico madrid cf"]
+    "real madrid": { keys: ["real madrid", "real madrid cf", "real madrid club de futbol"], names: ["real madrid cf", "real madrid club de futbol"] },
+    "barcelona": { keys: ["barcelona", "fc barcelona", "barcelona fc"], names: ["fc barcelona", "barcelona fc"] },
+    "bayern munich": { keys: ["bayern munich", "bayern munchen", "fc bayern munchen", "fc bayern munich"], names: ["bayern munchen", "fc bayern munchen", "fc bayern munich"] },
+    "paris saint germain": { keys: ["paris saint germain", "psg", "paris saint-germain"], names: ["psg", "paris saint-germain"] },
+    "inter milan": { keys: ["inter milan", "internazionale", "fc internazionale milano"], names: ["internazionale", "fc internazionale milano"] },
+    "atletico madrid": { keys: ["atletico madrid", "atletico de madrid", "atletico madrid cf"], names: ["atletico de madrid", "atletico madrid cf"] }
   };
-  for (const [canonical, names] of Object.entries(aliases)) {
-    const target = index.teams[normalize(canonical)];
+  for (const [canonical, aliasSet] of Object.entries(aliases)) {
+    const target = aliasSet.keys.map(name => index.teams[normalize(name)]).find(Boolean);
     if (!target) continue;
-    for (const alias of names) if (!index.teams[normalize(alias)]) index.teams[normalize(alias)] = target;
+    index.teams[normalize(canonical)] = target;
+    for (const alias of aliasSet.names) if (!index.teams[normalize(alias)]) index.teams[normalize(alias)] = target;
   }
-  index.counts.bundled_team_badges = Object.keys(index.teams).length;
+  if (successCount < MIN_BADGES) throw new Error("Only " + successCount + " SVG badges converted successfully; expected at least " + MIN_BADGES + ".");
+  index.counts.bundled_team_badges = successCount;
   await fs.writeFile(path.join(ROOT, "index.json"), JSON.stringify(index));
   const license = await request(RAW_BASE + "LICENSE", true);
   await fs.writeFile(path.join(ROOT, "FOOTBALL_LOGOS_LICENSE.txt"), license);
