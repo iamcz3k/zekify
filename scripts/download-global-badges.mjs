@@ -19,11 +19,11 @@ const OFFLINE_COUNTRIES = new Set([
 ]);
 
 function normalize(value) {
-  return String(value || "").normalize("NFD").replace(/\\p{M}+/gu, "")
+  return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .toLowerCase().replace(/[^a-z0-9]+/g, "");
 }
 function safeName(value) {
-  return String(value || "").normalize("NFD").replace(/\\p{M}+/gu, "")
+  return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "team";
 }
 async function request(url, binary = false, attempt = 0) {
@@ -74,14 +74,17 @@ if (process.argv.includes("--self-test")) {
 } else {
   const tree = await request(TREE_URL);
   if (!Array.isArray(tree.tree) || tree.truncated) throw new Error("GitHub logo repository tree was missing or truncated.");
-  const files = tree.tree.filter(entry => entry.type === "blob" && /^logos\\/[^/]+\\/.+\\.svg$/i.test(entry.path));
+  const files = tree.tree.filter(entry => entry.type === "blob"
+    && entry.path.startsWith("logos/")
+    && entry.path.toLowerCase().endsWith(".svg")
+    && entry.path.split("/").length === 3);
   const selected = files.filter(entry => OFFLINE_COUNTRIES.has(entry.path.split("/")[1].toLowerCase()));
   const unique = new Map();
   for (const entry of selected) {
     const parts = entry.path.split("/");
     const country = parts[1].toLowerCase();
     const fileName = parts[parts.length - 1];
-    const name = fileName.replace(/\\.svg$/i, "").replace(/[_-]+/g, " ").trim();
+    const name = fileName.toLowerCase().endsWith(".svg") ? fileName.slice(0, -4).replace(/[_-]+/g, " ").trim() : fileName;
     const key = country + "::" + normalize(name);
     if (name && !unique.has(key)) unique.set(key, { country, name, fileName, sourcePath: entry.path });
   }
@@ -122,7 +125,6 @@ if (process.argv.includes("--self-test")) {
     index.teams[countryKey] = result.relative;
     if (!index.teams[key]) index.teams[key] = result.relative;
   }
-  // Common provider spellings are aliases of the same exact team entry, never fuzzy substitutions.
   const aliases = {
     "real madrid": ["real madrid cf", "real madrid club de futbol"],
     "barcelona": ["fc barcelona", "barcelona fc"],
@@ -137,8 +139,7 @@ if (process.argv.includes("--self-test")) {
     for (const alias of names) if (!index.teams[normalize(alias)]) index.teams[normalize(alias)] = target;
   }
   index.counts.bundled_team_badges = Object.keys(index.teams).length;
-  const indexPath = path.join(ROOT, "index.json");
-  await fs.writeFile(indexPath, JSON.stringify(index));
+  await fs.writeFile(path.join(ROOT, "index.json"), JSON.stringify(index));
   const license = await request(RAW_BASE + "LICENSE", true);
   await fs.writeFile(path.join(ROOT, "FOOTBALL_LOGOS_LICENSE.txt"), license);
   await fs.writeFile(path.join(ROOT, "FOOTBALL_LOGOS_ATTRIBUTION.txt"), [
@@ -147,7 +148,7 @@ if (process.argv.includes("--self-test")) {
     "Source license: MIT. The complete upstream MIT license is included as FOOTBALL_LOGOS_LICENSE.txt.",
     "Club and competition names, emblems and marks remain the property of their respective rights holders.",
     "No affiliation with or endorsement by any club, league, federation or rights holder is implied."
-  ].join("\\n"));
+  ].join("\n"));
   console.log("Bundled " + records.length + " compact offline team logos; " + failed + " failed downloads.");
-  console.log("Indexed " + Object.keys(index.teams).length + " exact team names and aliases; competitions will use genuine provider-logo fallback.");
+  console.log("Indexed " + Object.keys(index.teams).length + " exact team names and aliases; competitions use genuine provider-logo fallback.");
 }
