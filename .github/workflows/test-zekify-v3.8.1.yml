@@ -138,6 +138,8 @@ jobs:
           grep -q 'Mbps' native-android/MainActivity.java
           grep -q 'onCapabilitiesChanged' native-android/MainActivity.java
           grep -q 'OFFLINE_COUNTRIES' scripts/download-global-badges.mjs
+          grep -q 'JoseArroyave/football-logos' scripts/download-global-badges.mjs
+          grep -q 'license: "MIT"' scripts/download-global-badges.mjs
           grep -q 'setMiniControlsVisible(false)' native-android/MainActivity.java
           grep -q 'zekify_ic_rewind.xml' scripts/patch-native-android.mjs
           grep -q 'zekify_ic_settings.xml' scripts/patch-native-android.mjs
@@ -146,7 +148,7 @@ jobs:
           rm -rf android/app/src/main/assets/public
           test ! -e android/app/src/main/assets/public/index.html
           echo "Native Activity screens and remote provider WebViews are retained; bundled Vite website UI is excluded."
-      - name: Test and build the global team and league badge bundle
+      - name: Test and build the compact MIT football badge bundle
         run: |
           node scripts/download-global-badges.mjs --self-test
           node scripts/download-global-badges.mjs
