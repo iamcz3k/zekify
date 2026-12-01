@@ -25,7 +25,7 @@ function normalize(value) {
 async function request(url, binary = false, attempt = 0) {
   const response = await fetch(url, {
     headers: {
-      "User-Agent": "Zekify/3.8.0 (free, ad-free, non-commercial football fan project; badge source attribution included)",
+      "User-Agent": "Zekify/3.8.1 (free, ad-free, non-commercial football fan project; badge source attribution included)",
       "Accept": binary ? "image/png,image/*;q=0.9,*/*;q=0.5" : "text/html,application/xhtml+xml"
     },
     signal: AbortSignal.timeout(binary ? 20000 : 30000)
