@@ -1,4 +1,4 @@
-import { readFile, writeFile, mkdir, copyFile, readdir } from "node:fs/promises";
+import { readFile, writeFile, mkdir, copyFile, readdir, cp, rm } from "node:fs/promises";
 const pkg="com.v3x.zekify";
 const root="android/app/src/main/java/"+pkg.replaceAll(".","/");
 await mkdir(root,{recursive:true});
@@ -137,12 +137,11 @@ await copyFile(sportsAssetsSource + "/LICENSE", sportsAssetsTarget + "/LICENSE")
 await copyFile(sportsAssetsSource + "/README.md", sportsAssetsTarget + "/ATTRIBUTION.txt");
 const footballBadgesSource="native-android/assets/football/badges";
 const footballBadgesTarget="android/app/src/main/assets/football/badges";
-await mkdir(footballBadgesTarget,{recursive:true});
-for(const asset of await readdir(footballBadgesSource)){
- if(asset.endsWith(".svg")||asset.endsWith(".webp")||asset.endsWith(".png")||asset.endsWith(".json")||asset.endsWith(".md")||asset.endsWith(".txt")){
-  await copyFile(footballBadgesSource+"/"+asset,footballBadgesTarget+"/"+asset);
- }
-}
+await rm(footballBadgesTarget,{recursive:true,force:true});
+await cp(footballBadgesSource,footballBadgesTarget,{recursive:true,filter:(source)=>{
+ const name=source.split("/").pop()||"";
+ return !name.includes(".")||/\\.(webp|png|svg|json|md|txt)$/i.test(name);
+}});
 
 const manifestPath="android/app/src/main/AndroidManifest.xml";
 let manifest=await readFile(manifestPath,"utf8");
