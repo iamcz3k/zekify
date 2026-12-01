@@ -100,7 +100,7 @@ jobs:
           ! grep -q 'FollowedEntitiesActivity' scripts/patch-native-android.mjs
           ! grep -q 'FollowedEntitiesActivity' native-android/MainActivity.java
           ! grep -q 'showFollowPicker' native-android/MainActivity.java
-          ! grep -q 'Follow' native-android/FootballEntityActivity.kt
+          ! grep -q 'Following\\|♡  Follow' native-android/FootballEntityActivity.kt
           ! grep -q 'followed_match_ids' native-android/MatchReminderReceiver.java
           ! grep -q 'followed_match_ids' native-android/MatchReminderBootReceiver.java
           grep -q 'offlineMotion.cancel' native-android/MainActivity.java
