@@ -29,6 +29,7 @@ import com.google.android.gms.cast.framework.SessionManagerListener;
 import com.google.android.gms.cast.framework.media.RemoteMediaClient;
 import androidx.media3.exoplayer.hls.*;
 import androidx.media3.ui.*;
+import androidx.fragment.app.FragmentActivity;
 import androidx.core.content.FileProvider;
 import org.json.*;
 import com.caverock.androidsvg.SVG;
@@ -37,7 +38,7 @@ import java.io.*;
 import java.util.*;
 import java.util.concurrent.*;
 
-public class MainActivity extends Activity {
+public class MainActivity extends FragmentActivity {
  private static final String API="https://repo-seed-transplanter.lovable.app";
  private static final String UPDATES_API="https://zekify-updates-api.laczekstream.workers.dev";
  private final ExecutorService apiIo=Executors.newFixedThreadPool(2);
