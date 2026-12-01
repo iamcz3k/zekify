@@ -144,7 +144,11 @@ jobs:
           grep -q 'onCapabilitiesChanged' native-android/MainActivity.java
           grep -q 'OFFLINE_COUNTRIES' scripts/download-global-badges.mjs
           grep -q 'JoseArroyave/football-logos' scripts/download-global-badges.mjs
-          grep -q 'license: "MIT"' scripts/download-global-badges.mjs
+          grep -q 'repository_license: "MIT"' scripts/download-global-badges.mjs
+          grep -q 'football-logos.cc/license' scripts/download-global-badges.mjs
+          grep -q 'await cp(footballBadgesSource' scripts/patch-native-android.mjs
+          ! grep -q 'isFavourite' native-android/FootballEntityActivity.kt
+          ! grep -q 'zekify_favourites' native-android/FootballEntityActivity.kt
           grep -q 'setMiniControlsVisible(false)' native-android/MainActivity.java
           grep -q 'zekify_ic_rewind.xml' scripts/patch-native-android.mjs
           grep -q 'zekify_ic_settings.xml' scripts/patch-native-android.mjs
