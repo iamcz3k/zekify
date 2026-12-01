@@ -558,13 +558,13 @@ public class PlayerActivity extends Activity {
                 final int index = i;
                 TextView chip = new TextView(this);
                 chip.setText(currentSourceNameFor(source, i) + (source.optBoolean("hd") ? " · HD" : ""));
-                chip.setTextColor(Color.WHITE);
+                chip.setTextColor(i == sourceIndex ? Color.BLACK : Color.WHITE);
                 chip.setTextSize(11);
                 chip.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
                 chip.setGravity(Gravity.CENTER);
                 chip.setPadding(dp(13), 0, dp(13), 0);
                 chip.setMinHeight(dp(38));
-                GradientDrawable sourceGlass = new GradientDrawable();sourceGlass.setColor(i == sourceIndex ? 0xdd2b1a10 : 0xb31a1a1a);sourceGlass.setCornerRadius(dp(22));sourceGlass.setStroke(dp(1), i == sourceIndex ? 0xffff8a3d : 0x44ffffff);chip.setBackground(sourceGlass);
+                chip.setBackground(panel(i == sourceIndex ? 0xffff8a3d : 0xe6242424, 22));
                 LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(-2, dp(38));
                 chipParams.rightMargin = dp(7);
                 sourceItems.addView(chip, chipParams);
@@ -575,8 +575,8 @@ public class PlayerActivity extends Activity {
                     for (int j = 0; j < sourceItems.getChildCount(); j++) {
                         View child = sourceItems.getChildAt(j);
                         if (child instanceof TextView) {
-                            ((TextView) child).setTextColor(Color.WHITE);
-                            GradientDrawable selectedGlass = new GradientDrawable();selectedGlass.setColor(j == sourceIndex ? 0xdd2b1a10 : 0xb31a1a1a);selectedGlass.setCornerRadius(dp(22));selectedGlass.setStroke(dp(1), j == sourceIndex ? 0xffff8a3d : 0x44ffffff);child.setBackground(selectedGlass);
+                            ((TextView) child).setTextColor(j == sourceIndex ? Color.BLACK : Color.WHITE);
+                            child.setBackground(panel(j == sourceIndex ? 0xffff8a3d : 0xe6242424, 22));
                         }
                     }
                     scheduleControlsHide();
