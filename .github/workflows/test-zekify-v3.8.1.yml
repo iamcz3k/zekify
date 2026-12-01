@@ -42,13 +42,17 @@ jobs:
       - run: npx cap add android
       - run: npm run assets:generate
       - run: npx cap sync android
-      - name: Verify fullscreen player changes are limited to requested gesture meter controls
+      - name: Verify fullscreen controls and protected playback compatibility
         run: |
           git diff --exit-code d05b7577a753fe91394684ddc5205b380571e764...HEAD -- scripts/fix-player-playback-state.mjs
           grep -q 'SeekBar gestureProgress' native-android/PlayerActivity.java
           grep -q 'setFullscreenBrightness' native-android/PlayerActivity.java
           grep -q 'setFullscreenVolume' native-android/PlayerActivity.java
           grep -q 'lockOnOpen' native-android/PlayerActivity.java
+          grep -q 'playbackControls.setBackgroundColor(Color.TRANSPARENT)' native-android/PlayerActivity.java
+          ! grep -q 'View qualityButton = playerIconButton("settings"' native-android/PlayerActivity.java
+          grep -q 'HorizontalScrollView sourceStrip' native-android/PlayerActivity.java
+          grep -q 'locked ? "zekify_ic_unlock" : "zekify_ic_lock"' native-android/PlayerActivity.java
       - name: Verify Material Motion, predictive back, and splash screen
         run: |
           grep -q 'setDuration(300L)' native-android/MainActivity.java
@@ -146,6 +150,17 @@ jobs:
           ! grep -q 'now-lastTap<320' native-android/MainActivity.java
           grep -q 'Mbps' native-android/MainActivity.java
           grep -q 'onCapabilitiesChanged' native-android/MainActivity.java
+          grep -q 'verifyInternetAccess' native-android/MainActivity.java
+          grep -q 'new URL(API+"/")' native-android/MainActivity.java
+          grep -q 'if(shown>=8)' native-android/MainActivity.java
+          grep -q 'hotOrder=Integer.compare(hotScore(y),hotScore(x))' native-android/MainActivity.java
+          grep -q 'configureCastButton' native-android/MainActivity.java
+          grep -q 'setRemoteIndicatorDrawable' native-android/MainActivity.java
+          grep -q 'LinearLayout loadingDots=row()' native-android/MainActivity.java
+          grep -q 'public void onPaused()' native-android/MainActivity.java
+          grep -q 'block,"alpha",0.42f,0.92f' native-android/MainActivity.java
+          ! grep -q 'ImageView miniSettings' native-android/MainActivity.java
+          grep -q 'miniLocked?"unlock":"lock"' native-android/MainActivity.java
           grep -q 'OFFLINE_COUNTRIES' scripts/download-global-badges.mjs
           grep -q 'JoseArroyave/football-logos' scripts/download-global-badges.mjs
           grep -q 'repository_license: "MIT"' scripts/download-global-badges.mjs
