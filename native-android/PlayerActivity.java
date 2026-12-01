@@ -524,13 +524,13 @@ public class PlayerActivity extends Activity {
                 final int index = i;
                 TextView chip = new TextView(this);
                 chip.setText(currentSourceNameFor(source, i) + (source.optBoolean("hd") ? " · HD" : ""));
-                chip.setTextColor(i == sourceIndex ? Color.BLACK : Color.WHITE);
+                chip.setTextColor(Color.WHITE);
                 chip.setTextSize(11);
                 chip.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
                 chip.setGravity(Gravity.CENTER);
                 chip.setPadding(dp(13), 0, dp(13), 0);
                 chip.setMinHeight(dp(38));
-                chip.setBackground(panel(i == sourceIndex ? 0xffff8a3d : 0xe6242424, 22));
+                GradientDrawable sourceGlass = new GradientDrawable();sourceGlass.setColor(i == sourceIndex ? 0xdd2b1a10 : 0xb31a1a1a);sourceGlass.setCornerRadius(dp(22));sourceGlass.setStroke(dp(1), i == sourceIndex ? 0xffff8a3d : 0x44ffffff);chip.setBackground(sourceGlass);
                 LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(-2, dp(38));
                 chipParams.rightMargin = dp(7);
                 sourceItems.addView(chip, chipParams);
@@ -541,8 +541,8 @@ public class PlayerActivity extends Activity {
                     for (int j = 0; j < sourceItems.getChildCount(); j++) {
                         View child = sourceItems.getChildAt(j);
                         if (child instanceof TextView) {
-                            ((TextView) child).setTextColor(j == sourceIndex ? Color.BLACK : Color.WHITE);
-                            child.setBackground(panel(j == sourceIndex ? 0xffff8a3d : 0xe6242424, 22));
+                            ((TextView) child).setTextColor(Color.WHITE);
+                            GradientDrawable selectedGlass = new GradientDrawable();selectedGlass.setColor(j == sourceIndex ? 0xdd2b1a10 : 0xb31a1a1a);selectedGlass.setCornerRadius(dp(22));selectedGlass.setStroke(dp(1), j == sourceIndex ? 0xffff8a3d : 0x44ffffff);child.setBackground(selectedGlass);
                         }
                     }
                     scheduleControlsHide();
@@ -1233,11 +1233,15 @@ public class PlayerActivity extends Activity {
             androidx.media3.exoplayer.source.TrackGroupArray groups = info.getTrackGroups(r);
             for (int g = 0; g < groups.length; g++) {
                 TrackGroup group = groups.get(g);
-                java.util.HashSet<Integer> seen = new java.util.HashSet<>();
+                java.util.HashSet<String> seen = new java.util.HashSet<>();
                 for (int t = 0; t < group.length; t++) {
                     androidx.media3.common.Format format = group.getFormat(t);
-                    if (format.height > 0 && seen.add(format.height)) {
-                        labels.add(format.height + "p");
+                    if (format.height > 0) {
+                        String key = format.width + "x" + format.height + "@" + format.bitrate;
+                        if (!seen.add(key)) continue;
+                        String label = (format.width > 0 ? format.width + " × " : "") + format.height + "p";
+                        if (format.bitrate > 0) label += ", " + String.format(Locale.ROOT, "%.2f Mbps", format.bitrate / 1000000f);
+                        labels.add(label);
                         overrides.add(new TrackSelectionOverride(group, t));
                     }
                 }
@@ -1420,7 +1424,10 @@ public class PlayerActivity extends Activity {
                     recoveryHandler.removeCallbacksAndMessages(null);
                     retryCount = 0;
                 }
+                updatePlayPauseIcon();
             }
+
+            @Override public void onIsPlayingChanged(boolean isPlaying) { updatePlayPauseIcon(); }
 
             @Override
             public void onPlayerError(PlaybackException error) {
