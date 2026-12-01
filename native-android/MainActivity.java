@@ -852,7 +852,7 @@ public class MainActivity extends FragmentActivity {
    inlineSurface=new FrameLayout(this);inlineSurface.setBackgroundColor(Color.BLACK);inlineFrame.addView(inlineSurface,new FrameLayout.LayoutParams(-1,-1));
    if(inlinePlayerView==null){inlinePlayerView=new PlayerView(this);inlinePlayerView.setUseController(false);inlinePlayerView.setResizeMode(miniFill?AspectRatioFrameLayout.RESIZE_MODE_FILL:AspectRatioFrameLayout.RESIZE_MODE_FIT);}
    if(inlinePlayerView.getParent()!=null)((ViewGroup)inlinePlayerView.getParent()).removeView(inlinePlayerView);
-   if(inlineWebView.getParent()!=null)((ViewGroup)inlineWebView.getParent()).removeView(inlineWebView);
+   if(inlineWebView!=null&&inlineWebView.getParent()!=null)((ViewGroup)inlineWebView.getParent()).removeView(inlineWebView);
    if(inlinePlayer!=null){inlinePlayerView.setPlayer(inlinePlayer);inlinePlayerView.setVisibility(View.VISIBLE);inlineSurface.addView(inlinePlayerView,new FrameLayout.LayoutParams(-1,-1));inlinePlayerView.setOnTouchListener(new MiniGestureSurface(true));}
    else if(inlineWebView!=null&&inlineWebView.getVisibility()==View.VISIBLE){inlineSurface.addView(inlineWebView,new FrameLayout.LayoutParams(-1,-1));inlineWebView.setOnTouchListener(new MiniGestureSurface(false));}
    miniDimOverlay=new View(this);miniDimOverlay.setBackgroundColor(Color.BLACK);miniDimOverlay.setAlpha(0f);miniDimOverlay.setClickable(false);inlineFrame.addView(miniDimOverlay,new FrameLayout.LayoutParams(-1,-1));
@@ -972,7 +972,7 @@ public class MainActivity extends FragmentActivity {
   String url=firstNonEmpty(s,"streamUrl","mediaUrl","url","embedUrl");if(url.startsWith("/"))url=API+url;if(url.isEmpty()){if(inlineStatus!=null){inlineStatus.setText("This source has no playback URL.");inlineStatus.setVisibility(View.VISIBLE);}if(miniLoadingSpinner!=null)miniLoadingSpinner.setVisibility(View.GONE);return;}
   boolean directSource=directInline(s,url);if(inlineWebTimeout!=null)inlineNetworkHandler.removeCallbacks(inlineWebTimeout);if(inlinePlayer!=null){try{inlinePlayer.stop();inlinePlayer.clearMediaItems();inlinePlayer.release();}catch(RuntimeException ignored){}inlinePlayer=null;}if(inlinePlayerView!=null){inlinePlayerView.setPlayer(null);inlinePlayerView.setVisibility(View.GONE);}if(inlineWebView!=null){inlineWebView.stopLoading();inlineWebView.setVisibility(View.GONE);}
   if(inlineFrame==null||inlineSurface==null)return;
-  if(directInline(s,url)){
+  if(directSource){
    inlinePlayerView.setVisibility(View.VISIBLE);if(inlinePlayerView.getParent()!=null)((android.view.ViewGroup)inlinePlayerView.getParent()).removeView(inlinePlayerView);inlineSurface.removeAllViews();inlineSurface.addView(inlinePlayerView,new FrameLayout.LayoutParams(-1,-1));
    Map<String,String> headers=new HashMap<>();JSONObject raw=s.optJSONObject("headers");if(raw!=null){Iterator<String> it=raw.keys();while(it.hasNext()){String k=it.next();headers.put(k,raw.optString(k));}}String ref=firstNonEmpty(s,"referer","referrer");if(!ref.isEmpty())headers.put("Referer",ref);
    DefaultHttpDataSource.Factory http=new DefaultHttpDataSource.Factory().setUserAgent(firstNonEmpty(s,"userAgent").isEmpty()?"Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36":firstNonEmpty(s,"userAgent")).setAllowCrossProtocolRedirects(true).setDefaultRequestProperties(headers);DefaultDataSource.Factory data=new DefaultDataSource.Factory(this,http);
