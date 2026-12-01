@@ -992,12 +992,12 @@ public class MainActivity extends Activity {
  @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if("com.v3x.zekify.OPEN_UPDATE".equals(intent.getAction())){checkForUpdates(true);return;}String id=intent.getStringExtra("matchId");if(id!=null&&!id.isEmpty()){pendingMatchId=id;openPendingMatchIfAvailable();}}
  private int popularScore(JSONObject match){if(match==null)return 0;if(match.optBoolean("popular")||match.optBoolean("isPopular")||match.optBoolean("featured")||match.optBoolean("trending"))return 1000;int score=Math.max(match.optInt("popularity",0),match.optInt("popularScore",0));score=Math.max(score,match.optInt("viewers",0));score=Math.max(score,match.optInt("watchers",0));score=Math.max(score,match.optInt("views",0));return Math.max(0,score);}
  private String normalizeHotTeam(String value){
-  if(value==null)return "";String n=value.toLowerCase(Locale.ROOT).replace("&","and").replaceAll("[^a-z0-9 ]"," ").replaceAll("\\s+"," ").trim();
+  if(value==null)return "";String normalized=java.text.Normalizer.normalize(value.toLowerCase(Locale.ROOT).replace("&","and"),java.text.Normalizer.Form.NFD).replaceAll("\\p{M}+","");String n=normalized.replaceAll("[^a-z0-9 ]"," ").replaceAll("\\s+"," ").trim();
   n=n.replaceAll("\\b(fc|cf|sc|afc|ac|club|football club|sporting club)\\b","").replaceAll("\\s+"," ").trim();return n;
  }
  private boolean isAutomaticHotClub(String value){
   String n=normalizeHotTeam(value);
-  String[] clubs={"real madrid","barcelona","atletico madrid","manchester united","manchester city","liverpool","arsenal","chelsea","tottenham hotspur","newcastle united","bayern munich","borussia dortmund","bayer leverkusen","paris saint germain","psg","juventus","inter milan","internazionale","ac milan","napoli","roma","ajax","psv eindhoven","feyenoord","benfica","porto","sporting cp","celtic","rangers","galatasaray","fenerbahce","al ahly","mamelodi sundowns","esperance de tunis","flamengo","palmeiras","corinthians","sao paulo","boca juniors","river plate","al hilal","al hilal saudi","al nassr","al ittihad","al ahli saudi","monterrey","club america","tigres uanl","inter miami"};
+  String[] clubs={"real madrid","barcelona","atletico madrid","manchester united","manchester city","liverpool","arsenal","chelsea","tottenham hotspur","newcastle united","bayern munich","bayern munchen","bayern","borussia dortmund","bayer leverkusen","paris saint germain","psg","juventus","inter milan","internazionale","ac milan","napoli","roma","ajax","psv eindhoven","feyenoord","benfica","porto","sporting cp","celtic","rangers","galatasaray","fenerbahce","al ahly","mamelodi sundowns","esperance de tunis","flamengo","palmeiras","corinthians","sao paulo","boca juniors","river plate","al hilal","al hilal saudi","al nassr","al ittihad","al ahli saudi","monterrey","club america","tigres uanl","inter miami"};
   for(String club:clubs)if(n.equals(normalizeHotTeam(club)))return true;
   return false;
  }
@@ -1039,14 +1039,16 @@ public class MainActivity extends Activity {
   return false;
  }
  private int hotScore(JSONObject match){
-  if(match==null||!isLiveMatch(match))return 0;
+  if(match==null)return 0;
+  boolean live=isLiveMatch(match);
   boolean homeClub=isAutomaticHotClub(team(match,"home"));
   boolean awayClub=isAutomaticHotClub(team(match,"away"));
-  if(homeClub||awayClub)return 100;
-  if(isMajorRivalry(match))return 95;
+  if(homeClub||awayClub)return live?100:78;
+  if(isMajorRivalry(match))return live?95:74;
   int nationalScore=nationalFixtureScore(match);
-  if(nationalScore>=7)return isHighProfileCompetition(match)?90:85;
-  if(nationalScore>=6&&!hasOtherMajorLiveFixture(match))return isHighProfileCompetition(match)?88:80;
+  if(nationalScore>=7)return isHighProfileCompetition(match)?(live?90:70):(live?85:65);
+  if(nationalScore>=6&&!hasOtherMajorLiveFixture(match))return isHighProfileCompetition(match)?(live?88:68):(live?80:62);
+  if(isHighProfileCompetition(match)&&popularScore(match)>0)return live?75:60;
   return 0;
  }
  private boolean isHotMatch(JSONObject match){return hotScore(match)>0;}
