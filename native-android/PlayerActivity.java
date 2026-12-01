@@ -1085,7 +1085,7 @@ public class PlayerActivity extends Activity {
     }
 
     private void togglePlayback(){if(player!=null){if(player.isPlaying())player.pause();else player.play();updatePlayPauseIcon();}else if(webView!=null&&webView.getVisibility()==View.VISIBLE){webView.evaluateJavascript("(function(){var v=document.querySelector('video');if(v){if(v.paused)v.play();else v.pause();}})()",null);webViewPlaying=!webViewPlaying;updatePlayPauseIcon();}scheduleControlsHide();}
-    private void updatePlayPauseIcon(){if(!(playPauseButton instanceof ViewGroup)||((ViewGroup)playPauseButton).getChildCount()==0)return;View child=((ViewGroup)playPauseButton).getChildAt(0);if(child instanceof ImageView){int icon=getResources().getIdentifier(player!=null&&player.isPlaying()?"zekify_ic_pause":"zekify_ic_play","drawable",getPackageName());if(icon!=0)((ImageView)child).setImageResource(icon);}if(playPauseButton!=null)playPauseButton.setContentDescription(player!=null&&player.isPlaying()?"Pause playback":"Play playback");}
+    private void updatePlayPauseIcon(){boolean playing=player!=null?player.isPlaying():webViewPlaying;if(!(playPauseButton instanceof ViewGroup)||((ViewGroup)playPauseButton).getChildCount()==0)return;View child=((ViewGroup)playPauseButton).getChildAt(0);if(child instanceof ImageView){int icon=getResources().getIdentifier(playing?"zekify_ic_pause":"zekify_ic_play","drawable",getPackageName());if(icon!=0)((ImageView)child).setImageResource(icon);}if(playPauseButton!=null)playPauseButton.setContentDescription(playing?"Pause playback":"Play playback");}
 
     private JSONObject currentSource() {
         return sources == null ? null : sources.optJSONObject(sourceIndex);
