@@ -84,10 +84,12 @@ jobs:
       - name: Verify native football, offline gate, and Follows removal
         run: |
           grep -q 'FootballEntityActivity.kt' scripts/patch-native-android.mjs
+          test ! -e native-android/FollowedEntitiesActivity.kt
           ! grep -q 'FollowedEntitiesActivity' scripts/patch-native-android.mjs
-          ! grep -q 'FollowedEntitiesActivity' native-android/MainActivity.java
           ! grep -q 'showFollowPicker' native-android/MainActivity.java
-          ! grep -q 'Follows' native-android/MainActivity.java
+          ! grep -q 'followed_match_ids' native-android/MatchReminderReceiver.java
+          ! grep -q 'followed_match_ids' native-android/MatchReminderBootReceiver.java
+          grep -q 'follows_removed_v381' native-android/MainActivity.java
           grep -q 'offlineMotion.cancel' native-android/MainActivity.java
           grep -q 'android:name=".FootballEntityActivity"' scripts/patch-native-android.mjs
           grep -q 'profile.putExtra("entity_type","team")' native-android/MainActivity.java
@@ -112,6 +114,9 @@ jobs:
               "native-android/res/drawable/zekify_ic_pause.xml",
               "native-android/res/drawable/zekify_ic_settings.xml",
               "native-android/res/drawable/zekify_ic_cast.xml",
+              "native-android/res/drawable/zekify_ic_x.xml",
+              "native-android/res/drawable/zekify_ic_tiktok.xml",
+              "native-android/res/drawable/zekify_ic_website.xml",
           ]:
               ET.parse(path)
               print("Valid vector drawable:", path)
@@ -143,6 +148,9 @@ jobs:
           grep -q 'setMiniControlsVisible(false)' native-android/MainActivity.java
           grep -q 'zekify_ic_rewind.xml' scripts/patch-native-android.mjs
           grep -q 'zekify_ic_settings.xml' scripts/patch-native-android.mjs
+          grep -q 'zekify_ic_x.xml' scripts/patch-native-android.mjs
+          grep -q 'zekify_ic_tiktok.xml' scripts/patch-native-android.mjs
+          grep -q 'zekify_ic_website.xml' scripts/patch-native-android.mjs
       - name: Strip unused website bundle from native APK
         run: |
           rm -rf android/app/src/main/assets/public
