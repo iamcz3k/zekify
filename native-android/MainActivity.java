@@ -750,7 +750,7 @@ public class MainActivity extends Activity {
        connection.setConnectTimeout(8000);connection.setReadTimeout(10000);
        connection.setInstanceFollowRedirects(true);connection.setUseCaches(false);
        connection.setRequestMethod("GET");
-       connection.setRequestProperty("User-Agent","Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36 Zekify/3.5.6");
+       connection.setRequestProperty("User-Agent","Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36 Zekify/3.8.1");
        connection.setRequestProperty("Accept","image/avif,image/webp,image/apng,image/svg+xml,image/png,image/jpeg,image/*,*/*;q=0.8");
        connection.setRequestProperty("Cache-Control","no-cache");
        int code=connection.getResponseCode();
