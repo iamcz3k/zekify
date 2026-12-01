@@ -96,14 +96,22 @@ jobs:
       - name: Verify native football profiles, offline data, and original illustrations
         run: |
           grep -q 'FootballEntityActivity.kt' scripts/patch-native-android.mjs
-          grep -q 'FollowedEntitiesActivity.kt' scripts/patch-native-android.mjs
-          grep -q 'android:name=".FollowedEntitiesActivity"' scripts/patch-native-android.mjs
-          grep -q 'Followed teams & leagues' native-android/MainActivity.java
+          test ! -e native-android/FollowedEntitiesActivity.kt
+          ! grep -q 'FollowedEntitiesActivity' scripts/patch-native-android.mjs
+          ! grep -q 'FollowedEntitiesActivity' native-android/MainActivity.java
+          ! grep -q 'showFollowPicker' native-android/MainActivity.java
+          ! grep -q 'Follow' native-android/FootballEntityActivity.kt
+          ! grep -q 'followed_match_ids' native-android/MatchReminderReceiver.java
+          ! grep -q 'followed_match_ids' native-android/MatchReminderBootReceiver.java
           grep -q 'offlineMotion.cancel' native-android/MainActivity.java
           grep -q 'android:name=".FootballEntityActivity"' scripts/patch-native-android.mjs
           grep -q 'profile.putExtra("entity_type","team")' native-android/MainActivity.java
           grep -q 'profile.putExtra("entity_type","competition")' native-android/MainActivity.java
-          grep -q 'Continue offline' native-android/MainActivity.java
+          ! grep -q 'Continue offline' native-android/MainActivity.java
+          ! grep -q 'SPORTS, LIVE.' native-android/MainActivity.java
+          ! grep -q 'CHOOSE YOUR SPORT' native-android/MainActivity.java
+          grep -q 'pulseLoader' native-android/MainActivity.java
+          grep -q 'android:strokeColor="#F4F4F4"' native-android/res/drawable/zekify_illustration_offline.xml
           grep -q 'matches_cached_at_' native-android/MainActivity.java
           grep -q 'resolveBundledTeamBadge' native-android/TeamBadgeCatalog.kt
           grep -q 'normalize' native-android/TeamBadgeCatalog.kt
@@ -222,8 +230,9 @@ jobs:
           - Optimized the 128px transparent WebP badge library for local/offline use, with stable-ID and country-aware name matching plus common aliases.
           - Kept genuine provider-logo fetching and persistent on-device caching as the fallback for badges not in the bundle.
           - Added native Kotlin team and competition profiles with cached fixture history.
-          - Added a native Followed Teams & Competitions screen with locally stored favourites.
-          - Added Continue Offline, cached fixture access, connection refresh, Wi-Fi settings and mobile-data settings.
+          - Removed the Follows screen, follow controls, follow storage and follow-based automatic reminders.
+          - Kept the connection gate with cached fixture handling, refresh, Wi-Fi settings and mobile-data settings; no offline bypass is offered.
+          - Replaced the splash spinner with a pulsing loader and the offline artwork with a native Wi-Fi-off vector.
           - Added the installed app version to the splash screen and original native vector illustrations with subtle motion.
           - Removed the unused bundled Vite website UI from the APK. Native Android screens remain; WebViews are retained only for remote streaming providers.
           - Preserved existing match navigation, reminders, updater, mini-player and streaming behaviour.
