@@ -16,6 +16,7 @@ await copyFile("native-android/PlayerActivity.java",root+"/PlayerActivity.java")
 await copyFile("native-android/FloatingPlayerService.java",root+"/FloatingPlayerService.java");
 await copyFile("native-android/LiveScoreActivity.java",root+"/LiveScoreActivity.java");
 await copyFile("native-android/UpdateHistoryActivity.java",root+"/UpdateHistoryActivity.java");
+await copyFile("native-android/ZekifyCastOptionsProvider.java",root+"/ZekifyCastOptionsProvider.java");
 
 const playerActivityPath = root + "/PlayerActivity.java";
 let playerActivity = await readFile(playerActivityPath, "utf8");
@@ -170,6 +171,7 @@ if(!manifest.includes("android.permission.REQUEST_INSTALL_PACKAGES")) manifest=m
 if(!manifest.includes("android.permission.SYSTEM_ALERT_WINDOW")) manifest=manifest.replace("<application",'<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />\n    <application');
 if(!manifest.includes("android.permission.FOREGROUND_SERVICE")) manifest=manifest.replace("<application",'<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n    <application');
 if(!manifest.includes("android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK")) manifest=manifest.replace("<application",'<uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />\n    <application');
+if(!manifest.includes("com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME")) manifest=manifest.replace("</application>",'    <meta-data android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME" android:value="com.v3x.zekify.ZekifyCastOptionsProvider" />\n    </application>');
 if(!manifest.includes('android:name=".FloatingPlayerService"')) manifest=manifest.replace("</application>",'    <service android:name=".FloatingPlayerService" android:enabled="true" android:exported="false" android:foregroundServiceType="mediaPlayback" />\n    </application>');
 if(!manifest.includes('android:name=".LiveScoreActivity"')) manifest=manifest.replace("</application>",'    <activity android:name=".LiveScoreActivity" android:exported="false" android:screenOrientation="unspecified" />\n    </application>');
 if(!manifest.includes('android:name=".UpdateHistoryActivity"')) manifest=manifest.replace("</application>",'    <activity android:name=".UpdateHistoryActivity" android:exported="false" android:screenOrientation="unspecified" />\n    </application>');
@@ -211,6 +213,7 @@ if(!gradle.includes("androidx.media3:media3-exoplayer-hls")) {
  gradle=gradle.replace(/dependencies\s*\{/, 'dependencies {\n    implementation "androidx.media3:media3-exoplayer-hls:1.5.1"');
 }
 if(!gradle.includes("androidx.work:work-runtime"))gradle=gradle.replace(/dependencies\s*\{/, 'dependencies {\n    implementation "androidx.work:work-runtime:2.9.1"');
+if(!gradle.includes("play-services-cast-framework"))gradle=gradle.replace(/dependencies\s*\{/, 'dependencies {\n    implementation "com.google.android.gms:play-services-cast-framework:22.3.0"');
 if(!gradle.includes("com.caverock:androidsvg-aar")) {
  gradle=gradle.replace(/dependencies\s*\{/, 'dependencies {\n    implementation "com.caverock:androidsvg-aar:1.4"');
 }
@@ -256,6 +259,12 @@ for (const icon of [
  "zekify_ic_lock.xml",
  "zekify_ic_unlock.xml",
  "zekify_ic_menu.xml",
+ "zekify_ic_rewind.xml",
+ "zekify_ic_forward.xml",
+ "zekify_ic_play.xml",
+ "zekify_ic_pause.xml",
+ "zekify_ic_settings.xml",
+ "zekify_ic_cast.xml",
  "zekify_illustration_offline.xml",
  "zekify_illustration_empty_fixtures.xml"
 ]) {
