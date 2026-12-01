@@ -115,6 +115,7 @@ public class PlayerActivity extends Activity {
     private boolean screenLocked = false;
     private boolean muted = false;
     private View lockButton, muteButton, unlockButton, playPauseButton;
+    private LinearLayout playbackControls;
     private CastContext castContext;
     private CastSession castSession;
     private MediaRouteButton castRouteButton;
@@ -591,7 +592,7 @@ public class PlayerActivity extends Activity {
             new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
         barParams.setMargins(dp(12), dp(12), dp(12), 0);
         root.addView(toolbar, barParams);
-        LinearLayout playbackControls = new LinearLayout(this);
+        playbackControls = new LinearLayout(this);
         playbackControls.setOrientation(LinearLayout.HORIZONTAL);
         playbackControls.setGravity(Gravity.CENTER);
         playbackControls.setPadding(dp(8), dp(4), dp(8), dp(4));
@@ -606,7 +607,7 @@ public class PlayerActivity extends Activity {
         View rewindButton = playerIconButton("rewind", "Rewind 10 seconds");
         playbackControls.addView(rewindButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
         rewindButton.setOnClickListener(v -> { seekBy(-10000L); scheduleControlsHide(); });
-        playPauseButton = playerIconButton("pause", "Pause playback");
+        playPauseButton = playerIconButton("play", "Play playback");
         playbackControls.addView(playPauseButton, new LinearLayout.LayoutParams(dp(48), dp(48)));
         playPauseButton.setOnClickListener(v -> togglePlayback());
         View forwardButton = playerIconButton("forward", "Forward 10 seconds");
@@ -1039,6 +1040,7 @@ public class PlayerActivity extends Activity {
     private void castCurrentStream(){
         if (castSession == null) return;
         JSONObject source = currentSource();
+        if (source == null) return;
         String url = firstNonEmpty(source, "streamUrl", "mediaUrl", "url", "embedUrl");
         if (url.isEmpty() || !isDirectMedia(source, url)) {
             Toast.makeText(this, "Casting requires a direct video stream. This provider only exposes an embedded player.", Toast.LENGTH_LONG).show();
@@ -1373,6 +1375,11 @@ public class PlayerActivity extends Activity {
                     if (!controlsVisible && toolbar != null) toolbar.setVisibility(View.GONE);
                 }).start();
             }
+        }
+        if (playbackControls != null) {
+            playbackControls.animate().cancel();
+            if (visible) { playbackControls.setVisibility(View.VISIBLE); playbackControls.setAlpha(1f); playbackControls.bringToFront(); }
+            else playbackControls.setVisibility(View.GONE);
         }
         if (timelinePanel != null) timelinePanel.setVisibility(visible && player != null && playerView != null && playerView.getVisibility() == View.VISIBLE ? View.VISIBLE : View.GONE);
         if (timelinePanel != null && timelinePanel.getVisibility() == View.VISIBLE) timelinePanel.bringToFront();
