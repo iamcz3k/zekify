@@ -7,9 +7,9 @@ import java.text.Normalizer
 /**
  * Global football identity resolver.
  *
- * The compact MIT-licensed offline pack is resolved by country-qualified team
- * name, exact aliases and normalized slugs. Missing images are intentionally
- * left to MainActivity's genuine provider-URL fetch and persistent badge cache.
+ * The compact offline pack is resolved by country-qualified team name and
+ * exact aliases. Missing images are intentionally left to MainActivity's
+ * genuine provider-URL fetch and persistent badge cache.
  */
 object TeamBadgeCatalog {
     private const val INDEX_PATH = "football/badges/index.json"
@@ -29,10 +29,6 @@ object TeamBadgeCatalog {
         val index = loadIndex(context) ?: return ""
         val entries = index.optJSONObject(collection) ?: return ""
         val candidates = LinkedHashSet<String>()
-
-        listOf(
-            "slug"
-        ).forEach { key -> firstValue(record, key)?.let(candidates::add) }
 
         val name = firstValue(record, "name", "teamName", "team_name", "displayName", "title", "league")
         val country = firstValue(record, "country", "countryName", "country_name", "area")
