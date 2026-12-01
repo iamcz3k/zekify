@@ -84,9 +84,9 @@ jobs:
       - name: Verify native football profiles, offline data, and original illustrations
         run: |
           grep -q 'FootballEntityActivity.kt' scripts/patch-native-android.mjs
-          grep -q 'FollowedEntitiesActivity.kt' scripts/patch-native-android.mjs
-          grep -q 'android:name=".FollowedEntitiesActivity"' scripts/patch-native-android.mjs
-          grep -q 'Followed teams & leagues' native-android/MainActivity.java
+          test ! -e native-android/FollowedEntitiesActivity.kt
+          ! grep -q 'FollowedEntitiesActivity' scripts/patch-native-android.mjs
+          ! grep -q 'FollowedEntitiesActivity' native-android/MainActivity.java
           grep -q 'offlineMotion.cancel' native-android/MainActivity.java
           grep -q 'android:name=".FootballEntityActivity"' scripts/patch-native-android.mjs
           grep -q 'profile.putExtra("entity_type","team")' native-android/MainActivity.java
@@ -99,11 +99,10 @@ jobs:
           grep -q 'case "broadcast"' native-android/MainActivity.java
           grep -q 'configureTeamName(eventName)' native-android/MainActivity.java
           grep -q 'dp(32),dp(32)' native-android/MainActivity.java
-          grep -q 'Follows' native-android/MainActivity.java
-          grep -q 'showFollowPicker' native-android/MainActivity.java
-          grep -q 'heart-filled' native-android/MainActivity.java
-          grep -q 'followed_match_ids' native-android/MatchReminderReceiver.java
-          grep -q 'followed_match_ids' native-android/MatchReminderBootReceiver.java
+          ! grep -q 'showFollowPicker\|followPrefs\|followed_match_ids' native-android/MainActivity.java
+          ! grep -q 'Follow' native-android/FootballEntityActivity.kt
+          ! grep -q 'followed_match_ids' native-android/MatchReminderReceiver.java
+          ! grep -q 'followed_match_ids' native-android/MatchReminderBootReceiver.java
           grep -q 'HEAD-TO-HEAD' native-android/FootballEntityActivity.kt
           grep -q 'RECENT FORM' native-android/FootballEntityActivity.kt
           python3 - <<'PY'
@@ -115,7 +114,7 @@ jobs:
               ET.parse(path)
               print("Valid vector drawable:", path)
           PY
-      - name: Verify requested source selection, Followed, and website features
+      - name: Verify requested source selection and website features
         run: |
           grep -q 'showMatchSourcePicker' native-android/MainActivity.java
           grep -q 'sourceChoicePending' native-android/MainActivity.java
@@ -135,8 +134,6 @@ jobs:
           grep -q 'https://zekify.cc.cd' native-android/MainActivity.java
           grep -q 'https://zekify.cc.cd' native-android/ZekifyUpdateManager.java
           grep -q 'Visit our website' native-android/MainActivity.java
-          grep -q 'resolveBundledTeamBadge' native-android/FollowedEntitiesActivity.kt
-          grep -q 'Search matches, teams and leagues' native-android/FollowedEntitiesActivity.kt
       - name: Strip unused website bundle from native APK
         run: |
           rm -rf android/app/src/main/assets/public
@@ -242,7 +239,7 @@ jobs:
           - Optimized the 128px transparent WebP badge library for local/offline use, with stable-ID and country-aware name matching plus common aliases.
           - Kept genuine provider-logo fetching and persistent on-device caching as the fallback for badges not in the bundle.
           - Added native Kotlin team and competition profiles with cached fixture history.
-          - Added a native Followed Teams & Competitions screen with locally stored favourites.
+          - Removed the Follows screen and all follow-based storage and automatic reminders.
           - Enforced online-only app entry with a blocking offline connection gate, connection refresh, Wi-Fi settings and mobile-data settings.
           - Added the installed app version to the splash screen and original native vector illustrations with subtle motion.
           - Removed the unused bundled Vite website UI from the APK. Native Android screens remain; WebViews are retained only for remote streaming providers.
