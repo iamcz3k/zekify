@@ -175,6 +175,34 @@ jobs:
         run: node scripts/patch-native-android.mjs
       - name: Apply native playback compatibility patch
         run: node scripts/fix-player-playback-state.mjs
+      - name: Merge playback callbacks without changing fullscreen controls
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFile, writeFile } from "node:fs/promises";
+          const path = "android/app/src/main/java/com/v3x/zekify/PlayerActivity.java";
+          let source = await readFile(path, "utf8");
+          const original = "            @Override public void onIsPlayingChanged(boolean isPlaying) { updatePlayPauseIcon(); }";
+          const injected = `            @Override
+                      public void onIsPlayingChanged(boolean isPlaying) {
+                          if (isPlaying) {
+                              recoveryHandler.removeCallbacksAndMessages(null);
+                              status.setVisibility(View.GONE);
+                          }
+                      }`;
+          if (source.split(original).length - 1 !== 1 || source.split(injected).length - 1 !== 1) {
+            throw new Error("Expected exactly one original and one compatibility playback callback");
+          }
+          source = source.replace(original, "");
+          source = source.replace(injected, injected.replace(
+            "                      if (isPlaying) {",
+            "                      updatePlayPauseIcon();\n                      if (isPlaying) {"
+          ));
+          if ((source.match(/onIsPlayingChanged\\s*\\(/g) || []).length !== 1) {
+            throw new Error("PlayerActivity must contain exactly one playback-state callback");
+          }
+          await writeFile(path, source);
+          console.log("Merged the playback callback; fullscreen controls and layout remain unchanged.");
+          NODE
       - name: Validate update installer manifest
         run: |
           python3 - <<'PY'
