@@ -899,7 +899,7 @@ public class PlayerActivity extends FragmentActivity {
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);float cx=getWidth()/2f,cy=getHeight()/2f,r=Math.min(getWidth(),getHeight())*.37f;
             paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(dp(7));paint.setStrokeCap(Paint.Cap.ROUND);paint.setColor(0xff444444);canvas.drawCircle(cx,cy,r,paint);
-            paint.setColor(0xffff8a3d);canvas.drawArc(new RectF(cx-r,cy-r,cx+r,cy+r),-90f,360f*level/100f,false,paint);
+            paint.setColor(Color.WHITE);canvas.drawArc(new RectF(cx-r,cy-r,cx+r,cy+r),-90f,360f*level/100f,false,paint);
             paint.setStrokeWidth(dp(2.5f));paint.setStrokeCap(Paint.Cap.ROUND);paint.setStrokeJoin(Paint.Join.ROUND);paint.setColor(Color.WHITE);
             Path p=new Path();
             if(brightness){canvas.drawCircle(cx,cy,dp(9),paint);for(int n=0;n<8;n++){double angle=Math.PI*n/4d;canvas.drawLine(cx+(float)Math.cos(angle)*dp(15),cy+(float)Math.sin(angle)*dp(15),cx+(float)Math.cos(angle)*dp(21),cy+(float)Math.sin(angle)*dp(21),paint);}}
