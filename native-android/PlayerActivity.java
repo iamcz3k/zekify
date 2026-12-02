@@ -620,9 +620,10 @@ public class PlayerActivity extends FragmentActivity {
         View forwardButton = playerIconButton("forward", "Forward 10 seconds");
         playbackControls.addView(forwardButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
         forwardButton.setOnClickListener(v -> { seekBy(10000L); scheduleControlsHide(); });
-        View fitButton = playerIconButton("fit", "Change video fit");
-        playbackControls.addView(fitButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
-        fitButton.setOnClickListener(v -> toggleResizeMode());
+        resizeButton = playerIconButton("stretch", "Video display mode: Fill");
+        playbackControls.addView(resizeButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
+        resizeButton.setOnClickListener(v -> toggleResizeMode());
+        updateResizeModeIcon();
         FrameLayout.LayoutParams playbackParams = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         playbackParams.bottomMargin = dp(62);
         root.addView(playbackControls, playbackParams);
@@ -1236,19 +1237,27 @@ public class PlayerActivity extends FragmentActivity {
         else playEmbeddedPage(url);
     }
 
+    private void updateResizeModeIcon() {
+        if (!(resizeButton instanceof ViewGroup) || ((ViewGroup) resizeButton).getChildCount() == 0
+            || !(((ViewGroup) resizeButton).getChildAt(0) instanceof ImageView)) return;
+        String iconName = resizeMode == 0 ? "zekify_ic_fit"
+            : (resizeMode == 1 ? "zekify_ic_stretch" : "zekify_ic_zoom");
+        int drawable = getResources().getIdentifier(iconName, "drawable", getPackageName());
+        if (drawable != 0) ((ImageView) ((ViewGroup) resizeButton).getChildAt(0)).setImageResource(drawable);
+        String label = resizeMode == 0 ? "Fit" : (resizeMode == 1 ? "Fill" : "Zoom");
+        resizeButton.setContentDescription("Video display mode: " + label + ". Tap to change.");
+    }
+
     private void toggleResizeMode() {
         resizeMode = (resizeMode + 1) % 3;
-        String nextLabel = resizeMode == 0 ? "Fill" : (resizeMode == 1 ? "Zoom" : "Fit");
-        if (resizeButton instanceof TextView) {
-            ((TextView) resizeButton).setText(nextLabel);
-            resizeButton.setContentDescription("Switch video to " + nextLabel);
-        }
+        updateResizeModeIcon();
         if (playerView != null) {
             int mode = resizeMode == 0 ? AspectRatioFrameLayout.RESIZE_MODE_FIT
                 : (resizeMode == 1 ? AspectRatioFrameLayout.RESIZE_MODE_FILL
                 : AspectRatioFrameLayout.RESIZE_MODE_ZOOM);
             playerView.setResizeMode(mode);
         }
+        stretchEnabled = resizeMode == 1;
         applyWebVideoSizing();
         scheduleControlsHide();
     }
