@@ -1,0 +1,52 @@
+name: Publish Zekify v3.8.1
+on:
+  push:
+    branches:
+      - telegram-football-bot
+    paths:
+      - .github/workflows/publish-zekify-v3.8.1.yml
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify successful build and exact source commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: "46781025300"
+          SOURCE_SHA: "bac8bd3eface27169d47df9544e23803386c4cc0"
+        run: |
+          set -euo pipefail
+          run_json="$(gh api "repos/iamcz3k/zekify/actions/runs/$RUN_ID")"
+          test "$(jq -r .conclusion <<<"$run_json")" = "success"
+          test "$(jq -r .head_sha <<<"$run_json")" = "$SOURCE_SHA"
+          artifacts="$(gh api "repos/iamcz3k/zekify/actions/runs/$RUN_ID/artifacts")"
+          artifact_id="$(jq -r '.artifacts[] | select(.name=="zekify-v3.8.1-test" and .expired==false) | .id' <<<"$artifacts" | head -n1)"
+          test "$artifact_id" = "15556158057"
+      - name: Download verified APK artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifact
+          gh run download 46781025300 --repo iamcz3k/zekify --name zekify-v3.8.1-test --dir artifact
+          test -s artifact/Zekify-v3.8.1-test.apk
+          mv artifact/Zekify-v3.8.1-test.apk Zekify-v3.8.1.apk
+          sha256sum Zekify-v3.8.1.apk > Zekify-v3.8.1.apk.sha256
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view v3.8.1 --repo iamcz3k/zekify >/dev/null 2>&1; then
+            echo "Release v3.8.1 already exists; refusing to overwrite it."
+            exit 1
+          fi
+          gh release create v3.8.1 Zekify-v3.8.1.apk Zekify-v3.8.1.apk.sha256 \
+            --repo iamcz3k/zekify \
+            --target bac8bd3eface27169d47df9544e23803386c4cc0 \
+            --title "Zekify v3.8.1" \
+            --notes "Zekify v3.8.1 release. Includes the updated match skeleton loading, streamlined volume and brightness gesture meters, and adaptive Fit/Fill/Zoom display-mode icon. Signed APK verified against the production signing certificate in the successful build workflow."
+          gh release view v3.8.1 --repo iamcz3k/zekify
