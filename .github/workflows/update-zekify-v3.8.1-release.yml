@@ -1,0 +1,46 @@
+name: Update Zekify v3.8.1 release APK
+on:
+  push:
+    branches:
+      - fix/zekify-recommended-stream-responsiveness
+    paths:
+      - .github/workflows/update-zekify-v3.8.1-release.yml
+permissions:
+  actions: read
+  contents: write
+jobs:
+  update-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify corrected build and artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: "46782682295"
+          SOURCE_SHA: "b366ccf35e22e3ca5dab37c972fa9ff5293c449b"
+          ARTIFACT_ID: "15557932140"
+        run: |
+          set -euo pipefail
+          run_json="$(gh api "repos/iamcz3k/zekify/actions/runs/$RUN_ID")"
+          test "$(jq -r .conclusion <<<"$run_json")" = "success"
+          test "$(jq -r .head_sha <<<"$run_json")" = "$SOURCE_SHA"
+          artifact_json="$(gh api "repos/iamcz3k/zekify/actions/artifacts/$ARTIFACT_ID")"
+          test "$(jq -r .name <<<"$artifact_json")" = "zekify-v3.8.1-test"
+          test "$(jq -r .expired <<<"$artifact_json")" = "false"
+      - name: Download corrected signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifact
+          gh run download 46782682295 --repo iamcz3k/zekify --name zekify-v3.8.1-test --dir artifact
+          test -s artifact/Zekify-v3.8.1-test.apk
+          mv artifact/Zekify-v3.8.1-test.apk Zekify-v3.8.1.apk
+          sha256sum Zekify-v3.8.1.apk > Zekify-v3.8.1.apk.sha256
+      - name: Replace public v3.8.1 release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release upload v3.8.1 Zekify-v3.8.1.apk Zekify-v3.8.1.apk.sha256 --repo iamcz3k/zekify --clobber
+          gh release edit v3.8.1 --repo iamcz3k/zekify --notes "Zekify v3.8.1. Includes the corrected match skeleton loader, streamlined volume and brightness gesture meters, and adaptive Fit/Fill/Zoom display-mode icon. Release APK replaced with the latest successful signed build containing the skeleton refresh fix."
+          gh release view v3.8.1 --repo iamcz3k/zekify
