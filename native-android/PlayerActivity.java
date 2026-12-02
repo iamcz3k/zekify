@@ -884,29 +884,73 @@ public class PlayerActivity extends FragmentActivity {
 
     private void buildGestureIndicator() {
         FrameLayout panel = new FrameLayout(this);
-        panel.setBackground(panel(0xe6111111, 28));
-        panel.setElevation(dp(10));
+        panel.setBackgroundColor(Color.TRANSPARENT);
+        panel.setElevation(0f);
         gestureProgress = new GestureMeterView(this);
-        panel.addView(gestureProgress, new FrameLayout.LayoutParams(dp(108), dp(108), Gravity.CENTER));
+        panel.addView(gestureProgress, new FrameLayout.LayoutParams(dp(88), dp(88), Gravity.CENTER));
         gestureIndicator = panel;
+        gestureIndicator.setBackgroundColor(Color.TRANSPARENT);
         gestureIndicator.setVisibility(View.GONE);
-        root.addView(gestureIndicator, new FrameLayout.LayoutParams(dp(124), dp(124), Gravity.CENTER));
+        root.addView(gestureIndicator, new FrameLayout.LayoutParams(dp(96), dp(96), Gravity.CENTER));
     }
 
     private final class GestureMeterView extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private int level = 50; private boolean brightness = false;
-        GestureMeterView(Context context) { super(context); }
-        void setLevel(int value, boolean isBrightness) { level=Math.max(0,Math.min(100,value));brightness=isBrightness;invalidate(); }
+        private int level = 50;
+        private boolean brightness = false;
+
+        GestureMeterView(Context context) { super(context); setLayerType(View.LAYER_TYPE_SOFTWARE, null); }
+
+        void setLevel(int value, boolean isBrightness) {
+            level = Math.max(0, Math.min(100, value));
+            brightness = isBrightness;
+            invalidate();
+        }
+
         @Override protected void onDraw(Canvas canvas) {
-            super.onDraw(canvas);float cx=getWidth()/2f,cy=getHeight()/2f,r=Math.min(getWidth(),getHeight())*.37f;
-            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(dp(7));paint.setStrokeCap(Paint.Cap.ROUND);paint.setColor(0xff444444);canvas.drawCircle(cx,cy,r,paint);
-            paint.setColor(Color.WHITE);canvas.drawArc(new RectF(cx-r,cy-r,cx+r,cy+r),-90f,360f*level/100f,false,paint);
-            paint.setStrokeWidth(dp(2.5f));paint.setStrokeCap(Paint.Cap.ROUND);paint.setStrokeJoin(Paint.Join.ROUND);paint.setColor(Color.WHITE);
-            Path p=new Path();
-            if(brightness){canvas.drawCircle(cx,cy,dp(9),paint);for(int n=0;n<8;n++){double angle=Math.PI*n/4d;canvas.drawLine(cx+(float)Math.cos(angle)*dp(15),cy+(float)Math.sin(angle)*dp(15),cx+(float)Math.cos(angle)*dp(21),cy+(float)Math.sin(angle)*dp(21),paint);}}
-            else{p.moveTo(cx-dp(17),cy-dp(7));p.lineTo(cx-dp(9),cy-dp(7));p.lineTo(cx+dp(1),cy-dp(15));p.lineTo(cx+dp(1),cy+dp(15));p.lineTo(cx-dp(9),cy+dp(7));p.lineTo(cx-dp(17),cy+dp(7));p.close();canvas.drawPath(p,paint);canvas.drawArc(cx+dp(1),cy-dp(12),cx+dp(25),cy+dp(12),-55,110,false,paint);canvas.drawArc(cx+dp(1),cy-dp(19),cx+dp(39),cy+dp(19),-55,110,false,paint);}
-            paint.setStyle(Paint.Style.FILL);paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(dp(11));paint.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));paint.setColor(Color.WHITE);canvas.drawText(level+"%",cx,cy+r+dp(18),paint);
+            super.onDraw(canvas);
+            float cx = getWidth() / 2f, cy = getHeight() / 2f;
+            float r = Math.min(getWidth(), getHeight()) * .42f;
+
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(4));
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setColor(0x66ffffff);
+            canvas.drawCircle(cx, cy, r, paint);
+            paint.setColor(Color.WHITE);
+            canvas.drawArc(new RectF(cx-r, cy-r, cx+r, cy+r), -90f, 360f * level / 100f, false, paint);
+
+            paint.setStrokeWidth(dp(2.2f));
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+            paint.setColor(Color.WHITE);
+            paint.setStyle(Paint.Style.STROKE);
+
+            if (brightness) {
+                canvas.drawCircle(cx, cy, dp(7), paint);
+                for (int n = 0; n < 8; n++) {
+                    double angle = Math.PI * n / 4d;
+                    canvas.drawLine(
+                        cx + (float)Math.cos(angle) * dp(12),
+                        cy + (float)Math.sin(angle) * dp(12),
+                        cx + (float)Math.cos(angle) * dp(17),
+                        cy + (float)Math.sin(angle) * dp(17), paint
+                    );
+                }
+            } else {
+                Path speaker = new Path();
+                speaker.moveTo(cx-dp(14), cy-dp(5));
+                speaker.lineTo(cx-dp(8), cy-dp(5));
+                speaker.lineTo(cx, cy-dp(11));
+                speaker.lineTo(cx, cy+dp(11));
+                speaker.lineTo(cx-dp(8), cy+dp(5));
+                speaker.lineTo(cx-dp(14), cy+dp(5));
+                speaker.close();
+                paint.setStyle(Paint.Style.FILL);
+                canvas.drawPath(speaker, paint);
+                paint.setStyle(Paint.Style.STROKE);
+                canvas.drawArc(cx-dp(7), cy-dp(9), cx+dp(13), cy+dp(9), -55f, 110f, false, paint);
+            }
         }
     }
     private void updateMeterHaptics(int percent) {
