@@ -138,6 +138,12 @@ jobs:
           grep -q 'INLINE_SOURCE_START' native-android/MainActivity.java
           grep -q 'isFinishing()&&!isDestroyed()' native-android/MainActivity.java
           grep -q 'if(shown>=8)' native-android/MainActivity.java
+          grep -q 'private void addMatchSkeletons()' native-android/MainActivity.java
+          grep -q 'timerRow.addView(skeletonBlock(116,26,18))' native-android/MainActivity.java
+          grep -q 'class GestureMeterView extends View' native-android/PlayerActivity.java
+          grep -q 'Gravity.CENTER);' native-android/PlayerActivity.java
+          grep -q 'canvas.drawArc(new RectF' native-android/PlayerActivity.java
+          grep -q 'gestureProgress.setLevel(value, brightness)' native-android/PlayerActivity.java
           grep -q 'showMatchSourcePicker' native-android/MainActivity.java
           grep -q 'sourceChoicePending' native-android/MainActivity.java
           grep -q 'updateMeterHaptics' native-android/PlayerActivity.java
