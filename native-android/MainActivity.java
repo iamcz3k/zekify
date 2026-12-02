@@ -337,7 +337,7 @@ public class MainActivity extends FragmentActivity {
  }
  private void refreshDiscoverResults(){
   if(!"discover".equals(destination)||content==null)return;
-  content.removeAllViews();int n=0;
+  content.removeAllViews();if(matchesLoading.get()){addMatchSkeletons();return;}int n=0;
   for(JSONObject match:matches){if(match==null)continue;String hay=(matchTitle(match)+" "+leagueName(match)+" "+team(match,"home")+" "+team(match,"away")).toLowerCase(Locale.ROOT);if(query.isEmpty()||hay.contains(query)){content.addView(matchCard(match));if(++n>=60)break;}}
   if(n==0){
    LinearLayout empty=col();empty.setGravity(Gravity.CENTER_HORIZONTAL);empty.setBackground(shape(0xff141414,22));pad(empty,18,24,18,24);LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(-1,-2);ep.topMargin=dp(8);content.addView(empty,ep);
@@ -593,7 +593,7 @@ public class MainActivity extends FragmentActivity {
   private void renderContent(){
    if(selected!=null&&!sourceChoicePending){renderMatchScreen();return;}
    if(!"home".equals(destination))return;
-   pruneStartedScheduledMatches();if(content==null)return;for(int i=0;i<content.getChildCount();i++){View old=content.getChildAt(i);Object animation=old.getTag();if(animation instanceof android.animation.Animator)((android.animation.Animator)animation).cancel();}content.removeAllViews();
+   pruneStartedScheduledMatches();if(content==null)return;for(int i=0;i<content.getChildCount();i++){View old=content.getChildAt(i);Object animation=old.getTag();if(animation instanceof android.animation.Animator)((android.animation.Animator)animation).cancel();}content.removeAllViews();if(matchesLoading.get()){addMatchSkeletons();return;}
    int available=0;for(JSONObject m:matches){if(m!=null&&isLiveMatch(m))available++;}
    ArrayList<JSONObject> visibleMatches=new ArrayList<>();
    for(JSONObject match:matches){if(match==null)continue;try{
