@@ -198,8 +198,13 @@ jobs:
           grep -q 'repository_license: "MIT"' scripts/download-global-badges.mjs
           grep -q 'football-logos.cc/license' scripts/download-global-badges.mjs
           grep -q 'await cp(footballBadgesSource' scripts/patch-native-android.mjs
-          ! grep -q 'isFavourite' native-android/FootballEntityActivity.kt
-          ! grep -q 'zekify_favourites' native-android/FootballEntityActivity.kt
+          python3 - <<'PY'
+          from pathlib import Path
+          entity = Path("native-android/FootballEntityActivity.kt").read_text()
+          assert "isFavourite" not in entity, "Removed Follows feature leaked into football entity screen"
+          assert "zekify_favourites" not in entity, "Removed Follows preference leaked into football entity screen"
+          print("Verified no Follows/favourites code remains in football entity screen")
+          PY
           grep -q 'setMiniControlsVisible(false)' native-android/MainActivity.java
           grep -q 'zekify_ic_rewind.xml' scripts/patch-native-android.mjs
           grep -q 'zekify_ic_settings.xml' scripts/patch-native-android.mjs
@@ -207,8 +212,6 @@ jobs:
           grep -q 'zekify_ic_tiktok.xml' scripts/patch-native-android.mjs
           grep -q 'zekify_ic_website.xml' scripts/patch-native-android.mjs
           grep -q 'await cp(footballBadgesSource' scripts/patch-native-android.mjs
-          ! grep -q 'isFavourite' native-android/FootballEntityActivity.kt
-          ! grep -q 'zekify_favourites' native-android/FootballEntityActivity.kt
       - name: Strip unused website bundle from native APK
         run: |
           rm -rf android/app/src/main/assets/public
