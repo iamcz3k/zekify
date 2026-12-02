@@ -570,11 +570,30 @@ public class MainActivity extends FragmentActivity {
   private boolean isLiveMatch(JSONObject match){String s=match==null?"":match.optString("status","").trim().toLowerCase(Locale.ROOT);return s.equals("live")||s.equals("in play")||s.equals("live now")||s.equals("1h")||s.equals("2h")||s.equals("ht")||s.equals("q1")||s.equals("q2")||s.equals("q3")||s.equals("q4");}
   private void selectDefaultTabForMatches(){boolean hasLive=false;for(JSONObject match:matches){if(isLiveMatch(match)){hasLive=true;break;}}String preferred=hasLive?"live":"upcoming";if(!preferred.equals(tab)){tab=preferred;if(root!=null&&selected==null&&"home".equals(destination))home();}}
   private View skeletonBlock(int widthDp,int heightDp,int radiusDp){View block=new View(this);block.setBackground(shape(0xff292929,radiusDp));block.setLayoutParams(new LinearLayout.LayoutParams(dp(widthDp),dp(heightDp)));return block;}
-  private void addMatchSkeletons(){for(int i=0;i<5;i++){LinearLayout card=col();card.setBackground(shape(0xff111111,16));pad(card,12,10,12,10);LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(8);content.addView(card,cp);LinearLayout meta=row();meta.setGravity(Gravity.CENTER_VERTICAL);meta.addView(skeletonBlock(96,7,8));View spacer=new View(this);meta.addView(spacer,new LinearLayout.LayoutParams(0,1,1));meta.addView(skeletonBlock(38,14,12));card.addView(meta);LinearLayout teams=row();teams.setGravity(Gravity.CENTER_VERTICAL);teams.setBaselineAligned(false);pad(teams,0,13,0,10);teams.addView(skeletonBlock(32,32,16));LinearLayout left=col();LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.leftMargin=dp(6);left.addView(skeletonBlock(88,10,8));left.addView(skeletonBlock(54,7,8),new LinearLayout.LayoutParams(dp(54),dp(7)));teams.addView(left,lp);LinearLayout centre=col();centre.setGravity(Gravity.CENTER);centre.addView(skeletonBlock(36,10,8));LinearLayout.LayoutParams centreP=new LinearLayout.LayoutParams(dp(54),dp(36));teams.addView(centre,centreP);LinearLayout right=col();right.setGravity(Gravity.RIGHT);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,-2,1);right.addView(skeletonBlock(84,10,8));right.addView(skeletonBlock(50,7,8),new LinearLayout.LayoutParams(dp(50),dp(7)));teams.addView(right,rp);teams.addView(skeletonBlock(32,32,16));card.addView(teams);LinearLayout footer=row();footer.setGravity(Gravity.CENTER);footer.addView(skeletonBlock(68,6,8));LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,-2);fp.topMargin=dp(2);card.addView(footer,fp);android.animation.ObjectAnimator shimmer=android.animation.ObjectAnimator.ofFloat(card,"alpha",0.62f,1f);shimmer.setDuration(900L);shimmer.setStartDelay(i*110L);shimmer.setRepeatCount(android.animation.ValueAnimator.INFINITE);shimmer.setRepeatMode(android.animation.ValueAnimator.REVERSE);shimmer.start();}}
+  private void addMatchSkeletons(){
+   for(int i=0;i<5;i++){
+    LinearLayout card=col();card.setBackground(shape(0xff111111,16));pad(card,12,10,12,10);
+    LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(8);content.addView(card,cp);
+    LinearLayout meta=row();meta.setGravity(Gravity.CENTER_VERTICAL);
+    meta.addView(skeletonBlock(104,8,8),new LinearLayout.LayoutParams(0,dp(8),1f));
+    meta.addView(skeletonBlock(28,26,14));card.addView(meta);
+    LinearLayout teams=row();teams.setGravity(Gravity.CENTER_VERTICAL);teams.setBaselineAligned(false);pad(teams,0,13,0,10);
+    teams.addView(skeletonBlock(32,32,16));
+    LinearLayout home=col();home.setGravity(Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(0,dp(34),1f);hp.leftMargin=dp(5);
+    home.addView(skeletonBlock(76,10,7));teams.addView(home,hp);
+    LinearLayout centre=col();centre.setGravity(Gravity.CENTER);centre.addView(skeletonBlock(38,10,8));teams.addView(centre,new LinearLayout.LayoutParams(dp(64),dp(42)));
+    LinearLayout away=col();away.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,dp(34),1f);ap.rightMargin=dp(5);
+    away.addView(skeletonBlock(76,10,7));teams.addView(away,ap);
+    teams.addView(skeletonBlock(32,32,16));card.addView(teams);
+    LinearLayout timerRow=row();timerRow.setGravity(Gravity.CENTER);LinearLayout.LayoutParams trp=new LinearLayout.LayoutParams(-1,-2);trp.topMargin=dp(1);card.addView(timerRow,trp);
+    timerRow.addView(skeletonBlock(116,26,18));
+    android.animation.ObjectAnimator shimmer=android.animation.ObjectAnimator.ofFloat(card,"alpha",0.72f,1f);shimmer.setDuration(900L);shimmer.setStartDelay(i*90L);shimmer.setRepeatCount(android.animation.ValueAnimator.INFINITE);shimmer.setRepeatMode(android.animation.ValueAnimator.REVERSE);shimmer.start();card.setTag(shimmer);
+   }
+  }
   private void renderContent(){
    if(selected!=null&&!sourceChoicePending){renderMatchScreen();return;}
    if(!"home".equals(destination))return;
-   pruneStartedScheduledMatches();if(content==null)return;content.removeAllViews();
+   pruneStartedScheduledMatches();if(content==null)return;for(int i=0;i<content.getChildCount();i++){View old=content.getChildAt(i);Object animation=old.getTag();if(animation instanceof android.animation.Animator)((android.animation.Animator)animation).cancel();}content.removeAllViews();
    int available=0;for(JSONObject m:matches){if(m!=null&&isLiveMatch(m))available++;}
    ArrayList<JSONObject> visibleMatches=new ArrayList<>();
    for(JSONObject match:matches){if(match==null)continue;try{
