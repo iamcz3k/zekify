@@ -47,9 +47,15 @@ jobs:
       - name: Verify fullscreen player changes are limited to requested gesture meter controls
         run: |
           git diff --exit-code d05b7577a753fe91394684ddc5205b380571e764...HEAD -- scripts/fix-player-playback-state.mjs
-          grep -q 'SeekBar gestureProgress' native-android/PlayerActivity.java
+          grep -q 'GestureMeterView gestureProgress' native-android/PlayerActivity.java
           grep -q 'setFullscreenBrightness' native-android/PlayerActivity.java
           grep -q 'setFullscreenVolume' native-android/PlayerActivity.java
+          grep -q 'class GestureMeterView extends View' native-android/PlayerActivity.java
+          grep -q 'canvas.drawArc(new RectF' native-android/PlayerActivity.java
+          grep -q 'gestureProgress.setLevel(value, brightness)' native-android/PlayerActivity.java
+          grep -q 'Gravity.CENTER);' native-android/PlayerActivity.java
+          grep -q 'private void addMatchSkeletons()' native-android/MainActivity.java
+          grep -q 'timerRow.addView(skeletonBlock(116,26,18))' native-android/MainActivity.java
           grep -q 'lockOnOpen' native-android/PlayerActivity.java
       - name: Verify Material Motion, predictive back, and splash screen
         run: |
