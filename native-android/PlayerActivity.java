@@ -98,7 +98,7 @@ public class PlayerActivity extends FragmentActivity {
     private View stretchButton;
     private boolean stretchEnabled = true;
     private View gestureIndicator;
-    private SeekBar gestureProgress;
+    private GestureMeterView gestureProgress;
     private int lastMeterTick = -1;
     private Vibrator meterVibrator;
     private final Handler gestureHandler = new Handler(Looper.getMainLooper());
@@ -878,56 +878,32 @@ public class PlayerActivity extends FragmentActivity {
     }
 
     private void buildGestureIndicator() {
-        LinearLayout panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setGravity(Gravity.CENTER);
-        panel.setPadding(dp(9), dp(10), dp(9), dp(10));
-        panel.setBackground(panel(0xe6111111, 22));
-        panel.setElevation(dp(8));
-
-        FrameLayout track = new FrameLayout(this);
-        LinearLayout.LayoutParams trackParams = new LinearLayout.LayoutParams(dp(28), dp(120));
-        trackParams.gravity = Gravity.CENTER;
-        panel.addView(track, trackParams);
-        gestureProgress = new SeekBar(this);
-        gestureProgress.setMax(100);
-        gestureProgress.setProgress(50);
-        gestureProgress.setRotation(-90f);
-        gestureProgress.setPadding(0, 0, 0, 0);
-        gestureProgress.setProgressTintList(android.content.res.ColorStateList.valueOf(0xffff8a3d));
-        gestureProgress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xff444444));
-        gestureProgress.setThumbTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
-        gestureProgress.setSplitTrack(false);
-        gestureProgress.setHapticFeedbackEnabled(true);
-        track.addView(gestureProgress, new FrameLayout.LayoutParams(dp(116), dp(28), Gravity.CENTER));
-
-        gestureProgress.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                if (!fromUser) return;
-                if (gestureIndicator == null || gestureIndicator.getVisibility() != View.VISIBLE) return;
-                boolean brightness = Boolean.TRUE.equals(gestureIndicator.getTag());
-                if (brightness) setFullscreenBrightness(progress);
-                else setFullscreenVolume(progress);
-                updateMeterHaptics(progress);
-                gestureHandler.removeCallbacks(hideGestureIndicator);
-                gestureHandler.postDelayed(hideGestureIndicator, 1200L);
-            }
-            @Override public void onStartTrackingTouch(SeekBar seekBar) {
-                lastMeterTick = Math.round(seekBar.getProgress() / 20f);
-                gestureHandler.removeCallbacks(hideGestureIndicator);
-            }
-            @Override public void onStopTrackingTouch(SeekBar seekBar) {
-                gestureHandler.removeCallbacks(hideGestureIndicator);
-                gestureHandler.postDelayed(hideGestureIndicator, 900L);
-            }
-        });
+        FrameLayout panel = new FrameLayout(this);
+        panel.setBackground(panel(0xe6111111, 28));
+        panel.setElevation(dp(10));
+        gestureProgress = new GestureMeterView(this);
+        panel.addView(gestureProgress, new FrameLayout.LayoutParams(dp(108), dp(108), Gravity.CENTER));
         gestureIndicator = panel;
         gestureIndicator.setVisibility(View.GONE);
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(dp(74), dp(148), Gravity.CENTER_VERTICAL | Gravity.LEFT);
-        params.leftMargin = dp(24);
-        root.addView(gestureIndicator, params);
+        root.addView(gestureIndicator, new FrameLayout.LayoutParams(dp(124), dp(124), Gravity.CENTER));
     }
 
+    private final class GestureMeterView extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private int level = 50; private boolean brightness = false;
+        GestureMeterView(Context context) { super(context); }
+        void setLevel(int value, boolean isBrightness) { level=Math.max(0,Math.min(100,value));brightness=isBrightness;invalidate(); }
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);float cx=getWidth()/2f,cy=getHeight()/2f,r=Math.min(getWidth(),getHeight())*.37f;
+            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(dp(7));paint.setStrokeCap(Paint.Cap.ROUND);paint.setColor(0xff444444);canvas.drawCircle(cx,cy,r,paint);
+            paint.setColor(0xffff8a3d);canvas.drawArc(new RectF(cx-r,cy-r,cx+r,cy+r),-90f,360f*level/100f,false,paint);
+            paint.setStrokeWidth(dp(2.5f));paint.setStrokeCap(Paint.Cap.ROUND);paint.setStrokeJoin(Paint.Join.ROUND);paint.setColor(Color.WHITE);
+            Path p=new Path();
+            if(brightness){canvas.drawCircle(cx,cy,dp(9),paint);for(int n=0;n<8;n++){double angle=Math.PI*n/4d;canvas.drawLine(cx+(float)Math.cos(angle)*dp(15),cy+(float)Math.sin(angle)*dp(15),cx+(float)Math.cos(angle)*dp(21),cy+(float)Math.sin(angle)*dp(21),paint);}}
+            else{p.moveTo(cx-dp(17),cy-dp(7));p.lineTo(cx-dp(9),cy-dp(7));p.lineTo(cx+dp(1),cy-dp(15));p.lineTo(cx+dp(1),cy+dp(15));p.lineTo(cx-dp(9),cy+dp(7));p.lineTo(cx-dp(17),cy+dp(7));p.close();canvas.drawPath(p,paint);canvas.drawArc(cx+dp(1),cy-dp(12),cx+dp(25),cy+dp(12),-55,110,false,paint);canvas.drawArc(cx+dp(1),cy-dp(19),cx+dp(39),cy+dp(19),-55,110,false,paint);}
+            paint.setStyle(Paint.Style.FILL);paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(dp(11));paint.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));paint.setColor(Color.WHITE);canvas.drawText(level+"%",cx,cy+r+dp(18),paint);
+        }
+    }
     private void updateMeterHaptics(int percent) {
         int mark = Math.max(0, Math.min(5, Math.max(0, Math.min(100, percent)) / 20));
         if (lastMeterTick < 0) {
@@ -957,12 +933,10 @@ public class PlayerActivity extends FragmentActivity {
         if (gestureIndicator == null || gestureProgress == null) return;
         int value = Math.max(0, Math.min(100, percent));
         gestureIndicator.setTag(brightness ? Boolean.TRUE : Boolean.FALSE);
-        gestureProgress.setProgress(value);
+        gestureProgress.setLevel(value, brightness);
         updateMeterHaptics(value);
         FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) gestureIndicator.getLayoutParams();
-        params.gravity = Gravity.CENTER_VERTICAL | (brightness ? Gravity.LEFT : Gravity.RIGHT);
-        params.leftMargin = brightness ? dp(24) : 0;
-        params.rightMargin = brightness ? 0 : dp(24);
+        params.gravity = Gravity.CENTER;params.leftMargin = 0;params.rightMargin = 0;
         gestureIndicator.setLayoutParams(params);
         gestureIndicator.setVisibility(View.VISIBLE);
         gestureIndicator.bringToFront();
