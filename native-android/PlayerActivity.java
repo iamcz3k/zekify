@@ -5,6 +5,7 @@ import android.content.*;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.util.Rational;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
