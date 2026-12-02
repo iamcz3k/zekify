@@ -1404,7 +1404,7 @@ public class PlayerActivity extends FragmentActivity {
 
     private void applyWebVideoSizing() {
         if (webView == null) return;
-        String fit = stretchEnabled ? "fill" : "contain";
+        String fit = resizeMode == 0 ? "contain" : (resizeMode == 1 ? "fill" : "cover");
         String js = "(function(){"
             + "function size(){var s=document.getElementById('zekify-video-sizing');"
             + "if(!s){s=document.createElement('style');s.id='zekify-video-sizing';"
@@ -1447,9 +1447,10 @@ public class PlayerActivity extends FragmentActivity {
 
     private void playDirectMedia(JSONObject source, String url) {
         webView.setVisibility(View.GONE);
-        playerView.setResizeMode(stretchEnabled
-            ? AspectRatioFrameLayout.RESIZE_MODE_FILL
-            : AspectRatioFrameLayout.RESIZE_MODE_FIT);
+        playerView.setResizeMode(resizeMode == 0
+            ? AspectRatioFrameLayout.RESIZE_MODE_FIT
+            : (resizeMode == 1 ? AspectRatioFrameLayout.RESIZE_MODE_FILL
+            : AspectRatioFrameLayout.RESIZE_MODE_ZOOM));
         playerView.setLayoutParams(new FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         playerView.setVisibility(View.VISIBLE);
