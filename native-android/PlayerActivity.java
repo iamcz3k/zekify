@@ -178,7 +178,6 @@ public class PlayerActivity extends FragmentActivity {
         if (sourceIndex >= sources.length()) sourceIndex = 0;
         matchTitle = getIntent().getStringExtra("match");
         if (matchTitle == null) matchTitle = "";
-        DataUsageTracker.startSession(this, getIntent().getStringExtra("matchId") == null ? matchTitle : getIntent().getStringExtra("matchId"), matchTitle);
         dataUsageHandler.removeCallbacks(dataUsageTicker); dataUsageHandler.post(dataUsageTicker);
         handedOffFromMain = returnToMainActivity;
         fullscreenRequested = handedOffFromMain;
@@ -1634,7 +1633,7 @@ public class PlayerActivity extends FragmentActivity {
                 updatePlayPauseIcon();
             }
 
-            @Override public void onIsPlayingChanged(boolean isPlaying) { updatePlayPauseIcon(); }
+            @Override public void onIsPlayingChanged(boolean isPlaying) { updatePlayPauseIcon(); if(isPlaying)DataUsageTracker.startSession(PlayerActivity.this,getIntent().getStringExtra("matchId")==null?matchTitle:getIntent().getStringExtra("matchId"),matchTitle);else DataUsageTracker.stopSession(PlayerActivity.this); }
 
             @Override
             public void onPlayerError(PlaybackException error) {
