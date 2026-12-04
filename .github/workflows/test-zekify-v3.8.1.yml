@@ -369,3 +369,5 @@ jobs:
           path: Zekify-v3.8.2-test.apk
           if-no-files-found: error
           retention-days: 14
+
+# DND verification must preserve media playback; reject the all-interruptions filter.
