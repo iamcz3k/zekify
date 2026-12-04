@@ -65,7 +65,6 @@ public class PlayerActivity extends FragmentActivity {
     static WebView returningWebView;
     static int returningSourceIndex = -1;
     static boolean returnToMainActivity;
-    static boolean returnToMainShowDetails;
     private boolean handedOffFromMain;
     private boolean handedBackToMain;
     private ExoPlayer player;
@@ -631,25 +630,22 @@ public class PlayerActivity extends FragmentActivity {
         playbackControls = new LinearLayout(this);
         playbackControls.setOrientation(LinearLayout.HORIZONTAL);
         playbackControls.setGravity(Gravity.CENTER);
-        playbackControls.setPadding(dp(8), dp(4), dp(8), dp(4));
+        playbackControls.setPadding(dp(4), dp(4), dp(4), dp(4));
         playbackControls.setBackgroundColor(Color.TRANSPARENT);
-        View matchDetailsButton = playerIconButton("details", "Show match details");
-        playbackControls.addView(matchDetailsButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
-        matchDetailsButton.setOnClickListener(v -> { returnToMainShowDetails = true; finish(); });
         muteButton = playerIconButton("volume_up", "Mute sound");
-        playbackControls.addView(muteButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
+        playbackControls.addView(muteButton, new LinearLayout.LayoutParams(dp(38), dp(44)));
         muteButton.setOnClickListener(v -> toggleMute());
         View minimizeButton = playerIconButton("minimize", "Minimize player");
-        playbackControls.addView(minimizeButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
+        playbackControls.addView(minimizeButton, new LinearLayout.LayoutParams(dp(38), dp(44)));
         minimizeButton.setOnClickListener(v -> finish());
         View rewindButton = playerIconButton("rewind", "Rewind 10 seconds");
-        playbackControls.addView(rewindButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
+        playbackControls.addView(rewindButton, new LinearLayout.LayoutParams(dp(38), dp(44)));
         rewindButton.setOnClickListener(v -> { seekBy(-10000L); scheduleControlsHide(); });
         playPauseButton = playerIconButton("play", "Play playback");
-        playbackControls.addView(playPauseButton, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        playbackControls.addView(playPauseButton, new LinearLayout.LayoutParams(dp(46), dp(46)));
         playPauseButton.setOnClickListener(v -> togglePlayback());
         View forwardButton = playerIconButton("forward", "Forward 10 seconds");
-        playbackControls.addView(forwardButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
+        playbackControls.addView(forwardButton, new LinearLayout.LayoutParams(dp(38), dp(44)));
         forwardButton.setOnClickListener(v -> { seekBy(10000L); scheduleControlsHide(); });
         View fitButton = playerIconButton("fit", "Change video fit");
         playbackControls.addView(fitButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
@@ -1003,9 +999,9 @@ public class PlayerActivity extends FragmentActivity {
 
     private void buildGestureIndicator() {
         FrameLayout panel = new FrameLayout(this);
-        panel.setBackground(panel(0xe6111111, 60));
-        panel.setElevation(dp(12));
-        panel.setClipToOutline(true);
+        panel.setBackgroundColor(Color.TRANSPARENT);
+        panel.setElevation(0f);
+        panel.setClipToOutline(false);
         gestureProgress = new GestureMeterView(this);
         FrameLayout.LayoutParams meterParams = new FrameLayout.LayoutParams(dp(104), dp(104), Gravity.CENTER);
         panel.addView(gestureProgress, meterParams);
