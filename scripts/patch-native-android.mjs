@@ -359,7 +359,7 @@ await writeFile(mainActivityPath, mainActivity);
 if (!mainActivity.includes("if(!SecurityGuard.verify(this))")) throw new Error("MainActivity security gate did not apply");
 const liveScorePath = root + "/LiveScoreActivity.java";
 let liveScore = await readFile(liveScorePath, "utf8");
-liveScore = liveScore.replace("@Override public void onCreate(Bundle state){super.onCreate(state);", "@Override public void onCreate(Bundle state){super.onCreate(state);if(!SecurityGuard.verify(this)){SecurityGuard.showBlocked(this);return;}");
+liveScore = liveScore.replace("@Override protected void onCreate(Bundle state) {", "@Override protected void onCreate(Bundle state) { if(!SecurityGuard.verify(this)){SecurityGuard.showBlocked(this);return;}");
 if (!liveScore.includes("if(!SecurityGuard.verify(this))")) throw new Error("LiveScoreActivity security gate did not apply");
 await writeFile(liveScorePath, liveScore);
 const floatingServicePath = root + "/FloatingPlayerService.java";
