@@ -631,6 +631,9 @@ public class PlayerActivity extends FragmentActivity {
         playbackControls.setGravity(Gravity.CENTER);
         playbackControls.setPadding(dp(8), dp(4), dp(8), dp(4));
         playbackControls.setBackgroundColor(Color.TRANSPARENT);
+        View matchDetailsButton = playerIconButton("details", "Show match details");
+        playbackControls.addView(matchDetailsButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
+        matchDetailsButton.setOnClickListener(v -> { returnToMainShowDetails = true; finish(); });
         muteButton = playerIconButton("volume_up", "Mute sound");
         playbackControls.addView(muteButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
         muteButton.setOnClickListener(v -> toggleMute());
@@ -645,9 +648,6 @@ public class PlayerActivity extends FragmentActivity {
         forwardButton.setOnClickListener(v -> { seekBy(10000L); scheduleControlsHide(); });
         View fitButton = playerIconButton("fit", "Change video fit");
         playbackControls.addView(fitButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
-        View matchDetailsButton = playerIconButton("details", "Show match details");
-        playbackControls.addView(matchDetailsButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
-        matchDetailsButton.setOnClickListener(v -> { returnToMainShowDetails = true; finish(); });
         fitButton.setOnClickListener(v -> toggleResizeMode());
         dndButton = new DndMoonButton(this);
         dndButton.setContentDescription("Enable Do Not Disturb");
