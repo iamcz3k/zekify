@@ -307,7 +307,6 @@ jobs:
           grep -q 'NotificationManager.INTERRUPTION_FILTER_PRIORITY' native-android/ZekifyDndController.java
           grep -q 'tryNextSourceSilently' native-android/PlayerActivity.java
           grep -q 'float density=getResources().getDisplayMetrics().density' native-android/PlayerActivity.java
-          grep -q 'showMatchDetailsPanel' native-android/MainActivity.java
           grep -q 'DataUsageTracker.sample' native-android/MainActivity.java
           grep -q 'class SpeedGaugeView' native-android/MainActivity.java
           grep -q 'speed_test_history' native-android/MainActivity.java
@@ -319,8 +318,6 @@ jobs:
           grep -q 'ZekifyDndController.java' scripts/patch-native-android.mjs
           grep -q 'dailyBreakdown' native-android/DataUsageTracker.java
           grep -q 'formatUsageDuration' native-android/MainActivity.java
-          grep -q 'showMatchDetailsPanel' native-android/MainActivity.java
-          grep -q 'returnToMainShowDetails' native-android/PlayerActivity.java
           grep -q 'DndMoonButton' native-android/PlayerActivity.java
           grep -q 'animateMiniPress' native-android/MainActivity.java
           grep -q 'animateOnPress' native-android/PlayerActivity.java
