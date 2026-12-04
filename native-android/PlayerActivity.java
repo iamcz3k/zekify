@@ -108,6 +108,7 @@ public class PlayerActivity extends FragmentActivity {
     private SeekBar gestureProgress;
     private android.widget.ImageView gestureIcon;
     private int lastGestureIconRes = 0;
+    private android.animation.ValueAnimator gestureProgressAnimator;
     private int lastMeterTick = -1;
     private Vibrator meterVibrator;
     private final Handler gestureHandler = new Handler(Looper.getMainLooper());
@@ -1103,11 +1104,18 @@ public class PlayerActivity extends FragmentActivity {
                 .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
         }
         int previousProgress = gestureProgress.getProgress();
-        android.animation.ValueAnimator progressAnim = android.animation.ValueAnimator.ofInt(previousProgress, value);
-        progressAnim.setDuration(120L);
-        progressAnim.setInterpolator(new android.view.animation.DecelerateInterpolator());
-        progressAnim.addUpdateListener(animation -> gestureProgress.setProgress((Integer) animation.getAnimatedValue()));
-        progressAnim.start();
+        if (gestureProgressAnimator != null) gestureProgressAnimator.cancel();
+        gestureProgressAnimator = android.animation.ValueAnimator.ofInt(previousProgress, value);
+        gestureProgressAnimator.setDuration(105L);
+        gestureProgressAnimator.setInterpolator(new android.view.animation.DecelerateInterpolator());
+        gestureProgressAnimator.addUpdateListener(animation -> gestureProgress.setProgress((Integer) animation.getAnimatedValue()));
+        gestureProgressAnimator.start();
+        if (gestureIcon != null) {
+            gestureIcon.animate().cancel();
+            gestureIcon.setScaleX(0.94f); gestureIcon.setScaleY(0.94f);
+            gestureIcon.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(135L)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        }
         updateMeterHaptics(value);
         FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) gestureIndicator.getLayoutParams();
         params.gravity = Gravity.CENTER_VERTICAL | (brightness ? Gravity.LEFT : Gravity.RIGHT);
