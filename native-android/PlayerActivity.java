@@ -2,6 +2,7 @@ package com.v3x.zekify;
 
 import android.app.*;
 import android.provider.Settings;
+import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.content.*;
@@ -1751,6 +1752,10 @@ public class PlayerActivity extends FragmentActivity {
         hideBars();
         if (webView != null) webView.onResume();
         if (player != null) player.play();
+        if (dndPendingEnable && ZekifyDndController.hasAccess(this)) {
+            dndActive = ZekifyDndController.enable(this); dndPendingEnable = false;
+        } else dndActive = ZekifyDndController.isEnabled();
+        updateDndMoon();
     }
 
     private void returnPlaybackToMain() {
@@ -1812,14 +1817,7 @@ public class PlayerActivity extends FragmentActivity {
         }
     }
 
-    @Override
-    protected void onResume() {
-        super.onResume();
-        if (dndPendingEnable && ZekifyDndController.hasAccess(this)) {
-            dndActive = ZekifyDndController.enable(this); dndPendingEnable = false;
-        } else dndActive = ZekifyDndController.isEnabled();
-        updateDndMoon();
-    }
+
 
     @Override
     protected void onStop() { super.onStop(); }
