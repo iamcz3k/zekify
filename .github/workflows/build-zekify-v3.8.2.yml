@@ -14,8 +14,8 @@ on:
         default: "feature/zekify-v3.8.2-overhaul"
         type: string
 concurrency:
-  group: zekify-v3.8.2-test-${{ github.ref }}
-  cancel-in-progress: false
+  group: zekify-v3.8.2-latest-build
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
