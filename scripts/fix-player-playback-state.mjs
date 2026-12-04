@@ -46,9 +46,11 @@ replaceOnce(
   'status.setText("Stream connection lost. Retrying (" + attempt + "/2)…");\n                    status.setVisibility(View.VISIBLE);',
   "retry error visibility"
 );
-if (!/status\.setText\("Stream failed\. No other source is available\."\);\s*status\.setVisibility\(View\.VISIBLE\);/.test(source)) {
-  throw new Error("Terminal error visibility is missing");
-}
+replaceOnce(
+  'status.setText("Stream failed to load. Tap Retry or choose another source.");',
+  'status.setText("Stream failed to load. Tap Retry or choose another source.");\n                    status.setVisibility(View.VISIBLE);',
+  "terminal error visibility"
+);
 
 // The native PlayerActivity template already applies resize mode and MATCH_PARENT
 // layout before each direct source starts. Verify that implementation instead of
