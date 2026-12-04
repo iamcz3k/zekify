@@ -12,11 +12,13 @@ import android.os.Build;
 public final class ZekifyDndController implements Application.ActivityLifecycleCallbacks {
     private static final ZekifyDndController INSTANCE = new ZekifyDndController();
     private static final Handler HANDLER = new Handler(Looper.getMainLooper());
+    private static final String PREFS = "zekify_dnd_state";
     private static boolean registered;
     private static boolean enabled;
     private static int resumedActivities;
     private static int previousFilter = NotificationManager.INTERRUPTION_FILTER_ALL;
     private static Context appContext;
+    private static android.content.SharedPreferences activityPrefs(Context context) { return context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
     private static final Runnable DISABLE_AFTER_EXIT = () -> disable();
 
     private ZekifyDndController() {}
@@ -29,6 +31,18 @@ public final class ZekifyDndController implements Application.ActivityLifecycleC
         }
     }
     public static synchronized boolean isEnabled() { return enabled; }
+    /** Restores the pre-DND filter after Android restarts the app process while DND was active. */
+    public static synchronized void recoverAfterProcessDeath(Context context) {
+        if (context == null || enabled) return;
+        android.content.SharedPreferences state = activityPrefs(context);
+        if (!state.getBoolean("active", false)) return;
+        int restore = state.getInt("previous_filter", NotificationManager.INTERRUPTION_FILTER_ALL);
+        NotificationManager nm = (NotificationManager)context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null && (Build.VERSION.SDK_INT < 23 || nm.isNotificationPolicyAccessGranted())) {
+            try { nm.setInterruptionFilter(restore); } catch (SecurityException ignored) {}
+        }
+        state.edit().putBoolean("active", false).remove("previous_filter").apply();
+    }
     public static synchronized boolean hasAccess(Context context) {
         NotificationManager nm = (NotificationManager)context.getSystemService(Context.NOTIFICATION_SERVICE);
         return nm != null && (Build.VERSION.SDK_INT < 23 || nm.isNotificationPolicyAccessGranted());
@@ -38,6 +52,7 @@ public final class ZekifyDndController implements Application.ActivityLifecycleC
         if (nm == null || (Build.VERSION.SDK_INT >= 23 && !nm.isNotificationPolicyAccessGranted())) return false;
         try {
             if (!enabled) previousFilter = nm.getCurrentInterruptionFilter();
+            activityPrefs(context).edit().putBoolean("active", true).putInt("previous_filter", previousFilter).apply();
             nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_NONE);
             enabled = true;
             HANDLER.removeCallbacks(DISABLE_AFTER_EXIT);
@@ -52,6 +67,7 @@ public final class ZekifyDndController implements Application.ActivityLifecycleC
             try { nm.setInterruptionFilter(previousFilter); } catch (SecurityException ignored) {}
         }
         enabled = false;
+        if (appContext != null) activityPrefs(appContext).edit().putBoolean("active", false).remove("previous_filter").apply();
     }
     @Override public void onActivityResumed(Activity activity) {
         synchronized (ZekifyDndController.class) {
