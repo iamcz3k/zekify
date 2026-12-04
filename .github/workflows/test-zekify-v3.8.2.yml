@@ -72,9 +72,9 @@ jobs:
           grep -q 'setAnimatedScreen(root)' native-android/MainActivity.java
           grep -q 'returnedFromFullscreen' native-android/MainActivity.java
           grep -q 'miniLocked=false;updateMiniLockState();' native-android/MainActivity.java
-          grep -q 'zekify_ic_menu' native-android/MainActivity.java
-          test -s native-android/res/drawable/zekify_ic_menu.xml
-          grep -q 'zekify_ic_menu.xml' scripts/patch-native-android.mjs
+          grep -q 'zekify_ic_home_menu' native-android/MainActivity.java
+          test -s native-android/res/drawable/zekify_ic_home_menu.xml
+          grep -q 'zekify_ic_home_menu.xml' scripts/patch-native-android.mjs
           grep -q 'ToolbarIcon back' native-android/LiveScoreActivity.java
           grep -q 'ToolbarIcon more' native-android/LiveScoreActivity.java
           grep -q 'setForceDark(WebSettings.FORCE_DARK_ON)' native-android/LiveScoreActivity.java
