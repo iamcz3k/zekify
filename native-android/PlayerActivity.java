@@ -148,6 +148,7 @@ public class PlayerActivity extends FragmentActivity {
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
+        ZekifyDndController.register(this);
         try {
             castContext = CastContext.getSharedInstance(this);
             castContext.getSessionManager().addSessionManagerListener(castSessionListener, CastSession.class);
@@ -717,35 +718,21 @@ public class PlayerActivity extends FragmentActivity {
         });
     }
     private void togglePlayerDnd() {
-        NotificationManager nm = (NotificationManager)getSystemService(NOTIFICATION_SERVICE);
-        if (nm == null) return;
-        if (dndActive) { disablePlayerDnd(); return; }
-        if (Build.VERSION.SDK_INT >= 23 && !nm.isNotificationPolicyAccessGranted()) {
+        if (ZekifyDndController.isEnabled()) {
+            ZekifyDndController.disable(); dndActive = false; updateDndMoon(); return;
+        }
+        if (!ZekifyDndController.hasAccess(this)) {
             dndPendingEnable = true;
             try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)); }
             catch (Exception e) { dndPendingEnable = false; Toast.makeText(this, "Open Android Do Not Disturb access in Settings to enable Focus.", Toast.LENGTH_LONG).show(); }
             return;
         }
-        enablePlayerDnd();
-    }
-    private void enablePlayerDnd() {
-        NotificationManager nm = (NotificationManager)getSystemService(NOTIFICATION_SERVICE);
-        if (nm == null || (Build.VERSION.SDK_INT >= 23 && !nm.isNotificationPolicyAccessGranted())) return;
-        try {
-            previousInterruptionFilter = nm.getCurrentInterruptionFilter();
-            nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_NONE);
-            dndActive = true; dndPendingEnable = false; updateDndMoon();
-        } catch (SecurityException denied) {
-            dndActive = false; updateDndMoon();
-            Toast.makeText(this, "Android did not grant Do Not Disturb access.", Toast.LENGTH_LONG).show();
-        }
+        dndActive = ZekifyDndController.enable(this);
+        updateDndMoon();
+        if (!dndActive) Toast.makeText(this, "Android did not grant Do Not Disturb access.", Toast.LENGTH_LONG).show();
     }
     private void disablePlayerDnd() {
-        NotificationManager nm = (NotificationManager)getSystemService(NOTIFICATION_SERVICE);
-        if (nm != null && dndActive) {
-            try { nm.setInterruptionFilter(previousInterruptionFilter); } catch (SecurityException ignored) {}
-        }
-        dndActive = false; dndPendingEnable = false; updateDndMoon();
+        ZekifyDndController.disable(); dndActive = false; updateDndMoon();
     }
     private void updateDndMoon() {
         if (dndButton instanceof DndMoonButton) ((DndMoonButton)dndButton).setEnabledState(dndActive);
@@ -1790,17 +1777,14 @@ public class PlayerActivity extends FragmentActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (dndPendingEnable) {
-            NotificationManager nm = (NotificationManager)getSystemService(NOTIFICATION_SERVICE);
-            if (nm != null && (Build.VERSION.SDK_INT < 23 || nm.isNotificationPolicyAccessGranted())) enablePlayerDnd();
-        }
+        if (dndPendingEnable && ZekifyDndController.hasAccess(this)) {
+            dndActive = ZekifyDndController.enable(this); dndPendingEnable = false;
+        } else dndActive = ZekifyDndController.isEnabled();
+        updateDndMoon();
     }
 
     @Override
-    protected void onStop() {
-        disablePlayerDnd();
-        super.onStop();
-    }
+    protected void onStop() { super.onStop(); }
 
     @Override
     protected void onPause() {
@@ -1813,7 +1797,6 @@ public class PlayerActivity extends FragmentActivity {
 
     @Override
     protected void onDestroy() {
-        disablePlayerDnd();
         dataUsageHandler.removeCallbacksAndMessages(null);
         DataUsageTracker.stopSession(this);
         webLoadHandler.removeCallbacksAndMessages(null);
