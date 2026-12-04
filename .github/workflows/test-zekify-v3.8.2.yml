@@ -32,6 +32,23 @@ jobs:
           test -n "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses
           "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - name: Configure Maven Central mirror for rate-limit resilience
+        run: |
+          mkdir -p "$GRADLE_USER_HOME/init.d"
+          cat > "$GRADLE_USER_HOME/init.d/maven-central-mirror.gradle" <<'GRADLE'
+          def centralMirror = { handler ->
+              handler.maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }
+          }
+          settingsEvaluated { settings ->
+              centralMirror(settings.pluginManagement.repositories)
+              try { centralMirror(settings.dependencyResolutionManagement.repositories) } catch (ignored) {}
+          }
+          allprojects {
+              repositories {
+                  maven { url "https://maven-central.storage-download.googleapis.com/maven2" }
+              }
+          }
+          GRADLE
       - name: Install Node dependencies
         env:
           SHARP_IGNORE_GLOBAL_LIBVIPS: "1"
