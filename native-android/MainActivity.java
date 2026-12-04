@@ -310,7 +310,7 @@ public class MainActivity extends FragmentActivity {
   LinearLayout.LayoutParams brandWordsP=new LinearLayout.LayoutParams(-2,-2);brandWordsP.leftMargin=dp(10);brand.addView(brandWords,brandWordsP);
   header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
 
-  ImageView menuAction=new ImageView(this);int menuIcon=getResources().getIdentifier("zekify_ic_menu","drawable",getPackageName());if(menuIcon!=0)menuAction.setImageResource(menuIcon);menuAction.setColorFilter(Color.WHITE);menuAction.setScaleType(ImageView.ScaleType.CENTER_INSIDE);menuAction.setContentDescription("Open menu");menuAction.setClickable(true);menuAction.setFocusable(true);menuAction.setBackground(ripple(0x22ffffff,14));LinearLayout.LayoutParams menuP=new LinearLayout.LayoutParams(dp(42),dp(42));menuP.leftMargin=dp(5);header.addView(menuAction,menuP);menuAction.setOnClickListener(v->showDestination("profile"));
+  ImageView menuAction=new ImageView(this);int menuIcon=getResources().getIdentifier("zekify_ic_home_menu","drawable",getPackageName());if(menuIcon!=0)menuAction.setImageResource(menuIcon);menuAction.setColorFilter(Color.WHITE);menuAction.setScaleType(ImageView.ScaleType.CENTER_INSIDE);menuAction.setContentDescription("Open menu");menuAction.setClickable(true);menuAction.setFocusable(true);menuAction.setBackground(ripple(0x22ffffff,14));LinearLayout.LayoutParams menuP=new LinearLayout.LayoutParams(dp(42),dp(42));menuP.leftMargin=dp(5);header.addView(menuAction,menuP);menuAction.setOnClickListener(v->showDestination("profile"));
   root.addView(header);
   LinearLayout sportsWrap=col();pad(sportsWrap,18,4,18,8);
   HorizontalScrollView sportsScroll=new HorizontalScrollView(this);sportsScroll.setHorizontalScrollBarEnabled(false);sportsScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -533,7 +533,7 @@ public class MainActivity extends FragmentActivity {
  }
  private void load(){
   if(!hasInternetConnection()){internetReachable=false;showOfflineGate();return;}internetReachable=true;
-  final int generation=++matchesGeneration;final String sport=selectedSport;matchesLoading.set(true);matchesError="";if("discover".equals(destination))refreshDiscoverResults();inlineNetworkHandler.postDelayed(()->{if(generation==matchesGeneration&&matchesLoading.get()&&!isFinishing()&&!isDestroyed()){hideStartupSplash();if("discover".equals(destination))refreshDiscoverResults();else render();}},1800L);
+  final int generation=++matchesGeneration;final String sport=selectedSport;matchesLoading.set(true);matchesError="";if("home".equals(destination))render();else if("discover".equals(destination))refreshDiscoverResults();inlineNetworkHandler.postDelayed(()->{if(generation==matchesGeneration&&matchesLoading.get()&&!isFinishing()&&!isDestroyed()){hideStartupSplash();if("discover".equals(destination))refreshDiscoverResults();else render();}},1800L);
   apiIo.execute(()->{
    try{
     String cached=appPrefs.getString("matches_json_"+sport,"");
@@ -679,6 +679,7 @@ public class MainActivity extends FragmentActivity {
   meta.addView(leagueLabel,new LinearLayout.LayoutParams(0,-2,1));
   if(isHotMatch(m)){TextView hot=txt("HOT 🔥",9,Color.WHITE,true);hot.setBackground(shape(0xff174f91,30));pad(hot,9,4,9,4);meta.addView(hot);}else if(featured){TextView popular=txt("POPULAR",8,Color.WHITE,true);popular.setBackground(shape(0xff252016,30));pad(popular,8,4,8,4);meta.addView(popular);}
   if(upcoming){NativeIcon bell=new NativeIcon(this,isMatchScheduled(m)?"bell-on":"bell",isMatchScheduled(m)?ORANGE:MUTED);bell.setContentDescription(isMatchScheduled(m)?"Remove match reminder":"Notify me about this match");LinearLayout.LayoutParams bellP=new LinearLayout.LayoutParams(dp(28),dp(28));bellP.leftMargin=dp(5);meta.addView(bell,bellP);bell.setOnClickListener(v->{toggleMatchReminder(m);bell.setIconColor(isMatchScheduled(m)?ORANGE:MUTED);});}
+  ImageView more=new ImageView(this);int moreIcon=getResources().getIdentifier("zekify_ic_menu","drawable",getPackageName());if(moreIcon!=0)more.setImageResource(moreIcon);more.setColorFilter(0xffbdbdbd);more.setScaleType(ImageView.ScaleType.CENTER_INSIDE);more.setContentDescription("More match options");more.setBackground(ripple(0x22ffffff,20));LinearLayout.LayoutParams moreP=new LinearLayout.LayoutParams(dp(28),dp(28));moreP.leftMargin=dp(4);meta.addView(more,moreP);more.setOnClickListener(v->showMatchMoreMenu(m,more));
   
    card.addView(meta);
   if(!eventStyle(m)){
@@ -705,6 +706,13 @@ public class MainActivity extends FragmentActivity {
   card.setOnClickListener(v->{if(setting("haptics",true))v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);pendingMotionOrigin=card;pendingMotionKind="container";selectMatch(m);});
   if(!setting("reduce_motion",false)){card.setAlpha(0f);card.setScaleY(.985f);card.animate().alpha(1f).scaleY(1f).setDuration(160L).start();}
   return card;
+ }
+ private void showMatchMoreMenu(JSONObject match,View anchor){
+  android.widget.PopupMenu menu=new android.widget.PopupMenu(this,anchor);
+  menu.getMenu().add("Open match").setOnMenuItemClickListener(item->{pendingMotionOrigin=anchor;pendingMotionKind="container";selectMatch(match);return true;});
+  if(!isFinishedMatch(match))menu.getMenu().add(isMatchScheduled(match)?"Remove reminder":"Set reminder").setOnMenuItemClickListener(item->{toggleMatchReminder(match);render();return true;});
+  menu.getMenu().add("Share match").setOnMenuItemClickListener(item->{String title=matchTitle(match);if(title==null||title.trim().isEmpty())title=team(match,"home")+" vs "+team(match,"away");String text=title+" | "+leagueName(match)+" | "+(match.optLong("date",0)>0?new java.text.SimpleDateFormat("dd MMM yyyy, h:mm a",Locale.getDefault()).format(new Date(match.optLong("date",0))):"");try{Intent share=new Intent(Intent.ACTION_SEND);share.setType("text/plain");share.putExtra(Intent.EXTRA_TEXT,text+"\nZekify");startActivity(Intent.createChooser(share,"Share match"));}catch(Exception ignored){}return true;});
+  menu.show();
  }
  private boolean isFinishedMatch(JSONObject m){String s=m.optString("status","").trim().toLowerCase(Locale.ROOT);return s.equals("ft")||s.equals("finished")||s.equals("ended")||s.equals("full time")||s.equals("complete");}
  private String matchElapsed(JSONObject m){String id=m.optString("id",String.valueOf(m.optLong("date",0)));long sec;if(!hasInternetConnection()||!appForeground){Long frozen=lastKnownElapsed.get(id);if(frozen==null)return "—:—:—";sec=frozen;}else{long start=m.optLong("date",0);sec=Math.max(0,(System.currentTimeMillis()-start)/1000L);lastKnownElapsed.put(id,sec);}long hours=sec/3600,minutes=(sec%3600)/60,seconds=sec%60;return String.format(Locale.getDefault(),"%d:%02d:%02d",hours,minutes,seconds);}
