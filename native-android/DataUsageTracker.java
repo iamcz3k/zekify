@@ -23,6 +23,7 @@ public final class DataUsageTracker {
     private static final String LAST_TX = "last_tx";
     private static final String SESSION_ID = "session_id";
     private static final String SESSION_TITLE = "session_title";
+    private static final String SESSION_STARTED_AT = "session_started_at";
     private DataUsageTracker() {}
 
     private static SharedPreferences prefs(Context c) {
@@ -48,15 +49,35 @@ public final class DataUsageTracker {
     }
     public static synchronized void startSession(Context c, String id, String title) {
         SharedPreferences p = prefs(c);
+        String nextId = id == null ? "" : id;
+        String activeId = p.getString(SESSION_ID, "");
         sample(c);
-        p.edit().putString(SESSION_ID, id == null ? "" : id)
-            .putString(SESSION_TITLE, title == null ? "Streaming session" : title)
-            .putLong(LAST_RX, TrafficStats.getUidRxBytes(Process.myUid()))
-            .putLong(LAST_TX, TrafficStats.getUidTxBytes(Process.myUid())).apply();
+        if (!nextId.equals(activeId)) {
+            if (activeId != null && !activeId.isEmpty()) stopSession(c);
+            p.edit().putString(SESSION_ID, nextId)
+                .putString(SESSION_TITLE, title == null ? "Streaming session" : title)
+                .putLong(SESSION_STARTED_AT, System.currentTimeMillis())
+                .putLong(LAST_RX, TrafficStats.getUidRxBytes(Process.myUid()))
+                .putLong(LAST_TX, TrafficStats.getUidTxBytes(Process.myUid())).apply();
+        } else {
+            p.edit().putString(SESSION_TITLE, title == null ? "Streaming session" : title)
+                .putLong(LAST_RX, TrafficStats.getUidRxBytes(Process.myUid()))
+                .putLong(LAST_TX, TrafficStats.getUidTxBytes(Process.myUid()))
+                .putLong(SESSION_STARTED_AT, p.getLong(SESSION_STARTED_AT, System.currentTimeMillis())).apply();
+        }
     }
     public static synchronized void stopSession(Context c) {
         sample(c);
-        prefs(c).edit().remove(SESSION_ID).remove(SESSION_TITLE).apply();
+        SharedPreferences p = prefs(c);
+        String id = p.getString(SESSION_ID, "");
+        long started = p.getLong(SESSION_STARTED_AT, 0L);
+        if (id != null && !id.isEmpty() && started > 0L) {
+            String safe = Integer.toHexString(id.hashCode());
+            String key = "match_duration_" + safe + "_" + dayKey(started);
+            long duration = Math.max(0L, System.currentTimeMillis() - started);
+            p.edit().putLong(key, p.getLong(key, 0L) + duration).apply();
+        }
+        p.edit().remove(SESSION_ID).remove(SESSION_TITLE).remove(SESSION_STARTED_AT).apply();
     }
     public static synchronized void sample(Context c) {
         if (c == null) return;
@@ -119,11 +140,13 @@ public final class DataUsageTracker {
                         item = new JSONObject();
                         item.put("id", meta[0]); item.put("title", meta.length > 1 ? meta[1] : "Streaming session");
                         item.put("date", meta.length > 2 ? meta[2] : day); item.put("bytes", 0L);
-                        item.put("wifi", 0L); item.put("mobile", 0L); map.put(idHash, item);
+                        item.put("wifi", 0L); item.put("mobile", 0L); item.put("durationMs", 0L); map.put(idHash, item);
                     }
                     long value = p.getLong(key, 0L);
                     item.put("bytes", item.optLong("bytes") + value);
                     item.put(network, item.optLong(network) + value);
+                    String durationKey = "match_duration_" + idHash + "_" + day;
+                    item.put("durationMs", item.optLong("durationMs") + p.getLong(durationKey, 0L));
                 }
                 count++;
                 if (days < 0) { if (cal.get(Calendar.DAY_OF_MONTH) == 1) break; }
