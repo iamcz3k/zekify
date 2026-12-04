@@ -265,7 +265,8 @@ jobs:
           grep -q 'ACTION_MANAGE_UNKNOWN_APP_SOURCES' native-android/ZekifyUpdateManager.java
           grep -q 'canRequestPackageInstalls' native-android/ZekifyUpdateManager.java
           grep -q 'recoverAfterProcessDeath' native-android/ZekifyDndController.java
-          grep -q 'NotificationManager.INTERRUPTION_FILTER_NONE' native-android/ZekifyDndController.java
+          grep -q 'NotificationManager.INTERRUPTION_FILTER_PRIORITY' native-android/ZekifyDndController.java
+          ! grep -q 'NotificationManager.INTERRUPTION_FILTER_NONE' native-android/ZekifyDndController.java
           grep -q 'tryNextSourceSilently' native-android/PlayerActivity.java
           grep -q 'float density=getResources().getDisplayMetrics().density' native-android/PlayerActivity.java
           grep -q 'showMatchDetailsPanel' native-android/MainActivity.java
