@@ -15,6 +15,10 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.PopupMenu;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.content.Intent;
@@ -69,7 +73,8 @@ public class LiveScoreActivity extends Activity {
         toolbar.setBackgroundColor(Color.rgb(5,5,5));
         shell.addView(toolbar, new LinearLayout.LayoutParams(-1,dp(54)));
 
-        TextView back = text("‹",30,Color.WHITE,false);
+        ToolbarIcon back = new ToolbarIcon(this,"back");
+        back.setContentDescription("Back");
         back.setBackground(rounded(0xff191919,14));
         toolbar.addView(back,new LinearLayout.LayoutParams(dp(42),dp(42)));
         back.setOnClickListener(v -> {
@@ -83,10 +88,28 @@ public class LiveScoreActivity extends Activity {
         titleP.leftMargin = dp(12);
         toolbar.addView(title,titleP);
 
-        TextView refresh = text("↻",24,Color.WHITE,false);
+        ToolbarIcon refresh = new ToolbarIcon(this,"refresh");
+        refresh.setContentDescription("Refresh LiveScore");
         refresh.setBackground(rounded(0xff191919,14));
-        toolbar.addView(refresh,new LinearLayout.LayoutParams(dp(42),dp(42)));
+        LinearLayout.LayoutParams refreshP = new LinearLayout.LayoutParams(dp(42),dp(42));
+        refreshP.rightMargin = dp(7);
+        toolbar.addView(refresh,refreshP);
         refresh.setOnClickListener(v -> loadHome());
+
+        ToolbarIcon more = new ToolbarIcon(this,"more");
+        more.setContentDescription("More LiveScore options");
+        more.setBackground(rounded(0xff191919,14));
+        toolbar.addView(more,new LinearLayout.LayoutParams(dp(42),dp(42)));
+        more.setOnClickListener(v -> {
+            PopupMenu menu = new PopupMenu(LiveScoreActivity.this,more);
+            menu.getMenu().add("Refresh LiveScore").setOnMenuItemClickListener(item -> { loadHome(); return true; });
+            menu.getMenu().add("Open in browser").setOnMenuItemClickListener(item -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(HOME))); }
+                catch (Exception ignored) { Toast.makeText(LiveScoreActivity.this,"No browser is available.",Toast.LENGTH_SHORT).show(); }
+                return true;
+            });
+            menu.show();
+        });
 
         progress = new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
         progress.setMax(100);
@@ -99,6 +122,10 @@ public class LiveScoreActivity extends Activity {
 
         web = new WebView(this);
         web.setBackgroundColor(Color.rgb(5,5,5));
+        web.setLayerType(View.LAYER_TYPE_HARDWARE,null);
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        web.setVerticalScrollBarEnabled(false);
+        web.setHorizontalScrollBarEnabled(false);
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -130,9 +157,6 @@ public class LiveScoreActivity extends Activity {
                 progress.setProgress(value);
                 progress.setVisibility(value >= 100 ? View.GONE : View.VISIBLE);
             }
-            @Override public void onReceivedTitle(WebView view,String pageTitle) {
-                if (pageTitle != null && !pageTitle.trim().isEmpty()) title.setText(pageTitle);
-            }
         });
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -143,6 +167,7 @@ public class LiveScoreActivity extends Activity {
             }
             @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap favicon) {
                 pageLoaded = false;
+                view.setBackgroundColor(Color.rgb(5,5,5));
                 error.setVisibility(View.GONE);
                 progress.setVisibility(View.VISIBLE);
                 progress.setProgress(5);
@@ -168,15 +193,49 @@ public class LiveScoreActivity extends Activity {
         });
 
         setContentView(root);
-        if (!getSharedPreferences("zekify_cache",MODE_PRIVATE).getBoolean("reduce_motion",false)) {
-            root.setAlpha(0f); root.setScaleX(.985f); root.setScaleY(.985f); root.setTranslationX(dp(24));
-            root.animate().alpha(1f).scaleX(1f).scaleY(1f).translationX(0f).setDuration(300L)
-                .setInterpolator(new android.view.animation.PathInterpolator(.2f,0f,0f,1f)).start();
-        }
         if (state != null && web.restoreState(state) != null) {
             // WebView restored its previous LiveScore page and navigation state.
         } else {
             loadHome();
+        }
+    }
+
+    private final class ToolbarIcon extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final String kind;
+        ToolbarIcon(android.content.Context context,String kind) {
+            super(context);
+            this.kind = kind;
+            setClickable(true);
+            setFocusable(true);
+        }
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float cx=getWidth()/2f, cy=getHeight()/2f;
+            canvas.save();
+            canvas.translate(cx,cy);
+            canvas.scale(dp(1),dp(1));
+            paint.setColor(Color.WHITE);
+            paint.setStrokeWidth(2.1f);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+            paint.setStyle(Paint.Style.STROKE);
+            Path p=new Path();
+            if ("back".equals(kind)) {
+                p.moveTo(13, -7); p.lineTo(6,0); p.lineTo(13,7);
+                p.moveTo(6,0); p.lineTo(19,0);
+                canvas.drawPath(p,paint);
+            } else if ("refresh".equals(kind)) {
+                canvas.drawArc(-8,-8,8,8,-55,285,false,paint);
+                p.moveTo(5,-9); p.lineTo(9,-9); p.lineTo(8,-5);
+                canvas.drawPath(p,paint);
+            } else {
+                paint.setStyle(Paint.Style.FILL);
+                canvas.drawCircle(0,-6,1.7f,paint);
+                canvas.drawCircle(0,0,1.7f,paint);
+                canvas.drawCircle(0,6,1.7f,paint);
+            }
+            canvas.restore();
         }
     }
 
