@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 concurrency:
   group: zekify-v3.8.2-test-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
@@ -257,6 +257,27 @@ jobs:
           sed -i 's/versionName "1.0"/versionName "3.8.2"/' android/app/build.gradle
           grep -q 'versionCode 384' android/app/build.gradle
           grep -q 'versionName "3.8.2"' android/app/build.gradle
+      - name: Verify complete v3.8.2 feature set
+        run: |
+          test "$(node -p "require('./package.json').version")" = "3.8.2"
+          grep -q 'resumeInstall(this)' scripts/patch-native-android.mjs
+          grep -q 'ACTION_MANAGE_UNKNOWN_APP_SOURCES' native-android/ZekifyUpdateManager.java
+          grep -q 'canRequestPackageInstalls' native-android/ZekifyUpdateManager.java
+          grep -q 'recoverAfterProcessDeath' native-android/ZekifyDndController.java
+          grep -q 'NotificationManager.INTERRUPTION_FILTER_NONE' native-android/ZekifyDndController.java
+          grep -q 'tryNextSourceSilently' native-android/PlayerActivity.java
+          grep -q 'showMatchDetailsPanel' native-android/MainActivity.java
+          grep -q 'DataUsageTracker.sample' native-android/MainActivity.java
+          grep -q 'class SpeedGaugeView' native-android/MainActivity.java
+          grep -q 'speed_history' native-android/MainActivity.java
+          grep -q 'getDirectFotmob' native-android/LiveScoreActivity.java
+          grep -q 'clampX' native-android/FloatingPlayerService.java
+          grep -q 'togglePlayback(surface)' native-android/FloatingPlayerService.java
+          grep -q 'Math.hypot' native-android/FloatingPlayerService.java
+          grep -q 'zekify_ic_tiktok' scripts/patch-native-android.mjs
+          grep -q 'DataUsageTracker.java' scripts/patch-native-android.mjs
+          grep -q 'ZekifyDndController.java' scripts/patch-native-android.mjs
+          git diff --check
       - name: Verify updater handoff, notifications, and build metadata
         run: |
           grep -q 'parseBuildCode' native-android/ZekifyUpdateManager.java
