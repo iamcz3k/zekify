@@ -1,5 +1,6 @@
 name: Build and verify Zekify v3.8.2 test APK
 # v3.8.2 verification targets the complete feature branch; APK is test-only and never published automatically.
+# Final feature-head verification after native implementation and static checks.
 # v3.8.2 verification is registered on the default branch; push runs build the exact triggering feature-branch commit.
 on:
   push:
