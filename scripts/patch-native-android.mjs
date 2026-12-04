@@ -9,6 +9,7 @@ await copyFile("native-android/MainActivity.java",root+"/MainActivity.java");
 await copyFile("native-android/MaterialMotion.java",root+"/MaterialMotion.java");
 await copyFile("native-android/OfflineMatchStore.kt",root+"/OfflineMatchStore.kt");
 await copyFile("native-android/TeamBadgeCatalog.kt",root+"/TeamBadgeCatalog.kt");
+await copyFile("native-android/DataUsageTracker.java",root+"/DataUsageTracker.java");
 await copyFile("native-android/FootballEntityActivity.kt",root+"/FootballEntityActivity.kt");
 
 await copyFile("native-android/SecurityGuard.java",root+"/SecurityGuard.java");
