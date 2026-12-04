@@ -267,6 +267,7 @@ for (const icon of [
  "zekify_ic_rewind.xml",
  "zekify_ic_forward.xml",
  "zekify_ic_minimize.xml",
+ "zekify_ic_minimize.xml",
  "zekify_ic_play.xml",
  "zekify_ic_pause.xml",
  "zekify_ic_settings.xml",
