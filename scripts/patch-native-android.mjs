@@ -164,6 +164,7 @@ if(!manifest.includes('android:enableOnBackInvokedCallback="true"'))manifest=man
 if(!manifest.includes("android.permission.VIBRATE")) manifest=manifest.replace("<application",'<uses-permission android:name="android.permission.VIBRATE" />\n    <application');
 if(!manifest.includes("android.permission.INTERNET")) manifest=manifest.replace("<application",'<uses-permission android:name="android.permission.INTERNET" />\n    <application');
 if(!manifest.includes("android.permission.ACCESS_NETWORK_STATE")) manifest=manifest.replace("<application",'<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n    <application');
+if(!manifest.includes("android.permission.ACCESS_NOTIFICATION_POLICY")) manifest=manifest.replace("<application",'<uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />\\n    <application');
 if(!manifest.includes("android.permission.POST_NOTIFICATIONS")) manifest=manifest.replace("<application",'<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application');
 if(!manifest.includes("android.permission.RECEIVE_BOOT_COMPLETED")) manifest=manifest.replace("<application",'<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\n    <application');
 if(!manifest.includes("android.permission.REQUEST_INSTALL_PACKAGES")) manifest=manifest.replace("<application",'<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n    <application');
