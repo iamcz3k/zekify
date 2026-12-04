@@ -1,6 +1,9 @@
 package com.v3x.zekify;
 
 import android.app.*;
+import android.provider.Settings;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.content.*;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
@@ -115,6 +118,12 @@ public class PlayerActivity extends FragmentActivity {
     private boolean controlsVisible = true;
     private boolean screenLocked = false;
     private boolean muted = false;
+    private boolean dndActive = false;
+    private boolean dndPendingEnable = false;
+    private int previousInterruptionFilter = NotificationManager.INTERRUPTION_FILTER_ALL;
+    private View dndButton;
+    private final Handler dataUsageHandler = new Handler(Looper.getMainLooper());
+    private final Runnable dataUsageTicker = new Runnable() { @Override public void run() { DataUsageTracker.sample(PlayerActivity.this); if (!isFinishing()) dataUsageHandler.postDelayed(this, 10000L); } };
     private View lockButton, muteButton, unlockButton, playPauseButton;
     private LinearLayout playbackControls;
     private boolean webViewPlaying = true;
@@ -165,6 +174,8 @@ public class PlayerActivity extends FragmentActivity {
         if (sourceIndex >= sources.length()) sourceIndex = 0;
         matchTitle = getIntent().getStringExtra("match");
         if (matchTitle == null) matchTitle = "";
+        DataUsageTracker.startSession(this, matchTitle, matchTitle);
+        dataUsageHandler.removeCallbacks(dataUsageTicker); dataUsageHandler.post(dataUsageTicker);
         handedOffFromMain = returnToMainActivity;
         fullscreenRequested = handedOffFromMain;
         returnToMainActivity = false;
@@ -352,8 +363,10 @@ public class PlayerActivity extends FragmentActivity {
                 if (request.isForMainFrame()) {
                     webLoadHandler.removeCallbacks(webLoadWatchdog);
                     webLoadFailed = true;
-                    status.setText("This source could not be reached. Tap Retry or choose another source.");
-                    status.setVisibility(View.VISIBLE);
+                    if (!tryNextSourceSilently()) {
+                        status.setText("This source could not be reached. No other source is available.");
+                        status.setVisibility(View.VISIBLE);
+                    }
                 }
             }
 
@@ -620,6 +633,15 @@ public class PlayerActivity extends FragmentActivity {
         View fitButton = playerIconButton("fit", "Change video fit");
         playbackControls.addView(fitButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
         fitButton.setOnClickListener(v -> toggleResizeMode());
+        dndButton = new DndMoonButton(this);
+        dndButton.setContentDescription("Enable Do Not Disturb");
+        dndButton.setClickable(true);
+        dndButton.setFocusable(true);
+        LinearLayout.LayoutParams dndParams = new LinearLayout.LayoutParams(dp(42), dp(46));
+        dndParams.leftMargin = dp(2);
+        playbackControls.addView(dndButton, dndParams);
+        dndButton.setOnClickListener(v -> togglePlayerDnd());
+        animateOnPress(dndButton);
         FrameLayout.LayoutParams playbackParams = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         playbackParams.bottomMargin = dp(62);
         root.addView(playbackControls, playbackParams);
@@ -680,12 +702,80 @@ public class PlayerActivity extends FragmentActivity {
         }
     }
 
+    private void animateOnPress(View view) {
+        view.setOnTouchListener((v, event) -> {
+            if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                v.animate().cancel(); v.animate().scaleX(.88f).scaleY(.88f).alpha(.78f).setDuration(90L).start();
+            } else if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) {
+                v.animate().cancel(); v.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(150L).setInterpolator(new android.view.animation.OvershootInterpolator(1.15f)).start();
+            }
+            return false;
+        });
+    }
+    private void togglePlayerDnd() {
+        NotificationManager nm = (NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        if (dndActive) { disablePlayerDnd(); return; }
+        if (Build.VERSION.SDK_INT >= 23 && !nm.isNotificationPolicyAccessGranted()) {
+            dndPendingEnable = true;
+            try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)); }
+            catch (Exception e) { dndPendingEnable = false; Toast.makeText(this, "Open Android Do Not Disturb access in Settings to enable Focus.", Toast.LENGTH_LONG).show(); }
+            return;
+        }
+        enablePlayerDnd();
+    }
+    private void enablePlayerDnd() {
+        NotificationManager nm = (NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+        if (nm == null || (Build.VERSION.SDK_INT >= 23 && !nm.isNotificationPolicyAccessGranted())) return;
+        try {
+            previousInterruptionFilter = nm.getCurrentInterruptionFilter();
+            nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_NONE);
+            dndActive = true; dndPendingEnable = false; updateDndMoon();
+        } catch (SecurityException denied) {
+            dndActive = false; updateDndMoon();
+            Toast.makeText(this, "Android did not grant Do Not Disturb access.", Toast.LENGTH_LONG).show();
+        }
+    }
+    private void disablePlayerDnd() {
+        NotificationManager nm = (NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+        if (nm != null && dndActive) {
+            try { nm.setInterruptionFilter(previousInterruptionFilter); } catch (SecurityException ignored) {}
+        }
+        dndActive = false; dndPendingEnable = false; updateDndMoon();
+    }
+    private void updateDndMoon() {
+        if (dndButton instanceof DndMoonButton) ((DndMoonButton)dndButton).setEnabledState(dndActive);
+        if (dndButton != null) dndButton.setContentDescription(dndActive ? "Disable Do Not Disturb" : "Enable Do Not Disturb");
+    }
+    private boolean tryNextSourceSilently() {
+        if (sources == null || sourceIndex + 1 >= sources.length() || isFinishing()) return false;
+        sourceIndex++; retryCount = 0; recoveryHandler.removeCallbacksAndMessages(null);
+        if (status != null) status.setVisibility(View.GONE);
+        playSource();
+        return true;
+    }
+    private static final class DndMoonButton extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private boolean enabled;
+        DndMoonButton(Context c) { super(c); setLayerType(View.LAYER_TYPE_SOFTWARE, null); }
+        void setEnabledState(boolean value) { enabled = value; animate().cancel(); animate().scaleX(.82f).scaleY(.82f).setDuration(90L).withEndAction(() -> { invalidate(); animate().scaleX(1f).scaleY(1f).setDuration(160L).setInterpolator(new android.view.animation.OvershootInterpolator(1.1f)).start(); }).start(); }
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas); float cx=getWidth()/2f, cy=getHeight()/2f, r=dp(9);
+            Path moon=new Path(); moon.addCircle(cx,cy,r,Path.Direction.CW);
+            Path cut=new Path(); cut.addCircle(cx+r*.48f,cy-r*.34f,r*.86f,Path.Direction.CW);
+            if (Build.VERSION.SDK_INT >= 19) moon.op(cut,Path.Op.DIFFERENCE);
+            paint.setColor(Color.WHITE); paint.setStyle(enabled?Paint.Style.FILL:Paint.Style.STROKE); paint.setStrokeWidth(dp(1.7f)); paint.setStrokeCap(Paint.Cap.ROUND);
+            canvas.drawPath(moon,paint);
+        }
+    }
+
     private View playerIconButton(String icon, String description) {
         FrameLayout holder = new FrameLayout(this);
         holder.setBackgroundColor(Color.TRANSPARENT);
         holder.setClickable(true);
         holder.setFocusable(true);
         holder.setContentDescription(description);
+        animateOnPress(holder);
         ImageView glyph = new ImageView(this);
         int drawable = getResources().getIdentifier("zekify_ic_" + icon, "drawable", getPackageName());
         if (drawable != 0) glyph.setImageResource(drawable);
@@ -1532,11 +1622,9 @@ public class PlayerActivity extends FragmentActivity {
                             player.play();
                         }
                     }, attempt * 1500L);
-                } else {
-                    status.setText("Stream failed to load. Tap Retry or choose another source.");
-                    Toast.makeText(PlayerActivity.this,
-                        "Stream connection failed. Retry or switch source.",
-                        Toast.LENGTH_LONG).show();
+                } else if (!tryNextSourceSilently()) {
+                    status.setText("Stream failed. No other source is available.");
+                    status.setVisibility(View.VISIBLE);
                 }
             }
             });
@@ -1696,6 +1784,21 @@ public class PlayerActivity extends FragmentActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (dndPendingEnable) {
+            NotificationManager nm = (NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+            if (nm != null && (Build.VERSION.SDK_INT < 23 || nm.isNotificationPolicyAccessGranted())) enablePlayerDnd();
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        disablePlayerDnd();
+        super.onStop();
+    }
+
+    @Override
     protected void onPause() {
         boolean inPictureInPicture = Build.VERSION.SDK_INT >= 24 && isInPictureInPictureMode();
         if (webView != null && !inPictureInPicture) webView.onPause();
@@ -1706,6 +1809,9 @@ public class PlayerActivity extends FragmentActivity {
 
     @Override
     protected void onDestroy() {
+        disablePlayerDnd();
+        dataUsageHandler.removeCallbacksAndMessages(null);
+        DataUsageTracker.stopSession(this);
         webLoadHandler.removeCallbacksAndMessages(null);
         timelineHandler.removeCallbacksAndMessages(null);
         if (connectivityManager != null && networkCallback != null) {
