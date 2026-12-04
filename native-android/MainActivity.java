@@ -641,7 +641,7 @@ public class MainActivity extends FragmentActivity {
     String hay=(match.optString("title")+" "+matchTitle(match)+" "+leagueName(match)+" "+team(match,"home")+" "+team(match,"away")).toLowerCase(Locale.ROOT);
     if(!hay.contains(query))continue;visibleMatches.add(match);
    }catch(RuntimeException cardError){android.util.Log.w("Zekify","Skipped malformed match card",cardError);}}
-   if("live".equals(tab))Collections.sort(visibleMatches,(a,b)->{int hotOrder=Integer.compare(hotScore(b),hotScore(a));return hotOrder!=0?hotOrder:Integer.compare(popularScore(b),popularScore(a));});
+   if("live".equals(tab))sortMatchesByPriority(visibleMatches);
    int shown=0;for(JSONObject match:visibleMatches){if(shown>=48)break;content.addView(matchCard(match));shown++;}
    if(shown==0){if(matchesLoading.get()){addMatchSkeletons();}else{LinearLayout empty=col();empty.setGravity(Gravity.CENTER);empty.setBackground(shape(0xff151515,24));pad(empty,20,26,20,26);LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(-1,-2);ep.topMargin=dp(8);content.addView(empty,ep);TextView title=txt(tab.equals("live")?"No live matches right now":"No upcoming matches found",15,Color.WHITE,true);title.setGravity(Gravity.CENTER);empty.addView(title);TextView note=txt(tab.equals("live")?"When a match goes live, it will appear here.":"Try another competition or sport.",11,MUTED,false);note.setGravity(Gravity.CENTER);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2);np.topMargin=dp(6);empty.addView(note,np);}}
    if(matchesScroll!=null)matchesScroll.postDelayed(this::loadVisibleBadges,80L);
@@ -660,9 +660,7 @@ public class MainActivity extends FragmentActivity {
     if(!showMatchDetails){
     TextView recommendations=txt("MORE TO WATCH",10,Color.WHITE,true);LinearLayout.LayoutParams recP=new LinearLayout.LayoutParams(-1,-2);recP.topMargin=dp(4);recP.bottomMargin=dp(8);scrollContent.addView(recommendations,recP);
     ArrayList<JSONObject> candidates=new ArrayList<>();for(JSONObject item:matches){if(!item.optString("id").equals(selected.optString("id")))candidates.add(item);}
-    boolean popular=false;for(JSONObject item:candidates)if(popularScore(item)>0){popular=true;break;}
-    if(popular)Collections.sort(candidates,(x,y)->Integer.compare(popularScore(y),popularScore(x)));
-    Collections.sort(candidates,(x,y)->{int hotOrder=Integer.compare(hotScore(y),hotScore(x));if(hotOrder!=0)return hotOrder;return Integer.compare(popularScore(y),popularScore(x));});
+    sortMatchesByPriority(candidates);
     int shown=0;for(JSONObject item:candidates){if(shown>=4)break;View recommendedCard=matchCard(item,popularScore(item)>0);scrollContent.addView(recommendedCard);loadBadgesIn(recommendedCard);shown++;}
     if(shown==0){TextView empty=txt("No other matches available yet.",11,MUTED,false);pad(empty,8,16,8,16);scrollContent.addView(empty);}
     }
@@ -1082,7 +1080,7 @@ public class MainActivity extends FragmentActivity {
   renderMiniSources();
  }
  // Keep the ExoPlayer instance warm when switching matches; source changes reuse it instead of blocking the UI on release.\n private void stopInlinePlayback(false){stopInlinePlayback(false);}
- private void stopInlinePlayback(boolean keepPlayerWarm){DataUsageTracker.stopSession(this);miniTimelineHandler.removeCallbacksAndMessages(null);miniSeek=null;miniTime=null;miniPlayButton=null;miniDimOverlay=null;miniLoadingSpinner=null;miniStreamStarted=false;inlineSurface=null;inlineLoadGeneration++;inlineNetworkHandler.removeCallbacksAndMessages(null);if(inlinePlayer!=null){try{inlinePlayer.pause();inlinePlayer.stop();inlinePlayer.clearMediaItems();}catch(RuntimeException ignored){}if(!keepPlayerWarm){try{inlinePlayer.release();}catch(RuntimeException ignored){}inlinePlayer=null;inlineTrackSelector=null;}}if(inlinePlayerView!=null){inlinePlayerView.setPlayer(null);inlinePlayerView.setVisibility(View.GONE);}if(inlineWebTimeout!=null)inlineNetworkHandler.removeCallbacks(inlineWebTimeout);if(inlineWebView!=null){inlineWebView.stopLoading();inlineWebView.setVisibility(View.GONE);}if(inlineFrame!=null)inlineFrame.removeAllViews();inlineFrame=null;inlineSurface=null;inlineSources=null;inlineStatus=null;}
+ private void stopInlinePlayback(boolean keepPlayerWarm){DataUsageTracker.stopSession(this);miniTimelineHandler.removeCallbacksAndMessages(null);miniSeek=null;miniTime=null;miniPlayButton=null;miniDimOverlay=null;miniLoadingSpinner=null;miniStreamStarted=false;inlineSurface=null;inlineLoadGeneration++;inlineNetworkHandler.removeCallbacksAndMessages(null);if(inlinePlayer!=null){try{inlinePlayer.pause();if(!keepPlayerWarm){inlinePlayer.stop();inlinePlayer.clearMediaItems();inlinePlayer.release();inlinePlayer=null;inlineTrackSelector=null;}}catch(RuntimeException ignored){if(!keepPlayerWarm){inlinePlayer=null;inlineTrackSelector=null;}}}if(inlinePlayerView!=null){inlinePlayerView.setPlayer(null);inlinePlayerView.setVisibility(View.GONE);}if(inlineWebTimeout!=null)inlineNetworkHandler.removeCallbacks(inlineWebTimeout);if(inlineWebView!=null){inlineWebView.stopLoading();inlineWebView.setVisibility(View.GONE);}if(inlineFrame!=null)inlineFrame.removeAllViews();inlineFrame=null;inlineSurface=null;inlineSources=null;inlineStatus=null;}
  private void launchFullscreen(){launchFullscreen(false);}
  private void launchFullscreen(boolean lockOnOpen){if(selectedSources==null||selectedSources.length()==0)return;JSONObject source=selectedSources.optJSONObject(selectedSourceIndex);String activeUrl=source==null?"":firstNonEmpty(source,"streamUrl","mediaUrl","url","embedUrl");if(activeUrl.startsWith("/"))activeUrl=API+activeUrl;if(inlinePlayer!=null){PlayerActivity.transferredPlayer=inlinePlayer;inlinePlayer=null;if(inlinePlayerView!=null){PlayerActivity.transferredPlayerView=inlinePlayerView;if(inlinePlayerView.getParent() instanceof ViewGroup)((ViewGroup)inlinePlayerView.getParent()).removeView(inlinePlayerView);inlinePlayerView=null;}}if(inlineWebView!=null){PlayerActivity.transferredWebView=inlineWebView;if(inlineWebView.getParent() instanceof ViewGroup)((ViewGroup)inlineWebView.getParent()).removeView(inlineWebView);inlineWebView=null;}PlayerActivity.returnToMainActivity=true;Intent i=new Intent(this,PlayerActivity.class);i.putExtra("sources",selectedSources.toString());i.putExtra("sourceIndex",selectedSourceIndex);i.putExtra("match",matchTitle(selected));i.putExtra("matchId",selected.optString("id"));i.putExtra("activeUrl",activeUrl);i.putExtra("lockOnOpen",lockOnOpen);startActivity(i);overridePendingTransition(0,0);}
  private void renderSourceChoices(JSONArray sources){
@@ -1097,9 +1095,32 @@ public class MainActivity extends FragmentActivity {
  private void openPendingMatchIfAvailable(){if(pendingMatchId==null||pendingMatchId.isEmpty())return;for(JSONObject match:matches){if(pendingMatchId.equals(match.optString("id"))){pendingMatchId="";selectMatch(match);return;}}JSONObject saved=getScheduledRecords().optJSONObject(pendingMatchId);if(saved!=null){pendingMatchId="";selectMatch(saved);return;}}
  @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if("com.v3x.zekify.OPEN_UPDATE".equals(intent.getAction())){checkForUpdates(true);return;}String id=intent.getStringExtra("matchId");if(id!=null&&!id.isEmpty()){pendingMatchId=id;openPendingMatchIfAvailable();}}
  private int popularScore(JSONObject match){if(match==null)return 0;if(match.optBoolean("popular")||match.optBoolean("isPopular")||match.optBoolean("featured")||match.optBoolean("trending"))return 1000;int score=Math.max(match.optInt("popularity",0),match.optInt("popularScore",0));score=Math.max(score,match.optInt("viewers",0));score=Math.max(score,match.optInt("watchers",0));score=Math.max(score,match.optInt("views",0));return Math.max(0,score);}
+ private final java.util.concurrent.ConcurrentHashMap<String,String> hotTeamNameCache=new java.util.concurrent.ConcurrentHashMap<>();
  private String normalizeHotTeam(String value){
-  if(value==null)return "";String normalized=java.text.Normalizer.normalize(value.toLowerCase(Locale.ROOT).replace("&","and"),java.text.Normalizer.Form.NFD).replaceAll("\\p{M}+","");String n=normalized.replaceAll("[^a-z0-9 ]"," ").replaceAll("\\s+"," ").trim();
-  n=n.replaceAll("\\b(fc|cf|sc|afc|ac|club|football club|sporting club)\\b","").replaceAll("\\s+"," ").trim();return n;
+  if(value==null||value.isEmpty())return "";
+  String key=value.toLowerCase(Locale.ROOT);
+  String cached=hotTeamNameCache.get(key);if(cached!=null)return cached;
+  String decomposed=java.text.Normalizer.normalize(key.replace("&","and"),java.text.Normalizer.Form.NFD);
+  StringBuilder out=new StringBuilder(decomposed.length());boolean space=true;
+  for(int i=0;i<decomposed.length();){int cp=decomposed.codePointAt(i);i+=Character.charCount(cp);int type=Character.getType(cp);
+   if(type==Character.NON_SPACING_MARK||type==Character.COMBINING_SPACING_MARK||type==Character.ENCLOSING_MARK)continue;
+   if((cp>='a'&&cp<='z')||(cp>='0'&&cp<='9')){out.append((char)cp);space=false;}
+   else if(!space){out.append(' ');space=true;}
+  }
+  int len=out.length();if(len>0&&out.charAt(len-1)==' ')out.setLength(len-1);
+  String normalized=out.toString();
+  StringBuilder cleaned=new StringBuilder(normalized.length());
+  for(String token:normalized.split(" ")){
+   if(token.isEmpty()||token.equals("fc")||token.equals("cf")||token.equals("sc")||token.equals("afc")||token.equals("ac")||token.equals("club")||token.equals("football")||token.equals("sporting"))continue;
+   if(cleaned.length()>0)cleaned.append(' ');cleaned.append(token);
+  }
+  String result=cleaned.toString();hotTeamNameCache.putIfAbsent(key,result);return result;
+ }
+ private void sortMatchesByPriority(ArrayList<JSONObject> items){
+  if(items==null||items.size()<2)return;
+  final java.util.IdentityHashMap<JSONObject,int[]> scores=new java.util.IdentityHashMap<>();
+  for(JSONObject item:items)scores.put(item,new int[]{hotScore(item),popularScore(item)});
+  Collections.sort(items,(a,b)->{int[] x=scores.get(a),y=scores.get(b);int hot=Integer.compare(y[0],x[0]);return hot!=0?hot:Integer.compare(y[1],x[1]);});
  }
  private boolean isAutomaticHotClub(String value){
   String n=normalizeHotTeam(value);
