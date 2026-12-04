@@ -49,7 +49,7 @@ public class FloatingPlayerService extends Service {
   overlay=new FrameLayout(this){
    private float downX,downY; private boolean dragged;
    @Override public boolean dispatchTouchEvent(MotionEvent event){
-    if(event.getAction()==MotionEvent.ACTION_DOWN){downX=event.getRawX();downY=event.getRawY();dragged=false;}
+    if(event.getAction()==MotionEvent.ACTION_DOWN){downX=event.getRawX();downY=event.getRawY();touchX=downX;touchY=downY;startX=params==null?0:params.x;startY=params==null?0:params.y;dragged=false;}
     else if(event.getAction()==MotionEvent.ACTION_MOVE&&Math.hypot(event.getRawX()-downX,event.getRawY()-downY)>dp(8))dragged=true;
     boolean handled=super.dispatchTouchEvent(event);
     if(event.getAction()==MotionEvent.ACTION_UP&&!dragged)toggleControls();
@@ -77,7 +77,6 @@ public class FloatingPlayerService extends Service {
   params=new WindowManager.LayoutParams(dp(304),dp(210),type,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);
   params.gravity=Gravity.TOP|Gravity.RIGHT;params.x=dp(12);params.y=dp(110);
   try{windowManager.addView(overlay,params);}catch(Exception error){overlay=null;stopSelf();}
-  overlay.setOnTouchListener((v,event)->{if(event.getAction()==MotionEvent.ACTION_DOWN){touchX=event.getRawX();touchY=event.getRawY();startX=params.x;startY=params.y;}return false;});
  }
  private int clampX(int x){android.util.DisplayMetrics m=new android.util.DisplayMetrics();windowManager.getDefaultDisplay().getMetrics(m);return Math.max(0,Math.min(Math.max(0,m.widthPixels-(overlay==null?0:overlay.getWidth())),x));}
  private int clampY(int y){android.util.DisplayMetrics m=new android.util.DisplayMetrics();windowManager.getDefaultDisplay().getMetrics(m);return Math.max(0,Math.min(Math.max(0,m.heightPixels-(overlay==null?0:overlay.getHeight())),y));}
