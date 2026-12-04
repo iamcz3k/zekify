@@ -1,0 +1,355 @@
+name: Build and verify Zekify v3.8.2 test APK
+# This workflow is registered on the default branch and builds the exact feature-branch commit that triggers it.
+on:
+  push:
+    branches:
+      - feature/zekify-v3.8.2-overhaul
+  workflow_dispatch:
+concurrency:
+  group: zekify-v3.8.2-test-${{ github.ref }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Android SDK packages
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          test -n "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - name: Install Node dependencies
+        env:
+          SHARP_IGNORE_GLOBAL_LIBVIPS: "1"
+          npm_config_fetch_retries: "3"
+          npm_config_fetch_timeout: "120000"
+        run: npm install --include=optional --no-audit --no-fund
+      - run: npm run build
+      - run: npx cap add android
+      - run: npm run assets:generate
+      - run: npx cap sync android
+      - name: Verify fullscreen controls and protected playback compatibility
+        run: |
+          git diff --exit-code d05b7577a753fe91394684ddc5205b380571e764...HEAD -- scripts/fix-player-playback-state.mjs
+          grep -q 'SeekBar gestureProgress' native-android/PlayerActivity.java
+          grep -q 'setFullscreenBrightness' native-android/PlayerActivity.java
+          grep -q 'setFullscreenVolume' native-android/PlayerActivity.java
+          grep -q 'lockOnOpen' native-android/PlayerActivity.java
+          grep -q 'playbackControls.setBackgroundColor(Color.TRANSPARENT)' native-android/PlayerActivity.java
+          ! grep -q 'View qualityButton = playerIconButton("settings"' native-android/PlayerActivity.java
+          grep -q 'HorizontalScrollView sourceStrip' native-android/PlayerActivity.java
+          grep -q 'chip.setTextColor(i == sourceIndex ? Color.BLACK : Color.WHITE)' native-android/PlayerActivity.java
+          grep -q 'panel(i == sourceIndex ? 0xffff8a3d : 0xe6242424, 22)' native-android/PlayerActivity.java
+          grep -q 'renderMiniSources' native-android/MainActivity.java
+          grep -q 'locked ? "zekify_ic_unlock" : "zekify_ic_lock"' native-android/PlayerActivity.java
+          grep -q 'webPlaybackStateTicker' native-android/PlayerActivity.java
+      - name: Verify Material Motion, predictive back, and splash screen
+        run: |
+          grep -q 'setDuration(300L)' native-android/MainActivity.java
+          grep -q 'pendingMotionKind="container"' native-android/MainActivity.java
+          grep -q 'OnBackInvokedDispatcher' native-android/MainActivity.java
+          grep -q 'SplashScreen.installSplashScreen' native-android/MainActivity.java
+          grep -q 'Zekify.Splash' scripts/patch-native-android.mjs
+          grep -q 'MaterialMotion.java' scripts/patch-native-android.mjs
+          grep -q 'PathInterpolator' native-android/LiveScoreActivity.java
+      - name: Verify navigation transitions, mini-player unlock reset, and menu icon
+        run: |
+          grep -q 'setDuration(300L)' native-android/MainActivity.java
+          grep -q 'setAnimatedScreen(root)' native-android/MainActivity.java
+          grep -q 'returnedFromFullscreen' native-android/MainActivity.java
+          grep -q 'miniLocked=false;updateMiniLockState();' native-android/MainActivity.java
+          grep -q 'zekify_ic_menu' native-android/MainActivity.java
+          test -s native-android/res/drawable/zekify_ic_menu.xml
+          grep -q 'zekify_ic_menu.xml' scripts/patch-native-android.mjs
+          grep -q 'setDuration(300L)' native-android/LiveScoreActivity.java
+          grep -q 'PathInterpolator' native-android/UpdateHistoryActivity.java
+      - name: Verify automatic live-source caching
+        run: |
+          grep -q 'Fetching sources…' native-android/MainActivity.java
+          ! grep -q 'Finding available streams…' native-android/MainActivity.java
+          ! grep -q 'LinearLayout discovery=row()' native-android/MainActivity.java
+          grep -q 'readCachedMatchDetail(selectedSport,m.optString("id"))' native-android/MainActivity.java
+          grep -q 'LiveSourcePrefetch.schedule(this)' native-android/MainActivity.java
+          grep -q 'PeriodicWorkRequest' native-android/LiveSourcePrefetch.java
+          grep -q '15, TimeUnit.MINUTES' native-android/LiveSourcePrefetch.java
+          grep -q 'LiveSourcePrefetchWorker' scripts/patch-native-android.mjs
+          grep -q 'androidx.work:work-runtime:2.9.1' scripts/patch-native-android.mjs
+          grep -q 'live_sources_v1_' native-android/LiveSourcePrefetchWorker.java
+      - name: Verify native football, offline gate, and Follows removal
+        run: |
+          grep -q 'FootballEntityActivity.kt' scripts/patch-native-android.mjs
+          test ! -e native-android/FollowedEntitiesActivity.kt
+          ! grep -q 'FollowedEntitiesActivity' scripts/patch-native-android.mjs
+          ! grep -q 'showFollowPicker' native-android/MainActivity.java
+          ! grep -q 'followed_match_ids' native-android/MatchReminderReceiver.java
+          ! grep -q 'followed_match_ids' native-android/MatchReminderBootReceiver.java
+          grep -q 'follows_removed_v381' native-android/MainActivity.java
+          grep -q 'offlineMotion.cancel' native-android/MainActivity.java
+          grep -q 'android:name=".FootballEntityActivity"' scripts/patch-native-android.mjs
+          grep -q 'profile.putExtra("entity_type","team")' native-android/MainActivity.java
+          grep -q 'profile.putExtra("entity_type","competition")' native-android/MainActivity.java
+          ! grep -q 'Continue offline' native-android/MainActivity.java
+          grep -q 'matches_cached_at_' native-android/MainActivity.java
+          grep -q 'resolveBundledTeamBadge' native-android/TeamBadgeCatalog.kt
+          grep -q 'normalize' native-android/TeamBadgeCatalog.kt
+          ! grep -q '"id", "teamId", "team_id"' native-android/TeamBadgeCatalog.kt
+          ! grep -q 'optJSONArray("aliases")' native-android/TeamBadgeCatalog.kt
+          grep -q 'case "broadcast"' native-android/MainActivity.java
+          grep -q 'configureTeamName(eventName)' native-android/MainActivity.java
+          grep -q 'hotScore' native-android/MainActivity.java
+          ! grep -q 'SPORTS, LIVE.' native-android/MainActivity.java
+          ! grep -q 'CHOOSE YOUR SPORT' native-android/MainActivity.java
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          for path in [
+              "native-android/res/drawable/zekify_illustration_offline.xml",
+              "native-android/res/drawable/zekify_ic_rewind.xml",
+              "native-android/res/drawable/zekify_ic_forward.xml",
+              "native-android/res/drawable/zekify_ic_play.xml",
+              "native-android/res/drawable/zekify_ic_pause.xml",
+              "native-android/res/drawable/zekify_ic_settings.xml",
+              "native-android/res/drawable/zekify_ic_cast.xml",
+              "native-android/res/drawable/zekify_ic_x.xml",
+              "native-android/res/drawable/zekify_ic_tiktok.xml",
+              "native-android/res/drawable/zekify_ic_website.xml",
+          ]:
+              ET.parse(path)
+              print("Valid vector drawable:", path)
+          PY
+      - name: Verify source selection, playback controls, casting, and connectivity
+        run: |
+          grep -q 'private void startInlineSourceInternal' native-android/MainActivity.java
+          grep -q 'INLINE_SOURCE_START' native-android/MainActivity.java
+          grep -q 'isFinishing()&&!isDestroyed()' native-android/MainActivity.java
+          grep -q 'if(shown>=4)' native-android/MainActivity.java
+          grep -q 'showMatchSourcePicker' native-android/MainActivity.java
+          grep -q 'sourceChoicePending' native-android/MainActivity.java
+          grep -q 'updateMeterHaptics' native-android/PlayerActivity.java
+          grep -q 'performMeterHaptic' native-android/PlayerActivity.java
+          grep -q 'setting_haptics' native-android/PlayerActivity.java
+          grep -q 'VibrationEffect.createOneShot' native-android/PlayerActivity.java
+          grep -q 'preferred_source_' native-android/MainActivity.java
+          grep -q 'Multiple links available' native-android/MainActivity.java
+          grep -q 'https://zekify.cc.cd' native-android/MainActivity.java
+          grep -q 'https://zekify.cc.cd' native-android/ZekifyUpdateManager.java
+          grep -q 'CastButtonFactory' native-android/PlayerActivity.java
+          grep -q 'CastButtonFactory' native-android/MainActivity.java
+          grep -q 'ZekifyCastOptionsProvider' scripts/patch-native-android.mjs
+          grep -q 'play-services-cast-framework' scripts/patch-native-android.mjs
+          grep -q 'androidx.fragment:fragment:1.8.5' scripts/patch-native-android.mjs
+          grep -q 'chooseQuality' native-android/PlayerActivity.java
+          grep -q 'showMiniQualityPicker' native-android/MainActivity.java
+          grep -q 'Mbps' native-android/PlayerActivity.java
+          grep -q 'exo_buffering' native-android/PlayerActivity.java
+          ! grep -q 'now - lastTap < 320' native-android/PlayerActivity.java
+          ! grep -q 'now-lastTap<320' native-android/MainActivity.java
+          grep -q 'Mbps' native-android/MainActivity.java
+          grep -q 'onCapabilitiesChanged' native-android/MainActivity.java
+          grep -q 'verifyInternetAccess' native-android/MainActivity.java
+          grep -q 'NET_CAPABILITY_INTERNET' native-android/MainActivity.java
+          ! grep -q 'NET_CAPABILITY_VALIDATED' native-android/MainActivity.java
+          ! grep -q 'new URL(API+"/")' native-android/MainActivity.java
+          grep -q 'private void renderAndStartInlineSource' native-android/MainActivity.java
+          grep -q 'inlineNetworkHandler.postDelayed' native-android/MainActivity.java
+          grep -q 'inlineSurface.removeAllViews()' native-android/MainActivity.java
+          grep -q 'if(shown>=4)' native-android/MainActivity.java
+          grep -q 'hotOrder=Integer.compare(hotScore(y),hotScore(x))' native-android/MainActivity.java
+          grep -q 'configureCastButton' native-android/MainActivity.java
+          grep -q 'setRemoteIndicatorDrawable' native-android/MainActivity.java
+          grep -q 'public class MainActivity extends FragmentActivity' native-android/MainActivity.java
+          grep -q 'public class PlayerActivity extends FragmentActivity' native-android/PlayerActivity.java
+          grep -q 'LinearLayout loadingDots=row()' native-android/MainActivity.java
+          grep -q 'public void onPaused()' native-android/MainActivity.java
+          grep -q 'card,"alpha",0.62f,1f' native-android/MainActivity.java
+          ! grep -q 'ImageView miniSettings' native-android/MainActivity.java
+          grep -q 'miniLocked?"unlock":"lock"' native-android/MainActivity.java
+          grep -q 'OFFLINE_COUNTRIES' scripts/download-global-badges.mjs
+          grep -q 'JoseArroyave/football-logos' scripts/download-global-badges.mjs
+          grep -q 'repository_license: "MIT"' scripts/download-global-badges.mjs
+          grep -q 'football-logos.cc/license' scripts/download-global-badges.mjs
+          grep -q 'await cp(footballBadgesSource' scripts/patch-native-android.mjs
+          ! grep -q 'isFavourite' native-android/FootballEntityActivity.kt
+          ! grep -q 'zekify_favourites' native-android/FootballEntityActivity.kt
+          grep -q 'setMiniControlsVisible(false)' native-android/MainActivity.java
+          grep -q 'zekify_ic_rewind.xml' scripts/patch-native-android.mjs
+          grep -q 'zekify_ic_settings.xml' scripts/patch-native-android.mjs
+          grep -q 'zekify_ic_x.xml' scripts/patch-native-android.mjs
+          grep -q 'zekify_ic_tiktok.xml' scripts/patch-native-android.mjs
+          grep -q 'zekify_ic_website.xml' scripts/patch-native-android.mjs
+          grep -q 'await cp(footballBadgesSource' scripts/patch-native-android.mjs
+          ! grep -q 'isFavourite' native-android/FootballEntityActivity.kt
+          ! grep -q 'zekify_favourites' native-android/FootballEntityActivity.kt
+      - name: Strip unused website bundle from native APK
+        run: |
+          rm -rf android/app/src/main/assets/public
+          test ! -e android/app/src/main/assets/public/index.html
+          echo "Native Activity screens and remote provider WebViews are retained; bundled Vite website UI is excluded."
+      - name: Test and build the compact attributed football badge bundle
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/download-global-badges.mjs --self-test
+          node scripts/download-global-badges.mjs
+      - name: Apply native Android source
+        run: node scripts/patch-native-android.mjs
+      - name: Apply native playback compatibility patch
+        run: node scripts/fix-player-playback-state.mjs
+      - name: Merge playback callbacks without changing fullscreen controls
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFile, writeFile } from "node:fs/promises";
+          const path = "android/app/src/main/java/com/v3x/zekify/PlayerActivity.java";
+          let source = await readFile(path, "utf8");
+          const original = "            @Override public void onIsPlayingChanged(boolean isPlaying) { updatePlayPauseIcon(); }";
+          const injected = [
+            "            @Override",
+            "            public void onIsPlayingChanged(boolean isPlaying) {",
+            "                if (isPlaying) {",
+            "                    recoveryHandler.removeCallbacksAndMessages(null);",
+            "                    status.setVisibility(View.GONE);",
+            "                }",
+            "            }"
+          ].join("\n");
+          if (source.split(original).length - 1 !== 1 || source.split(injected).length - 1 !== 1) {
+            throw new Error("Expected exactly one original and one compatibility playback callback");
+          }
+          source = source.replace(original, "");
+          source = source.replace(injected, injected.replace(
+            "                if (isPlaying) {",
+            "                updatePlayPauseIcon();\n                if (isPlaying) {"
+          ));
+          if ((source.match(/onIsPlayingChanged\s*\(/g) || []).length !== 1) {
+            throw new Error("PlayerActivity must contain exactly one playback-state callback");
+          }
+          await writeFile(path, source);
+          console.log("Merged the playback callback; fullscreen controls and layout remain unchanged.");
+          NODE
+      - name: Validate update installer manifest
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          root = ET.parse('android/app/src/main/AndroidManifest.xml').getroot()
+          ns = '{http://schemas.android.com/apk/res/android}'
+          providers = [node for node in root.findall('.//provider') if node.attrib.get(ns+'name') == 'androidx.core.content.FileProvider']
+          assert providers, 'FileProvider is missing'
+          assert providers[0].attrib.get(ns+'authorities') == '${applicationId}.fileprovider'
+          print('FileProvider verified')
+          PY
+      - name: Set test package version
+        run: |
+          sed -i 's/versionCode 1/versionCode 384/' android/app/build.gradle
+          sed -i 's/versionName "1.0"/versionName "3.8.2"/' android/app/build.gradle
+          grep -q 'versionCode 384' android/app/build.gradle
+          grep -q 'versionName "3.8.2"' android/app/build.gradle
+      - name: Verify complete v3.8.2 feature set
+        run: |
+          test "$(node -p "require('./package.json').version")" = "3.8.2"
+          grep -q 'resumeInstall(this)' scripts/patch-native-android.mjs
+          grep -q 'ACTION_MANAGE_UNKNOWN_APP_SOURCES' native-android/ZekifyUpdateManager.java
+          grep -q 'canRequestPackageInstalls' native-android/ZekifyUpdateManager.java
+          grep -q 'recoverAfterProcessDeath' native-android/ZekifyDndController.java
+          grep -q 'NotificationManager.INTERRUPTION_FILTER_NONE' native-android/ZekifyDndController.java
+          grep -q 'tryNextSourceSilently' native-android/PlayerActivity.java
+          grep -q 'float density=getResources().getDisplayMetrics().density' native-android/PlayerActivity.java
+          grep -q 'showMatchDetailsPanel' native-android/MainActivity.java
+          grep -q 'DataUsageTracker.sample' native-android/MainActivity.java
+          grep -q 'class SpeedGaugeView' native-android/MainActivity.java
+          grep -q 'speed_test_history' native-android/MainActivity.java
+          grep -q 'getDirectFotmob' native-android/LiveScoreActivity.java
+          grep -q 'clampX' native-android/FloatingPlayerService.java
+          grep -q 'togglePlayback(surface)' native-android/FloatingPlayerService.java
+          grep -q 'Math.hypot' native-android/FloatingPlayerService.java
+          grep -q 'zekify_ic_tiktok' scripts/patch-native-android.mjs
+          grep -q 'DataUsageTracker.java' scripts/patch-native-android.mjs
+          grep -q 'ZekifyDndController.java' scripts/patch-native-android.mjs
+          git diff --check
+      - name: Verify updater handoff, notifications, and build metadata
+        run: |
+          grep -q 'parseBuildCode' native-android/ZekifyUpdateManager.java
+          grep -q 'pending_build_code' native-android/ZekifyUpdateManager.java
+          grep -q 'ACTION_INSTALL_PACKAGE' native-android/ZekifyUpdateManager.java
+          grep -q 'ZekifyUpdateManager.resumeInstall(this)' scripts/patch-native-android.mjs
+          grep -q 'requestUpdateNotificationPermission' native-android/MainActivity.java
+          ! grep -q 'different certificate' native-android/ZekifyUpdateManager.java
+          grep -q 'POST_NOTIFICATIONS' scripts/patch-native-android.mjs
+      - name: Configure production signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_BASE64"
+          test -n "$KEYSTORE_PASSWORD"
+          test -n "$KEY_ALIAS"
+          test -n "$KEY_PASSWORD"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/zekify-release.jks
+          cat >> android/app/build.gradle <<'GRADLE'
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file("../zekify-release.jks")
+                      storePassword System.getenv("KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("KEY_ALIAS")
+                      keyPassword System.getenv("KEY_PASSWORD")
+                  }
+              }
+              buildTypes {
+                  release {
+                      minifyEnabled true
+                      shrinkResources false
+                      proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+                      signingConfig signingConfigs.release
+                  }
+              }
+          }
+          GRADLE
+      - name: Build signed updater test APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk ../Zekify-v3.8.2-test.apk
+          cd ..
+          rm -f android/zekify-release.jks
+          test -s Zekify-v3.8.2-test.apk
+      - name: Verify production signing certificate and package version
+        run: |
+          set -o pipefail
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs Zekify-v3.8.2-test.apk | tee signing-certificate.txt
+          CERT="$(awk '/Signer #1 certificate SHA-256 digest:/ {print $NF; exit}' signing-certificate.txt)"
+          test "$CERT" = "f8f7f6f4ee9dabfb6004af5862edffbe78fd48622d90a8ac6eb79128a63f7119"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Zekify-v3.8.2-test.apk | grep "versionCode='384' versionName='3.8.2'"
+      - name: Report APK size against 20 MB target
+        run: |
+          SIZE_BYTES="$(stat -c%s Zekify-v3.8.2-test.apk)"
+          SIZE_MB="$(awk -v bytes="$SIZE_BYTES" 'BEGIN { printf "%.2f", bytes / 1048576 }')"
+          echo "Zekify v3.8.2 test APK: ${SIZE_MB} MB"
+          if [ "$SIZE_BYTES" -gt $((20 * 1024 * 1024)) ]; then
+            echo "::warning::APK is above the 20 MB target; review bundled assets before testing."
+          fi
+      - name: Upload signed v3.8.2 test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: zekify-v3.8.2-test
+          path: Zekify-v3.8.2-test.apk
+          if-no-files-found: error
+          retention-days: 14
