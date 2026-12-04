@@ -648,13 +648,13 @@ public class PlayerActivity extends FragmentActivity {
         playbackControls.addView(forwardButton, new LinearLayout.LayoutParams(dp(38), dp(44)));
         forwardButton.setOnClickListener(v -> { seekBy(10000L); scheduleControlsHide(); });
         View fitButton = playerIconButton("fit", "Change video fit");
-        playbackControls.addView(fitButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
+        playbackControls.addView(fitButton, new LinearLayout.LayoutParams(dp(38), dp(44)));
         fitButton.setOnClickListener(v -> toggleResizeMode());
         dndButton = new DndMoonButton(this);
         dndButton.setContentDescription("Enable Do Not Disturb");
         dndButton.setClickable(true);
         dndButton.setFocusable(true);
-        LinearLayout.LayoutParams dndParams = new LinearLayout.LayoutParams(dp(42), dp(46));
+        LinearLayout.LayoutParams dndParams = new LinearLayout.LayoutParams(dp(38), dp(44));
         dndParams.leftMargin = dp(2);
         playbackControls.addView(dndButton, dndParams);
         dndButton.setOnClickListener(v -> togglePlayerDnd());
