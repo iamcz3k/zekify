@@ -38,7 +38,7 @@ public final class ZekifyDndController implements Application.ActivityLifecycleC
             int calls = state.getInt("previous_call_senders", NotificationManager.Policy.PRIORITY_SENDERS_ANY);
             int messages = state.getInt("previous_message_senders", NotificationManager.Policy.PRIORITY_SENDERS_ANY);
             int visual = state.getInt("previous_visual_effects", 0);
-            nm.setNotificationPolicy(new NotificationManager.Policy(categories, calls, messages, visual));
+            if (Build.VERSION.SDK_INT >= 28) nm.setNotificationPolicy(new NotificationManager.Policy(categories, calls, messages, visual));\n            else nm.setNotificationPolicy(new NotificationManager.Policy(categories, calls, messages));
         } catch (Exception ignored) {}
     }
     /** Restore the pre-Focus policy if Android killed the app while Focus was active. */
