@@ -46,8 +46,7 @@ replaceOnce(
   'status.setText("Stream connection lost. Retrying (" + attempt + "/2)…");\n                    status.setVisibility(View.VISIBLE);',
   "retry error visibility"
 );
-const terminalErrorVisibility = 'status.setText("Stream failed. No other source is available.");\n                    status.setVisibility(View.VISIBLE);';
-if (!source.includes(terminalErrorVisibility)) {
+if (!/status\.setText\("Stream failed\. No other source is available\."\);\s*status\.setVisibility\(View\.VISIBLE\);/.test(source)) {
   throw new Error("Terminal error visibility is missing");
 }
 
