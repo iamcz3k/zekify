@@ -858,7 +858,7 @@ public class MainActivity extends FragmentActivity {
  private void selectMatch(JSONObject m){
   if(m==null)return;if(selected!=null&&selected.optString("id").equals(m.optString("id")))return;
   if(selected==null)matchReturnDestination=destination;if(pendingMotionOrigin==null)pendingMotionKind="shared-x";
-  stopInlinePlayback();selected=m;detail=null;selectedSources=null;selectedSourceIndex=0;detailTab="overview";sourceChoicePending=true;
+  stopInlinePlayback();selected=m;showMatchDetails=false;detail=null;selectedSources=null;selectedSourceIndex=0;detailTab="overview";sourceChoicePending=true;
   JSONObject cached=readCachedMatchDetail(selectedSport,m.optString("id"));JSONArray cachedSources=cached==null?null:cached.optJSONArray("sources");
   boolean hasCached=cachedSources!=null&&cachedSources.length()>0;detail=cached;selectedSources=cachedSources;inlineLoading=!hasCached;
   if(hasCached)openSelectedMatchSources();
