@@ -145,7 +145,10 @@ public final class DataUsageTracker {
                     long value = p.getLong(key, 0L);
                     item.put("bytes", item.optLong("bytes") + value);
                     item.put(network, item.optLong(network) + value);
-                    String durationKey = "match_duration_" + idHash + "_" + day;
+                }
+                for (java.util.Map.Entry<String, JSONObject> entry : map.entrySet()) {
+                    String durationKey = "match_duration_" + entry.getKey() + "_" + day;
+                    JSONObject item = entry.getValue();
                     item.put("durationMs", item.optLong("durationMs") + p.getLong(durationKey, 0L));
                 }
                 count++;
