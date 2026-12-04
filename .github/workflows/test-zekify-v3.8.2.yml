@@ -271,6 +271,18 @@ jobs:
           ET.parse("native-android/res/drawable/zekify_ic_minimize.xml")
           print("Minimize vector drawable is valid")
           PY
+      - name: Verify embedded official LiveScore experience
+        run: |
+          grep -q 'https://www.livescore.com/en/' native-android/LiveScoreActivity.java
+          grep -q 'new WebView(this)' native-android/LiveScoreActivity.java
+          grep -q 'setJavaScriptEnabled(true)' native-android/LiveScoreActivity.java
+          grep -q 'setDomStorageEnabled(true)' native-android/LiveScoreActivity.java
+          grep -q 'setAcceptThirdPartyCookies(web,true)' native-android/LiveScoreActivity.java
+          grep -q 'web.loadUrl(HOME)' native-android/LiveScoreActivity.java
+          ! grep -q 'repo-seed-transplanter.lovable.app' native-android/LiveScoreActivity.java
+          ! grep -q 'getDirectFotmob' native-android/LiveScoreActivity.java
+          grep -q 'zekify_ic_minimize.xml' scripts/patch-native-android.mjs
+          grep -q 'playerIconButton("minimize"' native-android/PlayerActivity.java
       - name: Verify complete v3.8.2 feature set
         run: |
           test "$(node -p "require('./package.json').version")" = "3.8.2"
@@ -285,7 +297,6 @@ jobs:
           grep -q 'DataUsageTracker.sample' native-android/MainActivity.java
           grep -q 'class SpeedGaugeView' native-android/MainActivity.java
           grep -q 'speed_test_history' native-android/MainActivity.java
-          grep -q 'getDirectFotmob' native-android/LiveScoreActivity.java
           grep -q 'clampX' native-android/FloatingPlayerService.java
           grep -q 'togglePlayback(surface)' native-android/FloatingPlayerService.java
           grep -q 'Math.hypot' native-android/FloatingPlayerService.java
