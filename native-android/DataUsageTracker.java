@@ -17,6 +17,7 @@ import java.util.Locale;
 import java.util.TimeZone;
 
 /** App-UID traffic accounting. It never reads traffic belonging to other apps. */
+/** Version 3.8.2 test-build implementation. */
 public final class DataUsageTracker {
     private static final String PREFS = "zekify_data_usage";
     private static final String LAST_RX = "last_rx";
