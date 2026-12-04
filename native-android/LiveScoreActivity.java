@@ -129,7 +129,9 @@ public class LiveScoreActivity extends Activity {
         settings.setJavaScriptCanOpenWindowsAutomatically(true);
         settings.setSupportMultipleWindows(false);
         settings.setMediaPlaybackRequiresUserGesture(false);
-        settings.setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);\n        settings.setLoadsImagesAutomatically(true);\n        if (android.os.Build.VERSION.SDK_INT >= 23) settings.setOffscreenPreRaster(true);
+        settings.setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK);
+        settings.setLoadsImagesAutomatically(true);
+        if (android.os.Build.VERSION.SDK_INT >= 23) settings.setOffscreenPreRaster(true);
         if (android.os.Build.VERSION.SDK_INT >= 29) settings.setForceDark(WebSettings.FORCE_DARK_ON);
         CookieManager cookies = CookieManager.getInstance();
         cookies.setAcceptCookie(true);
