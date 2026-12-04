@@ -1,5 +1,5 @@
 name: Build and verify Zekify v3.8.2 test APK
-# Workflow registered on the repository default branch; source is checked out from the triggering feature branch.
+# This workflow is registered on the default branch and builds the exact feature-branch commit that triggers it.
 on:
   push:
     branches:
