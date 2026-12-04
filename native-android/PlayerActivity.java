@@ -642,6 +642,9 @@ public class PlayerActivity extends FragmentActivity {
         muteButton = playerIconButton("volume_up", "Mute sound");
         playbackControls.addView(muteButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
         muteButton.setOnClickListener(v -> toggleMute());
+        View minimizeButton = playerIconButton("minimize", "Minimize player");
+        playbackControls.addView(minimizeButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
+        minimizeButton.setOnClickListener(v -> finish());
         View rewindButton = playerIconButton("rewind", "Rewind 10 seconds");
         playbackControls.addView(rewindButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
         rewindButton.setOnClickListener(v -> { seekBy(-10000L); scheduleControlsHide(); });
