@@ -22,6 +22,8 @@ public class FloatingPlayerService extends Service {
  private int startX,startY;
  private float touchX,touchY;
  private boolean controlsVisible=true;
+ private final Handler usageHandler=new Handler(Looper.getMainLooper());
+ private final Runnable usageTicker=new Runnable(){public void run(){DataUsageTracker.sample(FloatingPlayerService.this);if(instance==FloatingPlayerService.this)usageHandler.postDelayed(this,10000L);}};
 
  public static void show(Context context,View surface,Runnable onClose){
   pendingSurface=surface;closeAction=onClose;
@@ -31,7 +33,7 @@ public class FloatingPlayerService extends Service {
  public static boolean isShowing(){return pendingSurface!=null;}
  public static void hideForReturn(){FloatingPlayerService current=instance;if(current!=null){current.removeOverlay(false);current.stopSelf();}}
  @Override public void onCreate(){
-  super.onCreate();instance=this;windowManager=(WindowManager)getSystemService(WINDOW_SERVICE);
+  super.onCreate();instance=this;windowManager=(WindowManager)getSystemService(WINDOW_SERVICE);usageHandler.post(usageTicker);
   if(Build.VERSION.SDK_INT>=26){NotificationChannel channel=new NotificationChannel("zekify_floating_player","Zekify floating player",NotificationManager.IMPORTANCE_LOW);channel.setDescription("Keeps your match playing while you use other apps");((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(channel);}
   Intent open=new Intent(this,MainActivity.class);open.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);
   PendingIntent pi=PendingIntent.getActivity(this,9031,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
@@ -91,6 +93,6 @@ public class FloatingPlayerService extends Service {
   overlay=null;bar=null;controls=null;
   if(stopPlayback){Runnable callback=closeAction;closeAction=null;if(callback!=null)try{callback.run();}catch(Exception ignored){}}
  }
- @Override public void onDestroy(){removeOverlay(false);if(instance==this)instance=null;pendingSurface=null;closeAction=null;stopForeground(true);super.onDestroy();}
+ @Override public void onDestroy(){usageHandler.removeCallbacksAndMessages(null);removeOverlay(false);if(instance==this)instance=null;pendingSurface=null;closeAction=null;stopForeground(true);super.onDestroy();}
  @Override public android.os.IBinder onBind(Intent intent){return null;}
 }
