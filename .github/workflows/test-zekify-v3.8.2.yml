@@ -100,7 +100,8 @@ jobs:
           grep -q 'follows_removed_v381' native-android/MainActivity.java
           grep -q 'offlineMotion.cancel' native-android/MainActivity.java
           grep -q 'android:name=".FootballEntityActivity"' scripts/patch-native-android.mjs
-          grep -q 'profile.putExtra("entity_type","team")' native-android/MainActivity.java
+          ! grep -q 'profile.putExtra("entity_type","team")' native-android/MainActivity.java
+          grep -q 'frame.setClickable(false);frame.setFocusable(false);' native-android/MainActivity.java
           grep -q 'profile.putExtra("entity_type","competition")' native-android/MainActivity.java
           ! grep -q 'Continue offline' native-android/MainActivity.java
           grep -q 'matches_cached_at_' native-android/MainActivity.java
