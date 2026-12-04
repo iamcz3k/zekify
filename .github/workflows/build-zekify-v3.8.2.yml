@@ -1,11 +1,6 @@
 name: Build and verify Zekify v3.8.2 test APK
 # This workflow is registered on the default branch and builds the exact feature-branch commit that triggers it.
 on:
-  push:
-    branches:
-      - feature/zekify-v3.8.2-optimization
-      - fix/zekify-v3.8.2-stream-launch
-      - feature/zekify-v3.8.2-overhaul
   workflow_dispatch:
     inputs:
       ref:
