@@ -168,6 +168,11 @@ public class LiveScoreActivity extends Activity {
         });
 
         setContentView(root);
+        if (!getSharedPreferences("zekify_cache",MODE_PRIVATE).getBoolean("reduce_motion",false)) {
+            root.setAlpha(0f); root.setScaleX(.985f); root.setScaleY(.985f); root.setTranslationX(dp(24));
+            root.animate().alpha(1f).scaleX(1f).scaleY(1f).translationX(0f).setDuration(300L)
+                .setInterpolator(new android.view.animation.PathInterpolator(.2f,0f,0f,1f)).start();
+        }
         if (state != null && web.restoreState(state) != null) {
             // WebView restored its previous LiveScore page and navigation state.
         } else {
