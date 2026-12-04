@@ -168,7 +168,9 @@ jobs:
           grep -q 'inlineNetworkHandler.postDelayed' native-android/MainActivity.java
           grep -q 'inlineSurface.removeAllViews()' native-android/MainActivity.java
           grep -q 'if(shown>=4)' native-android/MainActivity.java
-          grep -q 'hotOrder=Integer.compare(hotScore(y),hotScore(x))' native-android/MainActivity.java
+          grep -q 'sortMatchesByPriority(visibleMatches)' native-android/MainActivity.java
+          grep -q 'sortMatchesByPriority(candidates)' native-android/MainActivity.java
+          grep -q 'hotTeamNameCache' native-android/MainActivity.java
           grep -q 'configureCastButton' native-android/MainActivity.java
           grep -q 'setRemoteIndicatorDrawable' native-android/MainActivity.java
           grep -q 'public class MainActivity extends FragmentActivity' native-android/MainActivity.java
