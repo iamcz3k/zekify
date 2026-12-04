@@ -620,6 +620,7 @@ public class PlayerActivity extends FragmentActivity {
             castRouteButton = new MediaRouteButton(this);
             castRouteButton.setBackgroundColor(Color.TRANSPARENT);
             configureCastButton(castRouteButton);
+            animateOnPress(castRouteButton);
             toolbar.addView(castRouteButton, new LinearLayout.LayoutParams(dp(44), dp(46)));
         } catch (Exception ignored) { castRouteButton = null; }
         FrameLayout.LayoutParams barParams =
