@@ -701,6 +701,7 @@ public class PlayerActivity extends FragmentActivity {
         holder.addView(glyph, glyphParams);
         holder.setClickable(true);
         holder.setFocusable(true);
+        animateOnPress(holder);
         return holder;
     }
 
