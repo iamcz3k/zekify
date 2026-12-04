@@ -1,8 +1,10 @@
 package com.v3x.zekify;
 
 import android.app.Activity;
+import android.app.Dialog;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -15,7 +17,6 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.PopupMenu;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -94,22 +95,13 @@ public class LiveScoreActivity extends Activity {
         LinearLayout.LayoutParams refreshP = new LinearLayout.LayoutParams(dp(42),dp(42));
         refreshP.rightMargin = dp(7);
         toolbar.addView(refresh,refreshP);
-        refresh.setOnClickListener(v -> loadHome());
+        refresh.setOnClickListener(v -> refreshPage());
 
         ToolbarIcon more = new ToolbarIcon(this,"more");
         more.setContentDescription("More LiveScore options");
         more.setBackground(rounded(0xff191919,14));
         toolbar.addView(more,new LinearLayout.LayoutParams(dp(42),dp(42)));
-        more.setOnClickListener(v -> {
-            PopupMenu menu = new PopupMenu(LiveScoreActivity.this,more);
-            menu.getMenu().add("Refresh LiveScore").setOnMenuItemClickListener(item -> { loadHome(); return true; });
-            menu.getMenu().add("Open in browser").setOnMenuItemClickListener(item -> {
-                try { startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(HOME))); }
-                catch (Exception ignored) { Toast.makeText(LiveScoreActivity.this,"No browser is available.",Toast.LENGTH_SHORT).show(); }
-                return true;
-            });
-            menu.show();
-        });
+        more.setOnClickListener(v -> showZekifyMenu());
 
         progress = new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
         progress.setMax(100);
@@ -201,42 +193,74 @@ public class LiveScoreActivity extends Activity {
         }
     }
 
-    private final class ToolbarIcon extends View {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final String kind;
+    private final class ToolbarIcon extends android.widget.ImageView {
         ToolbarIcon(android.content.Context context,String kind) {
             super(context);
-            this.kind = kind;
+            String iconName = "more".equals(kind) ? "menu" : kind;
+            int iconId = getResources().getIdentifier("zekify_ic_" + iconName,"drawable",getPackageName());
+            if (iconId != 0) setImageResource(iconId);
+            setColorFilter(Color.WHITE);
+            setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+            setPadding(dp(10),dp(10),dp(10),dp(10));
             setClickable(true);
             setFocusable(true);
+            setContentDescription("back".equals(kind) ? "Back" : "refresh".equals(kind) ? "Refresh" : "More options");
         }
-        @Override protected void onDraw(Canvas canvas) {
-            super.onDraw(canvas);
-            float cx=getWidth()/2f, cy=getHeight()/2f;
-            canvas.save();
-            canvas.translate(cx,cy);
-            canvas.scale(dp(1),dp(1));
-            paint.setColor(Color.WHITE);
-            paint.setStrokeWidth(2.1f);
-            paint.setStrokeCap(Paint.Cap.ROUND);
-            paint.setStrokeJoin(Paint.Join.ROUND);
-            paint.setStyle(Paint.Style.STROKE);
-            Path p=new Path();
-            if ("back".equals(kind)) {
-                p.moveTo(13, -7); p.lineTo(6,0); p.lineTo(13,7);
-                p.moveTo(6,0); p.lineTo(19,0);
-                canvas.drawPath(p,paint);
-            } else if ("refresh".equals(kind)) {
-                canvas.drawArc(-8,-8,8,8,-55,285,false,paint);
-                p.moveTo(5,-9); p.lineTo(9,-9); p.lineTo(8,-5);
-                canvas.drawPath(p,paint);
-            } else {
-                paint.setStyle(Paint.Style.FILL);
-                canvas.drawCircle(0,-6,1.7f,paint);
-                canvas.drawCircle(0,0,1.7f,paint);
-                canvas.drawCircle(0,6,1.7f,paint);
-            }
-            canvas.restore();
+    }
+
+    private void refreshPage() {
+        if (web == null) return;
+        error.setVisibility(View.GONE);
+        progress.setVisibility(View.VISIBLE);
+        if (web.getUrl() == null) loadHome();
+        else web.reload();
+    }
+
+    private void showZekifyMenu() {
+        Dialog dialog = new Dialog(this);
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(18),dp(18),dp(18),dp(14));
+        GradientDrawable background = rounded(0xff101010,22);
+        background.setStroke(dp(1),0x28ffffff);
+        panel.setBackground(background);
+        TextView heading = text("LIVESCORE OPTIONS",11,0xffff8a3d,true);
+        heading.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        panel.addView(heading,new LinearLayout.LayoutParams(-1,dp(28)));
+        TextView description = text("Quick actions",12,0xffa7a7a7,false);
+        description.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        panel.addView(description,new LinearLayout.LayoutParams(-1,dp(30)));
+        TextView refreshAction = text("Refresh current page",14,Color.WHITE,true);
+        refreshAction.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        refreshAction.setPadding(dp(12),0,dp(12),0);
+        refreshAction.setBackground(rounded(0xff1b1b1b,14));
+        LinearLayout.LayoutParams refreshParams = new LinearLayout.LayoutParams(-1,dp(48));
+        refreshParams.topMargin = dp(12);
+        panel.addView(refreshAction,refreshParams);
+        refreshAction.setOnClickListener(v -> { dialog.dismiss(); refreshPage(); });
+        TextView browserAction = text("Open in browser",14,Color.WHITE,true);
+        browserAction.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        browserAction.setPadding(dp(12),0,dp(12),0);
+        browserAction.setBackground(rounded(0xff1b1b1b,14));
+        LinearLayout.LayoutParams browserParams = new LinearLayout.LayoutParams(-1,dp(48));
+        browserParams.topMargin = dp(8);
+        panel.addView(browserAction,browserParams);
+        browserAction.setOnClickListener(v -> {
+            dialog.dismiss();
+            try { startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(web != null && web.getUrl() != null ? web.getUrl() : HOME))); }
+            catch (Exception ignored) { Toast.makeText(LiveScoreActivity.this,"No browser is available.",Toast.LENGTH_SHORT).show(); }
+        });
+        TextView close = text("Close",12,0xffbdbdbd,true);
+        close.setBackground(rounded(0xff171717,14));
+        LinearLayout.LayoutParams closeParams = new LinearLayout.LayoutParams(-1,dp(42));
+        closeParams.topMargin = dp(8);
+        panel.addView(close,closeParams);
+        close.setOnClickListener(v -> dialog.dismiss());
+        dialog.setContentView(panel);
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            dialog.getWindow().setLayout(Math.min(getResources().getDisplayMetrics().widthPixels-dp(40),dp(360)),-2);
         }
     }
 
