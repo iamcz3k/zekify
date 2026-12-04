@@ -1006,7 +1006,7 @@ public class MainActivity extends FragmentActivity {
    setMiniStreamStarted(false);
   }
  }
- private boolean tryNextInlineSource(int generation){if(generation!=inlineLoadGeneration||selectedSources==null||selectedSourceIndex+1>=selectedSources.length())return false;inlineRetryCount=0;startInlineSource(selectedSourceIndex+1);return true;}
+ private boolean tryNextInlineSource(int generation){if(generation!=inlineLoadGeneration||selectedSources==null)return false;for(int next=selectedSourceIndex+1;next<selectedSources.length();next++){JSONObject candidate=selectedSources.optJSONObject(next);if(candidate==null)continue;String candidateUrl=firstNonEmpty(candidate,"streamUrl","mediaUrl","url","embedUrl");if(candidateUrl.isEmpty())continue;inlineRetryCount=0;startInlineSource(next);return true;}return false;}
  private void startInlineSourceInternal(int index){
   if(selectedSources==null||index<0||index>=selectedSources.length())return;selectedSourceIndex=index;rememberSelectedSource(index);final int generation=++inlineLoadGeneration;JSONObject s=selectedSources.optJSONObject(index);if(s==null)return;
   String url=firstNonEmpty(s,"streamUrl","mediaUrl","url","embedUrl");if(url.startsWith("/"))url=API+url;if(url.isEmpty()){if(inlineStatus!=null){inlineStatus.setText("This source has no playback URL.");inlineStatus.setVisibility(View.VISIBLE);}if(miniLoadingSpinner!=null)miniLoadingSpinner.setVisibility(View.GONE);return;}
