@@ -1229,25 +1229,28 @@ public class MainActivity extends FragmentActivity {
  private void saveSpeedTestResult(double ping,double jitter,double download,double upload,String network,String provider){try{JSONArray history=new JSONArray(appPrefs.getString("speed_test_history","[]"));JSONObject item=new JSONObject();item.put("time",System.currentTimeMillis());item.put("ping",ping);item.put("jitter",jitter);item.put("download",download);item.put("upload",upload);item.put("network",network);item.put("provider",provider);history.put(item);while(history.length()>10){JSONArray trimmed=new JSONArray();for(int i=1;i<history.length();i++)trimmed.put(history.get(i));history=trimmed;}appPrefs.edit().putString("speed_test_history",history.toString()).apply();}catch(Exception ignored){}}
  private String speedTestHistorySummary(){try{JSONArray a=new JSONArray(appPrefs.getString("speed_test_history","[]"));if(a.length()==0)return "No previous tests saved.";StringBuilder b=new StringBuilder("RECENT TESTS");for(int i=Math.max(0,a.length()-3);i<a.length();i++){JSONObject x=a.optJSONObject(i);if(x==null)continue;b.append("\n").append(String.format(Locale.US,"↓ %.1f Mbps   ↑ %.1f Mbps   Ping %.0f ms",x.optDouble("download"),x.optDouble("upload"),x.optDouble("ping")));}return b.toString();}catch(Exception e){return "No previous tests saved.";}}
  private class SpeedGaugeView extends View{
-  private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);private double displayedSpeed=0,targetSpeed=0;private String caption="READY TO TEST";private final int cyan=Color.WHITE,track=0xff343434;
-  SpeedGaugeView(Context context){super(context);setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
-  void setSpeed(double value){targetSpeed=Math.max(0,Math.min(1000,value));postInvalidate();}
-  void setCaption(String value){caption=value;postInvalidate();}
-  @Override protected void onDraw(Canvas canvas){super.onDraw(canvas);float w=getWidth(),h=getHeight(),cx=w/2f,cy=h*.51f,r=Math.min(w*.43f,h*.47f);float stroke=dp(15);RectF arc=new RectF(cx-r,cy-r,cx+r,cy+r);
-   paint.setShader(null);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(stroke);paint.setStrokeCap(Paint.Cap.ROUND);paint.setColor(track);canvas.drawArc(arc,135,270,false,paint);
-   double delta=targetSpeed-displayedSpeed;if(Math.abs(delta)>.05){displayedSpeed+=delta*.17;postInvalidateDelayed(16);}else displayedSpeed=targetSpeed;
-   float progress=(float)(Math.log1p(displayedSpeed)/Math.log1p(1000));paint.setColor(cyan);paint.setStrokeCap(Paint.Cap.ROUND);if(progress>.001f)canvas.drawArc(arc,135,270*progress,false,paint);
-   paint.setStyle(Paint.Style.FILL);paint.setColor(0xffa8a8a8);paint.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));paint.setTextSize(dp(11));
-   int[] marks={0,5,10,50,100,250,500,750,1000};for(int mark:marks){float q=(float)(Math.log1p(mark)/Math.log1p(1000));double angle=Math.toRadians(135+270*q);float tx=cx+(float)Math.cos(angle)*(r*.77f);float ty=cy+(float)Math.sin(angle)*(r*.77f)+dp(4);String label=String.valueOf(mark);if(mark==0||mark==5||mark==10||mark==50||mark==100){paint.setColor(0xffeeeeee);}else paint.setColor(0xff777777);canvas.drawText(label,tx-paint.measureText(label)/2f,ty,paint);}
-   double needleAngle=Math.toRadians(135+270*progress);float nx=cx+(float)Math.cos(needleAngle)*r*.69f,ny=cy+(float)Math.sin(needleAngle)*r*.69f;
-   paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(dp(7));paint.setStrokeCap(Paint.Cap.ROUND);paint.setColor(0xffbdbdbd);canvas.drawLine(cx,cy,nx,ny,paint);
-   paint.setStyle(Paint.Style.FILL);paint.setColor(0xffdddddd);canvas.drawCircle(cx,cy,dp(7),paint);paint.setColor(0xff555555);canvas.drawCircle(cx,cy,dp(3),paint);
-   paint.setColor(0xffa0a0a0);paint.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));paint.setTextSize(dp(10));canvas.drawText(caption,cx-paint.measureText(caption)/2f,dp(17),paint);
-   paint.setColor(Color.WHITE);paint.setTypeface(Typeface.create("sans-serif-light",Typeface.NORMAL));paint.setTextSize(dp(35));String value=String.format(Locale.US,"%.1f",displayedSpeed);canvas.drawText(value,cx-paint.measureText(value)/2f,cy+r*.62f,paint);
-   paint.setColor(cyan);paint.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));paint.setTextSize(dp(13));String unit="↓ Mbps";canvas.drawText(unit,cx-paint.measureText(unit)/2f,cy+r*.62f+dp(22),paint);
+   private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);private double displayedSpeed=0,targetSpeed=0;private String caption="READY TO TEST";private final int accent=Color.WHITE,track=0xff343434;
+   SpeedGaugeView(Context context){super(context);setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
+   void setSpeed(double value){targetSpeed=Math.max(0,Math.min(1000,value));postInvalidate();}
+   void setCaption(String value){caption=value;postInvalidate();}
+   private void centered(Canvas canvas,String value,float x,float y){canvas.drawText(value,x-paint.measureText(value)/2f,y,paint);}
+   @Override protected void onDraw(Canvas canvas){
+    super.onDraw(canvas);float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;
+    float cx=w/2f,cy=h*.66f,r=Math.min(w*.39f,h*.54f),stroke=dp(13);RectF arc=new RectF(cx-r,cy-r,cx+r,cy+r);
+    double delta=targetSpeed-displayedSpeed;if(Math.abs(delta)>.05){displayedSpeed+=delta*.18;postInvalidateDelayed(16);}else displayedSpeed=targetSpeed;
+    float progress=(float)(displayedSpeed/1000.0);
+    paint.setShader(null);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(stroke);paint.setStrokeCap(Paint.Cap.ROUND);paint.setColor(track);canvas.drawArc(arc,180,180,false,paint);
+    paint.setColor(accent);if(progress>.001f)canvas.drawArc(arc,180,180*progress,false,paint);
+    paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(dp(2));paint.setStrokeCap(Paint.Cap.BUTT);
+    for(int i=0;i<=20;i++){float angle=(float)Math.toRadians(180+i*9);float inner=r-(i%4==0?dp(15):dp(8));float outer=r+dp(1);float x1=cx+(float)Math.cos(angle)*inner,y1=cy+(float)Math.sin(angle)*inner;float x2=cx+(float)Math.cos(angle)*outer,y2=cy+(float)Math.sin(angle)*outer;paint.setColor(i<=Math.round(progress*20)?accent:0xff777777);canvas.drawLine(x1,y1,x2,y2,paint);}
+    paint.setStyle(Paint.Style.FILL);paint.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));paint.setTextSize(dp(10));paint.setColor(0xffbdbdbd);
+    for(int i=0;i<=5;i++){float angle=(float)Math.toRadians(180+i*36);float labelRadius=r-dp(29);float x=cx+(float)Math.cos(angle)*labelRadius;float y=cy+(float)Math.sin(angle)*labelRadius+dp(4);centered(canvas,String.valueOf(i*200),x,y);}
+    paint.setColor(0xffa0a0a0);paint.setTextSize(dp(10));paint.setTypeface(Typeface.create("sans-serif-medium",Typeface.BOLD));centered(canvas,caption.toUpperCase(Locale.ROOT),cx,dp(22));
+    paint.setColor(Color.WHITE);paint.setTypeface(Typeface.create("sans-serif-light",Typeface.NORMAL));paint.setTextSize(dp(34));centered(canvas,String.format(Locale.US,"%.1f",displayedSpeed),cx,cy+dp(34));
+    paint.setColor(0xffbdbdbd);paint.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));paint.setTextSize(dp(12));centered(canvas,"Mbps",cx,cy+dp(54));
+   }
   }
- }
- private boolean speedSamplesStable(ArrayList<Double> rates){if(rates.size()<3)return false;int n=rates.size();double a=rates.get(n-1),b=rates.get(n-2),d=rates.get(n-3);double mean=(a+b+d)/3.0;if(mean<=0)return false;double spread=Math.max(Math.max(Math.abs(a-mean),Math.abs(b-mean)),Math.abs(d-mean))/mean;return spread<=0.08;}
+  private boolean speedSamplesStable(ArrayList<Double> rates){if(rates.size()<3)return false;int n=rates.size();double a=rates.get(n-1),b=rates.get(n-2),d=rates.get(n-3);double mean=(a+b+d)/3.0;if(mean<=0)return false;double spread=Math.max(Math.max(Math.abs(a-mean),Math.abs(b-mean)),Math.abs(d-mean))/mean;return spread<=0.08;}
  private TextView metricValue(String value,String label,String unit){TextView t=txt(value,18,Color.WHITE,true);t.setGravity(Gravity.CENTER);return t;}
  private View metricTile(TextView value,String label,String unit){LinearLayout tile=col();tile.setGravity(Gravity.CENTER);tile.setBackground(shape(PANEL,12));tile.setPadding(dp(2),dp(8),dp(2),dp(8));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-1);p.setMargins(dp(2),0,dp(2),0);tile.setLayoutParams(p);TextView title=txt(label,9,Color.WHITE,true);title.setGravity(Gravity.CENTER);tile.addView(title);tile.addView(value,new LinearLayout.LayoutParams(-1,0,1));TextView suffix=txt(unit,9,MUTED,false);suffix.setGravity(Gravity.CENTER);tile.addView(suffix);return tile;}
  private void showLiveScores(){startActivity(new Intent(this,LiveScoreActivity.class));}
