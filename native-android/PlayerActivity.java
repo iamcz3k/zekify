@@ -751,11 +751,11 @@ public class PlayerActivity extends FragmentActivity {
         DndMoonButton(Context c) { super(c); setLayerType(View.LAYER_TYPE_SOFTWARE, null); }
         void setEnabledState(boolean value) { enabled = value; animate().cancel(); animate().scaleX(.82f).scaleY(.82f).setDuration(90L).withEndAction(() -> { invalidate(); animate().scaleX(1f).scaleY(1f).setDuration(160L).setInterpolator(new android.view.animation.OvershootInterpolator(1.1f)).start(); }).start(); }
         @Override protected void onDraw(Canvas canvas) {
-            super.onDraw(canvas); float cx=getWidth()/2f, cy=getHeight()/2f, r=dp(9);
+            super.onDraw(canvas); float density=getResources().getDisplayMetrics().density; float cx=getWidth()/2f, cy=getHeight()/2f, r=9f*density;
             Path moon=new Path(); moon.addCircle(cx,cy,r,Path.Direction.CW);
             Path cut=new Path(); cut.addCircle(cx+r*.48f,cy-r*.34f,r*.86f,Path.Direction.CW);
             if (Build.VERSION.SDK_INT >= 19) moon.op(cut,Path.Op.DIFFERENCE);
-            paint.setColor(Color.WHITE); paint.setStyle(enabled?Paint.Style.FILL:Paint.Style.STROKE); paint.setStrokeWidth(dp(1.7f)); paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setColor(Color.WHITE); paint.setStyle(enabled?Paint.Style.FILL:Paint.Style.STROKE); paint.setStrokeWidth(1.7f*density); paint.setStrokeCap(Paint.Cap.ROUND);
             canvas.drawPath(moon,paint);
         }
     }
