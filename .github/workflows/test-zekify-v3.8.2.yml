@@ -6,7 +6,7 @@ on:
       - feature/zekify-v3.8.2-overhaul
   workflow_dispatch:
 concurrency:
-  group: zekify-v3.8.2-test-${{ github.ref }}
+  group: zekify-v3.8.2-native-test-${{ github.ref }}
   cancel-in-progress: false
 permissions:
   contents: read
