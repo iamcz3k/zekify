@@ -278,6 +278,18 @@ jobs:
           grep -q 'zekify_ic_tiktok' scripts/patch-native-android.mjs
           grep -q 'DataUsageTracker.java' scripts/patch-native-android.mjs
           grep -q 'ZekifyDndController.java' scripts/patch-native-android.mjs
+          grep -q 'dailyBreakdown' native-android/DataUsageTracker.java
+          grep -q 'formatUsageDuration' native-android/MainActivity.java
+          grep -q 'showMatchDetailsPanel' native-android/MainActivity.java
+          grep -q 'returnToMainShowDetails' native-android/PlayerActivity.java
+          grep -q 'DndMoonButton' native-android/PlayerActivity.java
+          grep -q 'animateMiniPress' native-android/MainActivity.java
+          grep -q 'animateOnPress' native-android/PlayerActivity.java
+          grep -q 'tryNextInlineSource' native-android/MainActivity.java
+          grep -q 'getDirectFotmob' native-android/LiveScoreActivity.java
+          grep -q 'speedTestHistorySummary' native-android/MainActivity.java
+          grep -q 'Start speed test' native-android/MainActivity.java
+          grep -q 'frame.setClipToOutline(false)' native-android/MainActivity.java
           git diff --check
       - name: Verify updater handoff, notifications, and build metadata
         run: |
