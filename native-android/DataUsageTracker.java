@@ -120,6 +120,28 @@ public final class DataUsageTracker {
         }
         return sum;
     }
+    public static synchronized JSONArray dailyBreakdown(Context c, int days) {
+        SharedPreferences p = prefs(c);
+        JSONArray rows = new JSONArray();
+        Calendar cal = Calendar.getInstance(TimeZone.getTimeZone("Africa/Kampala"), Locale.US);
+        int count = 0;
+        while (true) {
+            String day = dayKey(cal.getTimeInMillis());
+            JSONObject row = new JSONObject();
+            try {
+                long wifi = p.getLong("day_" + day + "_wifi", 0L);
+                long mobile = p.getLong("day_" + day + "_mobile", 0L);
+                row.put("date", day); row.put("wifi", wifi); row.put("mobile", mobile); row.put("total", wifi + mobile);
+                rows.put(row);
+            } catch (Exception ignored) {}
+            count++;
+            if (days < 0) { if (cal.get(Calendar.DAY_OF_MONTH) == 1) break; }
+            else if (count >= Math.max(1, days)) break;
+            cal.add(Calendar.DAY_OF_YEAR, -1);
+        }
+        return rows;
+    }
+
     public static synchronized JSONArray matches(Context c, int days) {
         SharedPreferences p = prefs(c);
         JSONArray result = new JSONArray();
