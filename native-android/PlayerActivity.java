@@ -64,6 +64,7 @@ public class PlayerActivity extends FragmentActivity {
     static WebView returningWebView;
     static int returningSourceIndex = -1;
     static boolean returnToMainActivity;
+    static boolean returnToMainShowDetails;
     private boolean handedOffFromMain;
     private boolean handedBackToMain;
     private ExoPlayer player;
@@ -632,6 +633,9 @@ public class PlayerActivity extends FragmentActivity {
         forwardButton.setOnClickListener(v -> { seekBy(10000L); scheduleControlsHide(); });
         View fitButton = playerIconButton("fit", "Change video fit");
         playbackControls.addView(fitButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
+        View matchDetailsButton = playerIconButton("details", "Show match details");
+        playbackControls.addView(matchDetailsButton, new LinearLayout.LayoutParams(dp(42), dp(46)));
+        matchDetailsButton.setOnClickListener(v -> { returnToMainShowDetails = true; finish(); });
         fitButton.setOnClickListener(v -> toggleResizeMode());
         dndButton = new DndMoonButton(this);
         dndButton.setContentDescription("Enable Do Not Disturb");
