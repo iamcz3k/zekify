@@ -39,7 +39,7 @@ import java.util.*;
 import java.util.concurrent.*;
 
 public class MainActivity extends FragmentActivity {
- private static final String API="https://repo-seed-transplanter.lovable.app";
+ private static final String API="https://repo-seed-transplanter.vercel.app";
  private static final String UPDATES_API="https://zekify-updates-api.laczekstream.workers.dev";
  private final ExecutorService apiIo=Executors.newFixedThreadPool(2);
  private final Handler freezeWatchdogHandler=new Handler(Looper.getMainLooper());
