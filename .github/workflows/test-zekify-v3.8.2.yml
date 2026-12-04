@@ -255,6 +255,22 @@ jobs:
           sed -i 's/versionName "1.0"/versionName "3.8.2"/' android/app/build.gradle
           grep -q 'versionCode 384' android/app/build.gradle
           grep -q 'versionName "3.8.2"' android/app/build.gradle
+      - name: Verify crash, freeze, backend, and minimize fixes
+        run: |
+          grep -q 'startFreezeWatchdog' native-android/MainActivity.java
+          grep -q 'recordPreviousAnrIfPresent' native-android/MainActivity.java
+          grep -q 'APP_FREEZE' native-android/MainActivity.java
+          grep -q 'REASON_ANR' native-android/MainActivity.java
+          grep -q 'EEE, d MMM yyyy' native-android/MainActivity.java
+          grep -q 'https://repo-seed-transplanter.vercel.app' native-android/MainActivity.java
+          grep -q 'UnknownHostException' native-android/MainActivity.java
+          grep -q 'playerIconButton("minimize"' native-android/PlayerActivity.java
+          grep -q 'zekify_ic_minimize.xml' scripts/patch-native-android.mjs
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          ET.parse("native-android/res/drawable/zekify_ic_minimize.xml")
+          print("Minimize vector drawable is valid")
+          PY
       - name: Verify complete v3.8.2 feature set
         run: |
           test "$(node -p "require('./package.json').version")" = "3.8.2"
