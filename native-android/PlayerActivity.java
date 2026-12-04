@@ -1100,10 +1100,9 @@ public class PlayerActivity extends FragmentActivity {
                 meterPaint.setStyle(Paint.Style.STROKE);
                 int waves = level <= 0 ? 0 : level < 28 ? 1 : level < 62 ? 2 : 3;
                 for (int i=0;i<waves;i++) {
-                    float inset = dp(3 + i*5);
-                    float left = dp(2)+inset, top = -dp(9)-inset, right = dp(2)+inset*2, bottom = dp(9)+inset;
+                    float reach = dp(16 + i*7);
                     meterPaint.setAlpha(255);
-                    canvas.drawArc(left,top,right,bottom,-55f,110f,false,meterPaint);
+                    canvas.drawArc(dp(1),-reach*.58f,reach,reach*.58f,-55f,110f,false,meterPaint);
                 }
                 if (level <= 0) {
                     meterPaint.setStrokeWidth(dp(2.4f));
