@@ -8,7 +8,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.Build;
 
-/** Keeps player DND enabled across Zekify screens and restores it after the app backgrounds. */
+/** Suppresses calls and notification interruptions while preserving media audio. */
 public final class ZekifyDndController implements Application.ActivityLifecycleCallbacks {
     private static final ZekifyDndController INSTANCE = new ZekifyDndController();
     private static final Handler HANDLER = new Handler(Looper.getMainLooper());
@@ -31,17 +31,29 @@ public final class ZekifyDndController implements Application.ActivityLifecycleC
         }
     }
     public static synchronized boolean isEnabled() { return enabled; }
-    /** Restores the pre-DND filter after Android restarts the app process while DND was active. */
+    private static void restorePolicy(NotificationManager nm, android.content.SharedPreferences state) {
+        if (nm == null || state == null || Build.VERSION.SDK_INT < 23) return;
+        try {
+            int categories = state.getInt("previous_categories", 0);
+            int calls = state.getInt("previous_call_senders", NotificationManager.Policy.PRIORITY_SENDERS_ANY);
+            int messages = state.getInt("previous_message_senders", NotificationManager.Policy.PRIORITY_SENDERS_ANY);
+            int visual = state.getInt("previous_visual_effects", 0);
+            nm.setNotificationPolicy(new NotificationManager.Policy(categories, calls, messages, visual));
+        } catch (Exception ignored) {}
+    }
+    /** Restore the pre-Focus policy if Android killed the app while Focus was active. */
     public static synchronized void recoverAfterProcessDeath(Context context) {
         if (context == null || enabled) return;
         android.content.SharedPreferences state = activityPrefs(context);
         if (!state.getBoolean("active", false)) return;
-        int restore = state.getInt("previous_filter", NotificationManager.INTERRUPTION_FILTER_ALL);
         NotificationManager nm = (NotificationManager)context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm != null && (Build.VERSION.SDK_INT < 23 || nm.isNotificationPolicyAccessGranted())) {
-            try { nm.setInterruptionFilter(restore); } catch (SecurityException ignored) {}
+            try {
+                restorePolicy(nm, state);
+                nm.setInterruptionFilter(state.getInt("previous_filter", NotificationManager.INTERRUPTION_FILTER_ALL));
+            } catch (SecurityException ignored) {}
         }
-        state.edit().putBoolean("active", false).remove("previous_filter").apply();
+        state.edit().putBoolean("active", false).remove("previous_filter").remove("previous_categories").remove("previous_call_senders").remove("previous_message_senders").remove("previous_visual_effects").apply();
     }
     public static synchronized boolean hasAccess(Context context) {
         NotificationManager nm = (NotificationManager)context.getSystemService(Context.NOTIFICATION_SERVICE);
@@ -51,9 +63,30 @@ public final class ZekifyDndController implements Application.ActivityLifecycleC
         NotificationManager nm = (NotificationManager)context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null || (Build.VERSION.SDK_INT >= 23 && !nm.isNotificationPolicyAccessGranted())) return false;
         try {
-            if (!enabled) previousFilter = nm.getCurrentInterruptionFilter();
-            activityPrefs(context).edit().putBoolean("active", true).putInt("previous_filter", previousFilter).apply();
-            nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_NONE);
+            if (!enabled) {
+                previousFilter = nm.getCurrentInterruptionFilter();
+                android.content.SharedPreferences.Editor state = activityPrefs(context).edit()
+                    .putBoolean("active", true).putInt("previous_filter", previousFilter);
+                if (Build.VERSION.SDK_INT >= 23) {
+                    NotificationManager.Policy oldPolicy = nm.getNotificationPolicy();
+                    if (oldPolicy != null) {
+                        state.putInt("previous_categories", oldPolicy.priorityCategories)
+                            .putInt("previous_call_senders", oldPolicy.priorityCallSenders)
+                            .putInt("previous_message_senders", oldPolicy.priorityMessageSenders)
+                            .putInt("previous_visual_effects", oldPolicy.suppressedVisualEffects);
+                    }
+                    // Media is the only priority category. Calls, messages and other
+                    // notification interruptions are suppressed, but stream audio remains audible.
+                    nm.setNotificationPolicy(new NotificationManager.Policy(
+                        NotificationManager.Policy.PRIORITY_CATEGORY_MEDIA,
+                        NotificationManager.Policy.PRIORITY_SENDERS_ANY,
+                        NotificationManager.Policy.PRIORITY_SENDERS_ANY,
+                        NotificationManager.Policy.SUPPRESSED_EFFECT_PEEK
+                    ));
+                }
+                state.apply();
+            }
+            nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY);
             enabled = true;
             HANDLER.removeCallbacks(DISABLE_AFTER_EXIT);
             return true;
@@ -63,11 +96,15 @@ public final class ZekifyDndController implements Application.ActivityLifecycleC
         HANDLER.removeCallbacks(DISABLE_AFTER_EXIT);
         if (!enabled || appContext == null) return;
         NotificationManager nm = (NotificationManager)appContext.getSystemService(Context.NOTIFICATION_SERVICE);
+        android.content.SharedPreferences state = activityPrefs(appContext);
         if (nm != null) {
-            try { nm.setInterruptionFilter(previousFilter); } catch (SecurityException ignored) {}
+            try {
+                restorePolicy(nm, state);
+                nm.setInterruptionFilter(state.getInt("previous_filter", previousFilter));
+            } catch (SecurityException ignored) {}
         }
         enabled = false;
-        if (appContext != null) activityPrefs(appContext).edit().putBoolean("active", false).remove("previous_filter").apply();
+        state.edit().putBoolean("active", false).remove("previous_filter").remove("previous_categories").remove("previous_call_senders").remove("previous_message_senders").remove("previous_visual_effects").apply();
     }
     @Override public void onActivityResumed(Activity activity) {
         synchronized (ZekifyDndController.class) {
