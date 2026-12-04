@@ -91,6 +91,7 @@ public class MainActivity extends FragmentActivity {
  private String pendingMotionKind="fade-through";
  private android.window.OnBackInvokedCallback predictiveBackCallback;
  @Override public void onCreate(Bundle b){
+  ZekifyDndController.register(this);
   androidx.core.splashscreen.SplashScreen splash=null;
   if(Build.VERSION.SDK_INT>=31){splash=androidx.core.splashscreen.SplashScreen.installSplashScreen(this);splash.setOnExitAnimationListener(provider->{View icon=provider.getView();icon.animate().alpha(0f).scaleX(1.16f).scaleY(1.16f).setDuration(220L).setInterpolator(new android.view.animation.PathInterpolator(.2f,0f,0f,1f)).withEndAction(provider::remove).start();});}
   super.onCreate(b);
