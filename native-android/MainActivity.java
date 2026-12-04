@@ -861,10 +861,11 @@ public class MainActivity extends FragmentActivity {
  private void selectMatch(JSONObject m){
   if(m==null)return;if(selected!=null&&selected.optString("id").equals(m.optString("id")))return;
   if(selected==null)matchReturnDestination=destination;if(pendingMotionOrigin==null)pendingMotionKind="shared-x";
-  stopInlinePlayback();selected=m;showMatchDetails=false;detail=null;selectedSources=null;selectedSourceIndex=0;detailTab="overview";sourceChoicePending=true;
+  stopInlinePlayback();selected=m;showMatchDetails=false;detail=null;selectedSources=null;selectedSourceIndex=0;detailTab="overview";
   JSONObject cached=readCachedMatchDetail(selectedSport,m.optString("id"));JSONArray cachedSources=cached==null?null:cached.optJSONArray("sources");
-  boolean hasCached=cachedSources!=null&&cachedSources.length()>0;detail=cached;selectedSources=cachedSources;inlineLoading=!hasCached;
+  boolean hasCached=cachedSources!=null&&cachedSources.length()>0;detail=cached;selectedSources=cachedSources;inlineLoading=!hasCached;sourceChoicePending=hasCached;
   if(hasCached)openSelectedMatchSources();
+  else { sourceChoicePending=false; render(); }
   refreshMatchSourcesQuietly(m,selectedSport,!hasCached);
  }
  private void retrySelectedMatch(){JSONObject current=selected;if(current==null){load();return;}selected=null;selectMatch(current);}
