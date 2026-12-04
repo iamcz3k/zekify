@@ -597,13 +597,15 @@ public class MainActivity extends FragmentActivity {
    private void renderMatchScreen(){
     LinearLayout screen=col();screen.setBackgroundColor(BG);
     View miniPlayer=buildInlinePlayer();screen.addView(miniPlayer,new LinearLayout.LayoutParams(-1,-2));
-    if(showMatchDetails){ScrollView detailsScroll=new ScrollView(this);detailsScroll.setFillViewport(false);detailsScroll.setVerticalScrollBarEnabled(false);LinearLayout detailsContent=col();pad(detailsContent,16,14,16,20);showMatchDetailsPanel(detailsContent);safeScrollAdd(detailsScroll,detailsContent);screen.addView(detailsScroll,new LinearLayout.LayoutParams(-1,0,1));root=screen;setAnimatedScreen(screen);return;}
+
     ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.setVerticalScrollBarEnabled(false);scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
     LinearLayout scrollContent=col();pad(scrollContent,16,14,16,20);
+    if(showMatchDetails)showMatchDetailsPanel(scrollContent);
     TextView sourceHeading=txt("AVAILABLE SOURCES",10,Color.WHITE,true);sourceHeading.setLetterSpacing(.1f);scrollContent.addView(sourceHeading);
     HorizontalScrollView sourceScroll=new HorizontalScrollView(this);sourceScroll.setHorizontalScrollBarEnabled(false);sourceScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
     inlineSources=row();pad(inlineSources,0,9,0,8);sourceScroll.addView(inlineSources);LinearLayout.LayoutParams sourceParams=new LinearLayout.LayoutParams(-1,-2);sourceParams.bottomMargin=dp(12);scrollContent.addView(sourceScroll,sourceParams);
     renderMiniSources();
+    if(!showMatchDetails){
     TextView recommendations=txt("MORE TO WATCH",10,Color.WHITE,true);LinearLayout.LayoutParams recP=new LinearLayout.LayoutParams(-1,-2);recP.topMargin=dp(4);recP.bottomMargin=dp(8);scrollContent.addView(recommendations,recP);
     ArrayList<JSONObject> candidates=new ArrayList<>();for(JSONObject item:matches){if(!item.optString("id").equals(selected.optString("id")))candidates.add(item);}
     boolean popular=false;for(JSONObject item:candidates)if(popularScore(item)>0){popular=true;break;}
@@ -611,6 +613,7 @@ public class MainActivity extends FragmentActivity {
     Collections.sort(candidates,(x,y)->{int hotOrder=Integer.compare(hotScore(y),hotScore(x));if(hotOrder!=0)return hotOrder;return Integer.compare(popularScore(y),popularScore(x));});
     int shown=0;for(JSONObject item:candidates){if(shown>=4)break;View recommendedCard=matchCard(item,popularScore(item)>0);scrollContent.addView(recommendedCard);loadBadgesIn(recommendedCard);shown++;}
     if(shown==0){TextView empty=txt("No other matches available yet.",11,MUTED,false);pad(empty,8,16,8,16);scrollContent.addView(empty);}
+    }
     safeScrollAdd(scroll,scrollContent);screen.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
     root=screen;setAnimatedScreen(screen);
    }
