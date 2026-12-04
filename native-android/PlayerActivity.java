@@ -176,7 +176,7 @@ public class PlayerActivity extends FragmentActivity {
         if (sourceIndex >= sources.length()) sourceIndex = 0;
         matchTitle = getIntent().getStringExtra("match");
         if (matchTitle == null) matchTitle = "";
-        DataUsageTracker.startSession(this, matchTitle, matchTitle);
+        DataUsageTracker.startSession(this, getIntent().getStringExtra("matchId") == null ? matchTitle : getIntent().getStringExtra("matchId"), matchTitle);
         dataUsageHandler.removeCallbacks(dataUsageTicker); dataUsageHandler.post(dataUsageTicker);
         handedOffFromMain = returnToMainActivity;
         fullscreenRequested = handedOffFromMain;
