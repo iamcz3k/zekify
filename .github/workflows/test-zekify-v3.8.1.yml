@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 concurrency:
   group: zekify-v3.8.2-test-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
