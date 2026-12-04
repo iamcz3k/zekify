@@ -87,10 +87,14 @@ public final class DataUsageTracker {
         SharedPreferences p = prefs(c);
         long sum = 0;
         Calendar cal = Calendar.getInstance(TimeZone.getTimeZone("Africa/Kampala"), Locale.US);
-        for (int i = 0; i < Math.max(1, days); i++) {
+        int count = 0;
+        while (true) {
             String day = dayKey(cal.getTimeInMillis());
             if ("all".equals(network)) sum += p.getLong("day_" + day + "_wifi", 0L) + p.getLong("day_" + day + "_mobile", 0L);
             else sum += p.getLong("day_" + day + "_" + network, 0L);
+            count++;
+            if (days < 0) { if (cal.get(Calendar.DAY_OF_MONTH) == 1) break; }
+            else if (count >= Math.max(1, days)) break;
             cal.add(Calendar.DAY_OF_YEAR, -1);
         }
         return sum;
@@ -101,7 +105,8 @@ public final class DataUsageTracker {
         try {
             Calendar cal = Calendar.getInstance(TimeZone.getTimeZone("Africa/Kampala"), Locale.US);
             java.util.HashMap<String, JSONObject> map = new java.util.HashMap<>();
-            for (int i = 0; i < Math.max(1, days); i++) {
+            int count = 0;
+            while (true) {
                 String day = dayKey(cal.getTimeInMillis());
                 for (String key : p.getAll().keySet()) {
                     if (!key.startsWith("match_") || !key.contains("_" + day + "_")) continue;
@@ -120,6 +125,9 @@ public final class DataUsageTracker {
                     item.put("bytes", item.optLong("bytes") + value);
                     item.put(network, item.optLong(network) + value);
                 }
+                count++;
+                if (days < 0) { if (cal.get(Calendar.DAY_OF_MONTH) == 1) break; }
+                else if (count >= Math.max(1, days)) break;
                 cal.add(Calendar.DAY_OF_YEAR, -1);
             }
             for (JSONObject item : map.values()) result.put(item);
