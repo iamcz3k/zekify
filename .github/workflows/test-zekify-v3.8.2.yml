@@ -272,6 +272,11 @@ jobs:
           print("Minimize vector drawable is valid")
           PY
       - name: Verify embedded official LiveScore experience
+          grep -q 'if(!SecurityGuard.verify(this))' scripts/patch-native-android.mjs
+          grep -q 'startFreezeWatchdog' native-android/MainActivity.java
+          grep -q 'recordPreviousAnrIfPresent' native-android/MainActivity.java
+          grep -q 'SimpleDateFormat' native-android/MainActivity.java
+          ! grep -q 'repo-seed-transplanter.lovable.app' native-android/MainActivity.java
         run: |
           grep -q 'https://www.livescore.com/en/' native-android/LiveScoreActivity.java
           grep -q 'new WebView(this)' native-android/LiveScoreActivity.java
