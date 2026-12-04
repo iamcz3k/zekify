@@ -196,6 +196,10 @@ public class PlayerActivity extends FragmentActivity {
             setControlsVisible(!handedOffFromMain);
         } else if (sources.length() > 0) playSource();
         else showError("No stream sources are available.");
+        if (player != null || (webView != null && webView.getVisibility() == View.VISIBLE) || sources.length() > 0) {
+            String usageMatchId = getIntent().getStringExtra("matchId");
+            DataUsageTracker.startSession(this, usageMatchId == null ? matchTitle : usageMatchId, matchTitle);
+        }
         if (getIntent().getBooleanExtra("lockOnOpen", false)) lockScreen();
     }
 
@@ -1634,7 +1638,7 @@ public class PlayerActivity extends FragmentActivity {
                 updatePlayPauseIcon();
             }
 
-            @Override public void onIsPlayingChanged(boolean isPlaying) { updatePlayPauseIcon(); if(isPlaying)DataUsageTracker.startSession(PlayerActivity.this,getIntent().getStringExtra("matchId")==null?matchTitle:getIntent().getStringExtra("matchId"),matchTitle);else DataUsageTracker.stopSession(PlayerActivity.this); }
+            @Override public void onIsPlayingChanged(boolean isPlaying) { updatePlayPauseIcon(); }
 
             @Override
             public void onPlayerError(PlaybackException error) {
