@@ -1653,8 +1653,7 @@ public class PlayerActivity extends FragmentActivity {
                         }
                     }, attempt * 1500L);
                 } else if (!tryNextSourceSilently()) {
-                    status.setText("Stream failed. No other source is available.");
-                    status.setVisibility(View.VISIBLE);
+                    status.setText("Stream failed to load. Tap Retry or choose another source.");
                 }
             }
             });
