@@ -45,7 +45,7 @@ jobs:
       - name: Verify fullscreen controls and protected playback compatibility
         run: |
           git diff --exit-code d05b7577a753fe91394684ddc5205b380571e764...HEAD -- scripts/fix-player-playback-state.mjs
-          grep -q 'SeekBar gestureProgress' native-android/PlayerActivity.java
+          grep -q 'GestureMeterView gestureProgress' native-android/PlayerActivity.java
           grep -q 'setFullscreenBrightness' native-android/PlayerActivity.java
           grep -q 'setFullscreenVolume' native-android/PlayerActivity.java
           grep -q 'lockOnOpen' native-android/PlayerActivity.java
@@ -65,7 +65,7 @@ jobs:
           grep -q 'SplashScreen.installSplashScreen' native-android/MainActivity.java
           grep -q 'Zekify.Splash' scripts/patch-native-android.mjs
           grep -q 'MaterialMotion.java' scripts/patch-native-android.mjs
-          grep -q 'PathInterpolator' native-android/LiveScoreActivity.java
+          grep -q 'ToolbarIcon' native-android/LiveScoreActivity.java
       - name: Verify navigation transitions, mini-player unlock reset, and menu icon
         run: |
           grep -q 'setDuration(300L)' native-android/MainActivity.java
@@ -75,7 +75,13 @@ jobs:
           grep -q 'zekify_ic_menu' native-android/MainActivity.java
           test -s native-android/res/drawable/zekify_ic_menu.xml
           grep -q 'zekify_ic_menu.xml' scripts/patch-native-android.mjs
-          grep -q 'setDuration(300L)' native-android/LiveScoreActivity.java
+          grep -q 'ToolbarIcon back' native-android/LiveScoreActivity.java
+          grep -q 'ToolbarIcon more' native-android/LiveScoreActivity.java
+          grep -q 'setForceDark(WebSettings.FORCE_DARK_ON)' native-android/LiveScoreActivity.java
+          grep -q 'setLayerType(View.LAYER_TYPE_HARDWARE,null)' native-android/LiveScoreActivity.java
+          grep -q 'GestureMeterView' native-android/PlayerActivity.java
+          grep -q 'int waves = level <= 0 ? 0 : level < 28 ? 1 : level < 62 ? 2 : 3' native-android/PlayerActivity.java
+          grep -q 'Gravity.CENTER)' native-android/PlayerActivity.java
           grep -q 'PathInterpolator' native-android/UpdateHistoryActivity.java
       - name: Verify automatic live-source caching
         run: |
