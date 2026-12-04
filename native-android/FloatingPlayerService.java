@@ -3,14 +3,13 @@ package com.v3x.zekify;
 import android.app.*;
 import android.content.*;
 import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import android.graphics.PixelFormat;
+import android.graphics.drawable.GradientDrawable;
 import android.os.*;
 import android.view.*;
 import android.widget.*;
 import android.webkit.WebView;
 import androidx.media3.ui.PlayerView;
-import androidx.media3.common.Player;
 
 public class FloatingPlayerService extends Service {
  private static volatile View pendingSurface;
@@ -19,15 +18,10 @@ public class FloatingPlayerService extends Service {
  private WindowManager windowManager;
  private FrameLayout overlay;
  private WindowManager.LayoutParams params;
+ private LinearLayout bar, controls;
  private int startX,startY;
  private float touchX,touchY;
- private final Handler controlsHandler=new Handler(Looper.getMainLooper());
- private LinearLayout floatingControls;
- private ImageButton playPauseControl;
- private boolean controlsVisible=false;
- private boolean dragging=false;
- private float downRawX,downRawY;
- private static final int TOUCH_SLOP_DP=8;
+ private boolean controlsVisible=true;
 
  public static void show(Context context,View surface,Runnable onClose){
   pendingSurface=surface;closeAction=onClose;
@@ -43,64 +37,61 @@ public class FloatingPlayerService extends Service {
   PendingIntent pi=PendingIntent.getActivity(this,9031,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
   Notification notification;
   if(Build.VERSION.SDK_INT>=26)notification=new Notification.Builder(this,"zekify_floating_player").setSmallIcon(android.R.drawable.ic_media_play).setContentTitle("Zekify is playing").setContentText("Tap to return to your match").setContentIntent(pi).setOngoing(true).build();
-  else notification=new Notification.Builder(this).setSmallIcon(android.R.drawable.ic_media_play).setContentTitle("Zekify is playing").setContentText("Tap to return to your match").setContentIntent(pi).build();
+  else notification=new Notification.Builder(this).setSmallIcon(android.R.drawable.ic_media_play).setContentTitle("Zekify is playing").setContentText("Tap to return to your match").setContentIntent(pi).setOngoing(true).build();
   startForeground(9031,notification);
  }
  @Override public int onStartCommand(Intent intent,int flags,int startId){attachOverlay();return START_NOT_STICKY;}
  private int dp(float value){return (int)(value*getResources().getDisplayMetrics().density+.5f);}
  private GradientDrawable panel(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));d.setStroke(dp(1),0x28ffffff);return d;}
+ private TextView action(String title){TextView v=new TextView(this);v.setText(title);v.setTextColor(Color.WHITE);v.setTextSize(12);v.setTypeface(null,1);v.setGravity(Gravity.CENTER);v.setBackground(panel(0xff252525,14));v.setClickable(true);v.setFocusable(true);return v;}
  private void attachOverlay(){
   if(windowManager==null||pendingSurface==null||overlay!=null)return;
-  overlay=new FrameLayout(this);overlay.setBackground(panel(Color.BLACK,24));overlay.setClipToOutline(true);overlay.setElevation(dp(14));
-  LinearLayout shell=new LinearLayout(this);shell.setOrientation(LinearLayout.VERTICAL);shell.setBackground(panel(0xff0d0d0d,24));overlay.addView(shell,new FrameLayout.LayoutParams(-1,-1));
-  LinearLayout bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setPadding(dp(13),dp(5),dp(9),dp(5));bar.setBackground(panel(0xff181818,22));shell.addView(bar,new LinearLayout.LayoutParams(-1,dp(46)));
-  LinearLayout titleGroup=new LinearLayout(this);titleGroup.setOrientation(LinearLayout.VERTICAL);titleGroup.setGravity(Gravity.CENTER_VERTICAL);bar.addView(titleGroup,new LinearLayout.LayoutParams(0,-1,1));
-  TextView title=new TextView(this);title.setText("ZEKIFY");title.setTextColor(Color.WHITE);title.setTextSize(11);title.setLetterSpacing(.12f);title.setTypeface(null,1);titleGroup.addView(title);
-  TextView subtitle=new TextView(this);subtitle.setText("NOW PLAYING");subtitle.setTextColor(Color.rgb(255,166,106));subtitle.setTextSize(8);subtitle.setLetterSpacing(.1f);subtitle.setTypeface(null,1);titleGroup.addView(subtitle);
-  TextView close=new TextView(this);close.setText("×");close.setTextColor(Color.WHITE);close.setTextSize(21);close.setGravity(Gravity.CENTER);close.setBackground(panel(0xff303030,18));bar.addView(close,new LinearLayout.LayoutParams(dp(36),dp(36)));close.setOnClickListener(v->{removeOverlay(true);stopSelf();});
-  bar.setOnTouchListener((v,event)->{switch(event.getAction()){case MotionEvent.ACTION_DOWN:touchX=event.getRawX();touchY=event.getRawY();startX=params.x;startY=params.y;return true;case MotionEvent.ACTION_MOVE:moveWindow(event.getRawX()-touchX,event.getRawY()-touchY);return true;case MotionEvent.ACTION_UP:case MotionEvent.ACTION_CANCEL:return true;}return true;});
-  View surface=pendingSurface;if(surface.getParent() instanceof ViewGroup)((ViewGroup)surface.getParent()).removeView(surface);
-  FrameLayout videoHost=new FrameLayout(this);shell.addView(videoHost,new LinearLayout.LayoutParams(-1,0,1));
-  videoHost.addView(surface,new FrameLayout.LayoutParams(-1,-1));
-  View interactionLayer=new View(this);interactionLayer.setBackgroundColor(Color.TRANSPARENT);videoHost.addView(interactionLayer,new FrameLayout.LayoutParams(-1,-1));
-  interactionLayer.setOnTouchListener((v,event)->{
-   int action=event.getActionMasked();
-   if(action==MotionEvent.ACTION_DOWN){downRawX=event.getRawX();downRawY=event.getRawY();touchX=downRawX;touchY=downRawY;startX=params==null?0:params.x;startY=params==null?0:params.y;dragging=false;forwardTouch(surface,event);return true;}
-   if(action==MotionEvent.ACTION_MOVE){
-    float dx=event.getRawX()-downRawX,dy=event.getRawY()-downRawY;
-    if(!dragging&&Math.hypot(dx,dy)>dp(TOUCH_SLOP_DP)){dragging=true;MotionEvent cancel=MotionEvent.obtain(event);cancel.setAction(MotionEvent.ACTION_CANCEL);forwardTouch(surface,cancel);cancel.recycle();}
-    if(dragging&&params!=null){android.util.DisplayMetrics dm=getResources().getDisplayMetrics();int maxX=Math.max(0,dm.widthPixels-params.width);int maxY=Math.max(0,dm.heightPixels-params.height);params.x=Math.max(0,Math.min(maxX,startX-(int)dx));params.y=Math.max(0,Math.min(maxY,startY+(int)dy));try{windowManager.updateViewLayout(overlay,params);}catch(Exception ignored){}}
-    else forwardTouch(surface,event);
+  overlay=new FrameLayout(this){
+   private float downX,downY; private boolean dragged;
+   @Override public boolean dispatchTouchEvent(MotionEvent event){
+    if(event.getAction()==MotionEvent.ACTION_DOWN){downX=event.getRawX();downY=event.getRawY();dragged=false;}
+    else if(event.getAction()==MotionEvent.ACTION_MOVE&&Math.hypot(event.getRawX()-downX,event.getRawY()-downY)>dp(8))dragged=true;
+    boolean handled=super.dispatchTouchEvent(event);
+    if(event.getAction()==MotionEvent.ACTION_UP&&!dragged)toggleControls();
+    return handled;
+   }
+   @Override public boolean onInterceptTouchEvent(MotionEvent event){
+    return event.getAction()==MotionEvent.ACTION_MOVE&&Math.hypot(event.getRawX()-downX,event.getRawY()-downY)>dp(8);
+   }
+   @Override public boolean onTouchEvent(MotionEvent event){
+    if(event.getAction()==MotionEvent.ACTION_MOVE){params.x=clampX(startX+(int)(touchX-event.getRawX()));params.y=clampY(startY+(int)(event.getRawY()-touchY));try{windowManager.updateViewLayout(overlay,params);}catch(Exception ignored){}return true;}
     return true;
    }
-   if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){if(!dragging){forwardTouch(surface,event);showControls();}return true;}
-   forwardTouch(surface,event);return true;
-  });
-  floatingControls=new LinearLayout(this);floatingControls.setGravity(Gravity.CENTER);floatingControls.setPadding(dp(10),dp(4),dp(10),dp(4));floatingControls.setBackground(panel(0xe6191919,18));floatingControls.setVisibility(View.GONE);
-  playPauseControl=new ImageButton(this);playPauseControl.setBackgroundColor(Color.TRANSPARENT);playPauseControl.setImageResource(android.R.drawable.ic_media_pause);playPauseControl.setColorFilter(Color.WHITE);floatingControls.addView(playPauseControl,new LinearLayout.LayoutParams(dp(42),dp(40)));playPauseControl.setOnClickListener(v->toggleFloatingPlayback(surface));
-  ImageButton full=new ImageButton(this);full.setBackgroundColor(Color.TRANSPARENT);full.setImageResource(android.R.drawable.ic_menu_view);full.setColorFilter(Color.WHITE);floatingControls.addView(full,new LinearLayout.LayoutParams(dp(42),dp(40)));full.setContentDescription("Return to Zekify");full.setOnClickListener(v->{removeOverlay(false);stopSelf();Intent i=new Intent(this,MainActivity.class);i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);startActivity(i);});
-  ImageButton closeControl=new ImageButton(this);closeControl.setBackgroundColor(Color.TRANSPARENT);closeControl.setImageResource(android.R.drawable.ic_menu_close_clear_cancel);closeControl.setColorFilter(Color.WHITE);floatingControls.addView(closeControl,new LinearLayout.LayoutParams(dp(42),dp(40)));closeControl.setContentDescription("Close floating player");closeControl.setOnClickListener(v->{removeOverlay(true);stopSelf();});
-  FrameLayout.LayoutParams controlsParams=new FrameLayout.LayoutParams(-2,dp(48),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);controlsParams.bottomMargin=dp(8);videoHost.addView(floatingControls,controlsParams);
-  
+  };
+  overlay.setBackground(panel(Color.BLACK,24));overlay.setClipToOutline(true);overlay.setElevation(dp(14));
+  LinearLayout shell=new LinearLayout(this);shell.setOrientation(LinearLayout.VERTICAL);shell.setBackground(panel(0xff0d0d0d,24));overlay.addView(shell,new FrameLayout.LayoutParams(-1,-1));
+  bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setPadding(dp(13),dp(5),dp(9),dp(5));bar.setBackground(panel(0xff181818,22));shell.addView(bar,new LinearLayout.LayoutParams(-1,dp(42)));
+  TextView title=new TextView(this);title.setText("ZEKIFY  ·  NOW PLAYING");title.setTextColor(Color.WHITE);title.setTextSize(10);title.setLetterSpacing(.08f);title.setTypeface(null,1);bar.addView(title,new LinearLayout.LayoutParams(0,-1,1));
+  TextView close=action("×");bar.addView(close,new LinearLayout.LayoutParams(dp(34),dp(32)));close.setOnClickListener(v->{removeOverlay(true);stopSelf();});
+  View surface=pendingSurface;if(surface.getParent() instanceof ViewGroup)((ViewGroup)surface.getParent()).removeView(surface);
+  FrameLayout surfaceFrame=new FrameLayout(this);surfaceFrame.addView(surface,new FrameLayout.LayoutParams(-1,-1));shell.addView(surfaceFrame,new LinearLayout.LayoutParams(-1,0,1));
+  controls=new LinearLayout(this);controls.setGravity(Gravity.CENTER);controls.setPadding(dp(8),dp(6),dp(8),dp(6));controls.setBackground(panel(0xff181818,20));shell.addView(controls,new LinearLayout.LayoutParams(-1,dp(42)));
+  TextView play=action("Play / Pause");controls.addView(play,new LinearLayout.LayoutParams(0,-1,1));play.setOnClickListener(v->togglePlayback(surface));
+  TextView back=action("Return to Zekify");LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,-1,1);bp.leftMargin=dp(7);controls.addView(back,bp);back.setOnClickListener(v->{Intent open=new Intent(this,MainActivity.class);open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);startActivity(open);});
   int type=Build.VERSION.SDK_INT>=26?WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY:WindowManager.LayoutParams.TYPE_PHONE;
   params=new WindowManager.LayoutParams(dp(304),dp(210),type,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);
   params.gravity=Gravity.TOP|Gravity.RIGHT;params.x=dp(12);params.y=dp(110);
   try{windowManager.addView(overlay,params);}catch(Exception error){overlay=null;stopSelf();}
+  overlay.setOnTouchListener((v,event)->{if(event.getAction()==MotionEvent.ACTION_DOWN){touchX=event.getRawX();touchY=event.getRawY();startX=params.x;startY=params.y;}return false;});
  }
- private void forwardTouch(View surface,MotionEvent event){try{MotionEvent copy=MotionEvent.obtain(event);surface.dispatchTouchEvent(copy);copy.recycle();}catch(Exception ignored){}}
- private void moveWindow(float dx,float dy){if(params==null)return;android.util.DisplayMetrics dm=getResources().getDisplayMetrics();int maxX=Math.max(0,dm.widthPixels-params.width),maxY=Math.max(0,dm.heightPixels-params.height);params.x=Math.max(0,Math.min(maxX,startX-(int)dx));params.y=Math.max(0,Math.min(maxY,startY+(int)dy));try{windowManager.updateViewLayout(overlay,params);}catch(Exception ignored){}}
- private void showControls(){if(floatingControls==null)return;controlsVisible=true;floatingControls.setVisibility(View.VISIBLE);floatingControls.setAlpha(0f);floatingControls.animate().alpha(1f).setDuration(140L).start();updateFloatingPlayIcon();controlsHandler.removeCallbacks(hideControls);controlsHandler.postDelayed(hideControls,3500L);}
- private final Runnable hideControls=()->{if(floatingControls!=null){controlsVisible=false;floatingControls.animate().alpha(0f).setDuration(140L).withEndAction(()->{if(!controlsVisible&&floatingControls!=null)floatingControls.setVisibility(View.GONE);}).start();}};
- private void updateFloatingPlayIcon(){if(playPauseControl==null||pendingSurface==null)return;boolean playing=true;if(pendingSurface instanceof PlayerView){Player p=((PlayerView)pendingSurface).getPlayer();if(p!=null)playing=p.isPlaying();}playPauseControl.setImageResource(playing?android.R.drawable.ic_media_pause:android.R.drawable.ic_media_play);}
- private void toggleFloatingPlayback(View surface){try{if(surface instanceof PlayerView){Player p=((PlayerView)surface).getPlayer();if(p!=null){if(p.isPlaying())p.pause();else p.play();}}else if(surface instanceof WebView){((WebView)surface).evaluateJavascript("(function(){var v=document.querySelector('video');if(v){if(v.paused)v.play();else v.pause();}})()",null);}updateFloatingPlayIcon();}catch(Exception ignored){}showControls();}
+ private int clampX(int x){android.util.DisplayMetrics m=new android.util.DisplayMetrics();windowManager.getDefaultDisplay().getMetrics(m);return Math.max(0,Math.min(Math.max(0,m.widthPixels-(overlay==null?0:overlay.getWidth())),x));}
+ private int clampY(int y){android.util.DisplayMetrics m=new android.util.DisplayMetrics();windowManager.getDefaultDisplay().getMetrics(m);return Math.max(0,Math.min(Math.max(0,m.heightPixels-(overlay==null?0:overlay.getHeight())),y));}
+ private void toggleControls(){if(controls==null||bar==null)return;controlsVisible=!controlsVisible;float alpha=controlsVisible?1f:0f;bar.animate().alpha(alpha).setDuration(150L).withEndAction(()->bar.setVisibility(controlsVisible?View.VISIBLE:View.GONE)).start();controls.animate().alpha(alpha).setDuration(150L).withEndAction(()->controls.setVisibility(controlsVisible?View.VISIBLE:View.GONE)).start();}
+ private void togglePlayback(View surface){
+  try{if(surface instanceof PlayerView){androidx.media3.common.Player player=((PlayerView)surface).getPlayer();if(player!=null){if(player.isPlaying())player.pause();else player.play();}}else if(surface instanceof WebView){((WebView)surface).evaluateJavascript("(function(){var v=document.querySelector('video');if(v){if(v.paused){var p=v.play();if(p&&p.catch)p.catch(function(){});}else v.pause();}})()",null);}}catch(Exception ignored){}
+ }
  private void removeOverlay(boolean stopPlayback){
   FrameLayout current=overlay;if(current==null)return;
-  View surface=pendingSurface;
-  if(surface!=null&&surface.getParent() instanceof ViewGroup)((ViewGroup)surface.getParent()).removeView(surface);
+  View surface=pendingSurface;if(surface!=null&&surface.getParent() instanceof ViewGroup)((ViewGroup)surface.getParent()).removeView(surface);
   try{windowManager.removeView(current);}catch(Exception ignored){}
-  overlay=null;
+  overlay=null;bar=null;controls=null;
   if(stopPlayback){Runnable callback=closeAction;closeAction=null;if(callback!=null)try{callback.run();}catch(Exception ignored){}}
  }
- @Override public void onDestroy(){controlsHandler.removeCallbacksAndMessages(null);removeOverlay(false);if(instance==this)instance=null;pendingSurface=null;closeAction=null;stopForeground(true);super.onDestroy();}
+ @Override public void onDestroy(){removeOverlay(false);if(instance==this)instance=null;pendingSurface=null;closeAction=null;stopForeground(true);super.onDestroy();}
  @Override public android.os.IBinder onBind(Intent intent){return null;}
 }
