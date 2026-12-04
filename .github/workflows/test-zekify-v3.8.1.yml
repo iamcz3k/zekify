@@ -1,13 +1,14 @@
-name: Build and verify Zekify v3.8.1 test APK
+name: Build and verify Zekify v3.8.2 test APK
 # Workflow registered on the repository default branch; source is checked out from the triggering feature branch.
 on:
   push:
     branches:
-      - feature/zekify-v3.8.1-optimization
-      - fix/zekify-v3.8.1-stream-launch
+      - feature/zekify-v3.8.2-optimization
+      - fix/zekify-v3.8.2-stream-launch
+      - feature/zekify-v3.8.2-overhaul
   workflow_dispatch:
 concurrency:
-  group: zekify-v3.8.1-test-${{ github.ref }}
+  group: zekify-v3.8.2-test-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: read
@@ -252,15 +253,16 @@ jobs:
           PY
       - name: Set test package version
         run: |
-          sed -i 's/versionCode 1/versionCode 383/' android/app/build.gradle
-          sed -i 's/versionName "1.0"/versionName "3.8.1"/' android/app/build.gradle
-          grep -q 'versionCode 383' android/app/build.gradle
-          grep -q 'versionName "3.8.1"' android/app/build.gradle
+          sed -i 's/versionCode 1/versionCode 384/' android/app/build.gradle
+          sed -i 's/versionName "1.0"/versionName "3.8.2"/' android/app/build.gradle
+          grep -q 'versionCode 384' android/app/build.gradle
+          grep -q 'versionName "3.8.2"' android/app/build.gradle
       - name: Verify updater handoff, notifications, and build metadata
         run: |
           grep -q 'parseBuildCode' native-android/ZekifyUpdateManager.java
           grep -q 'pending_build_code' native-android/ZekifyUpdateManager.java
           grep -q 'ACTION_INSTALL_PACKAGE' native-android/ZekifyUpdateManager.java
+          grep -q 'ZekifyUpdateManager.resumeInstall(this)' scripts/patch-native-android.mjs
           grep -q 'requestUpdateNotificationPermission' native-android/MainActivity.java
           ! grep -q 'different certificate' native-android/ZekifyUpdateManager.java
           grep -q 'POST_NOTIFICATIONS' scripts/patch-native-android.mjs
@@ -305,29 +307,29 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk ../Zekify-v3.8.1-test.apk
+          cp app/build/outputs/apk/release/app-release.apk ../Zekify-v3.8.2-test.apk
           cd ..
           rm -f android/zekify-release.jks
-          test -s Zekify-v3.8.1-test.apk
+          test -s Zekify-v3.8.2-test.apk
       - name: Verify production signing certificate and package version
         run: |
           set -o pipefail
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs Zekify-v3.8.1-test.apk | tee signing-certificate.txt
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs Zekify-v3.8.2-test.apk | tee signing-certificate.txt
           CERT="$(awk '/Signer #1 certificate SHA-256 digest:/ {print $NF; exit}' signing-certificate.txt)"
           test "$CERT" = "f8f7f6f4ee9dabfb6004af5862edffbe78fd48622d90a8ac6eb79128a63f7119"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Zekify-v3.8.1-test.apk | grep "versionCode='383' versionName='3.8.1'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Zekify-v3.8.2-test.apk | grep "versionCode='384' versionName='3.8.2'"
       - name: Report APK size against 20 MB target
         run: |
-          SIZE_BYTES="$(stat -c%s Zekify-v3.8.1-test.apk)"
+          SIZE_BYTES="$(stat -c%s Zekify-v3.8.2-test.apk)"
           SIZE_MB="$(awk -v bytes="$SIZE_BYTES" 'BEGIN { printf "%.2f", bytes / 1048576 }')"
-          echo "Zekify v3.8.1 test APK: ${SIZE_MB} MB"
+          echo "Zekify v3.8.2 test APK: ${SIZE_MB} MB"
           if [ "$SIZE_BYTES" -gt $((20 * 1024 * 1024)) ]; then
             echo "::warning::APK is above the 20 MB target; review bundled assets before testing."
           fi
-      - name: Upload signed v3.8.1 test APK
+      - name: Upload signed v3.8.2 test APK
         uses: actions/upload-artifact@v4
         with:
-          name: zekify-v3.8.1-test
-          path: Zekify-v3.8.1-test.apk
+          name: zekify-v3.8.2-test
+          path: Zekify-v3.8.2-test.apk
           if-no-files-found: error
           retention-days: 14
