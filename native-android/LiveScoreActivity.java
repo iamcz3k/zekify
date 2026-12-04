@@ -58,7 +58,33 @@ public class LiveScoreActivity extends Activity {
  private boolean isToday(){SimpleDateFormat f=new SimpleDateFormat("yyyyMMdd",Locale.US);f.setTimeZone(TimeZone.getTimeZone("UTC"));return apiDate().equals(f.format(new Date()));}
  private void renderFilters(){filterRow.removeAllViews();String[] keys={"all","live","upcoming","finished","favourites"};String[] names={"All","Live","Upcoming","Finished","★ Favourites"};for(int i=0;i<keys.length;i++){final String key=keys[i];Button b=chip(names[i],filter.equals(key));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,-1);p.rightMargin=dp(6);filterRow.addView(b,p);b.setOnClickListener(v->{filter=key;renderFilters();render();});}}
  private JSONObject get(String url)throws Exception{HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();c.setConnectTimeout(12000);c.setReadTimeout(18000);c.setRequestProperty("Accept","application/json");c.setRequestProperty("User-Agent","Zekify-Android");try{int code=c.getResponseCode();if(code<200||code>=300)throw new IOException("HTTP "+code);try(InputStream in=c.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);return new JSONObject(out.toString("UTF-8"));}}finally{c.disconnect();}}
- private void load(boolean showLoading){updateDateLabel();if(showLoading)status.setText("Loading fixtures…");net.execute(()->{ArrayList<JSONObject> fresh=new ArrayList<>();String error=null;try{JSONObject response=get(API+"/api/public/fotmob?mode=matches&date="+apiDate());if(!response.optBoolean("ok"))throw new IOException(response.optString("error","FotMob feed unavailable"));JSONObject data=response.optJSONObject("data");JSONArray arr=data==null?null:data.optJSONArray("leagues");if(arr!=null)for(int i=0;i<arr.length();i++){JSONObject lg=arr.optJSONObject(i);if(lg!=null)fresh.add(lg);}}catch(Exception e){error=e.getMessage()==null?"Unable to load scores":e.getMessage();}final String failure=error;runOnUiThread(()->{if(isFinishing())return;if(failure!=null){status.setText("Scores unavailable · "+failure);if(leagues.isEmpty())leagueList.removeAllViews();return;}leagues=fresh;status.setText(fresh.isEmpty()?"No fixtures for this date.":"Updated just now · refreshes every 30 seconds");render();});});}
+ private void load(boolean showLoading){
+  updateDateLabel();if(showLoading)status.setText("Loading fixtures…");
+  net.execute(()->{
+   ArrayList<JSONObject> fresh=new ArrayList<>();String error=null;boolean usedFallback=false;
+   try{
+    JSONObject response=get(API+"/api/public/fotmob?mode=matches&date="+apiDate());
+    if(!response.optBoolean("ok"))throw new IOException(response.optString("error","FotMob feed unavailable"));
+    JSONObject data=response.optJSONObject("data");JSONArray arr=data==null?null:data.optJSONArray("leagues");
+    if(arr==null)throw new IOException("Scores service returned no fixtures");
+    for(int i=0;i<arr.length();i++){JSONObject lg=arr.optJSONObject(i);if(lg!=null)fresh.add(lg);}
+   }catch(Exception primary){
+    try{
+     JSONObject direct=getDirectFotmob();JSONArray arr=direct.optJSONArray("leagues");
+     if(arr==null)throw new IOException("Direct score feed returned no leagues");
+     for(int i=0;i<arr.length();i++){JSONObject lg=arr.optJSONObject(i);if(lg!=null)fresh.add(lg);}
+     usedFallback=true;
+    }catch(Exception fallback){error="Primary feed: "+(primary.getMessage()==null?"unavailable":primary.getMessage())+" · Backup feed: "+(fallback.getMessage()==null?"unavailable":fallback.getMessage());}
+   }
+   final String failure=error;final boolean fallbackUsed=usedFallback;
+   runOnUiThread(()->{if(isFinishing())return;if(failure!=null){status.setText("Scores unavailable · "+failure);if(leagues.isEmpty())leagueList.removeAllViews();return;}leagues=fresh;status.setText(fresh.isEmpty()?"No fixtures for this date.":(fallbackUsed?"Backup live-score feed · ":"Updated just now · ")+"refreshes every 30 seconds");render();});
+  });
+ }
+ private JSONObject getDirectFotmob()throws Exception{
+  HttpURLConnection c=(HttpURLConnection)new URL("https://www.fotmob.com/api/data/matches?date="+apiDate()).openConnection();
+  c.setConnectTimeout(10000);c.setReadTimeout(16000);c.setRequestProperty("Accept","application/json");c.setRequestProperty("User-Agent","Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36");c.setRequestProperty("Referer","https://www.fotmob.com/");
+  try{int code=c.getResponseCode();if(code<200||code>=300)throw new IOException("HTTP "+code);try(InputStream in=c.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);return new JSONObject(out.toString("UTF-8"));}}finally{c.disconnect();}
+ }
  private boolean isLive(JSONObject m){JSONObject s=m.optJSONObject("status");return s!=null&&s.optBoolean("started")&&!s.optBoolean("finished")&&!s.optBoolean("cancelled");}
  private boolean isFinished(JSONObject m){JSONObject s=m.optJSONObject("status");return s!=null&&s.optBoolean("finished");}
  private boolean isUpcoming(JSONObject m){JSONObject s=m.optJSONObject("status");return s!=null&&!s.optBoolean("started")&&!s.optBoolean("cancelled");}
