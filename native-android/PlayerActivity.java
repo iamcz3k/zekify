@@ -106,6 +106,8 @@ public class PlayerActivity extends FragmentActivity {
     private boolean stretchEnabled = true;
     private View gestureIndicator;
     private SeekBar gestureProgress;
+    private android.widget.ImageView gestureIcon;
+    private int lastGestureIconRes = 0;
     private int lastMeterTick = -1;
     private Vibrator meterVibrator;
     private final Handler gestureHandler = new Handler(Looper.getMainLooper());
@@ -1006,8 +1008,16 @@ public class PlayerActivity extends FragmentActivity {
         panel.setBackground(panel(0xe6111111, 22));
         panel.setElevation(dp(8));
 
+        gestureIcon = new android.widget.ImageView(this);
+        gestureIcon.setImageResource(getResources().getIdentifier("zekify_ic_volume_up", "drawable", getPackageName()));
+        gestureIcon.setColorFilter(Color.WHITE);
+        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(26), dp(26));
+        iconParams.gravity = Gravity.CENTER;
+        iconParams.bottomMargin = dp(5);
+        panel.addView(gestureIcon, iconParams);
+
         FrameLayout track = new FrameLayout(this);
-        LinearLayout.LayoutParams trackParams = new LinearLayout.LayoutParams(dp(28), dp(120));
+        LinearLayout.LayoutParams trackParams = new LinearLayout.LayoutParams(dp(28), dp(110));
         trackParams.gravity = Gravity.CENTER;
         panel.addView(track, trackParams);
         gestureProgress = new SeekBar(this);
@@ -1044,7 +1054,7 @@ public class PlayerActivity extends FragmentActivity {
         });
         gestureIndicator = panel;
         gestureIndicator.setVisibility(View.GONE);
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(dp(74), dp(148), Gravity.CENTER_VERTICAL | Gravity.LEFT);
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(dp(74), dp(174), Gravity.CENTER_VERTICAL | Gravity.LEFT);
         params.leftMargin = dp(24);
         root.addView(gestureIndicator, params);
     }
@@ -1078,7 +1088,26 @@ public class PlayerActivity extends FragmentActivity {
         if (gestureIndicator == null || gestureProgress == null) return;
         int value = Math.max(0, Math.min(100, percent));
         gestureIndicator.setTag(brightness ? Boolean.TRUE : Boolean.FALSE);
-        gestureProgress.setProgress(value);
+        int iconRes = brightness
+            ? getResources().getIdentifier("zekify_ic_brightness", "drawable", getPackageName())
+            : getResources().getIdentifier(value <= 0 ? "zekify_ic_volume_off" : value < 45 ? "zekify_ic_volume_down" : "zekify_ic_volume_up", "drawable", getPackageName());
+        if (gestureIcon != null && iconRes != 0 && iconRes != lastGestureIconRes) {
+            lastGestureIconRes = iconRes;
+            gestureIcon.setImageResource(iconRes);
+            gestureIcon.setAlpha(0.55f);
+            gestureIcon.setScaleX(0.72f);
+            gestureIcon.setScaleY(0.72f);
+            gestureIcon.setRotation(brightness ? -18f : 0f);
+            gestureIcon.animate().cancel();
+            gestureIcon.animate().alpha(1f).scaleX(1f).scaleY(1f).rotation(0f).setDuration(210L)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        }
+        int previousProgress = gestureProgress.getProgress();
+        android.animation.ValueAnimator progressAnim = android.animation.ValueAnimator.ofInt(previousProgress, value);
+        progressAnim.setDuration(120L);
+        progressAnim.setInterpolator(new android.view.animation.DecelerateInterpolator());
+        progressAnim.addUpdateListener(animation -> gestureProgress.setProgress((Integer) animation.getAnimatedValue()));
+        progressAnim.start();
         updateMeterHaptics(value);
         FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) gestureIndicator.getLayoutParams();
         params.gravity = Gravity.CENTER_VERTICAL | (brightness ? Gravity.LEFT : Gravity.RIGHT);
