@@ -93,8 +93,10 @@ public class PlayerActivity extends FragmentActivity {
     private final Runnable webLoadWatchdog = () -> {
         if (webView != null && webView.getVisibility() == View.VISIBLE && !webPageCommitted && !isFinishing()) {
             webLoadFailed = true;
-            status.setText("Stream source timed out. Tap Retry or choose another source.");
-            status.setVisibility(View.VISIBLE);
+            if (!tryNextSourceSilently()) {
+                status.setText("Stream source timed out. No other source is available.");
+                status.setVisibility(View.VISIBLE);
+            }
         }
     };
     private int resizeMode = 1; // 0=Fit, 1=Fill, 2=Zoom; default Fill
@@ -377,9 +379,15 @@ public class PlayerActivity extends FragmentActivity {
                 if (response.getStatusCode() >= 400) {
                     String failedUrl = request.getUrl() == null ? "" : request.getUrl().toString().toLowerCase(Locale.ROOT);
                     boolean mediaRequest = failedUrl.matches("(?s).*\\.(m3u8|mpd|ts|m4s|mp4|aac|mp3)(?:[?#].*)?$");
-                    if (request.isForMainFrame() || mediaRequest) {
+                    if (request.isForMainFrame()) {
                         webLoadFailed = true;
-                        status.setText("Stream request failed (" + response.getStatusCode() + "). Tap Retry or choose another source.");
+                        if (!tryNextSourceSilently()) {
+                            status.setText("Stream request failed (" + response.getStatusCode() + "). No other source is available.");
+                            status.setVisibility(View.VISIBLE);
+                        }
+                    } else if (mediaRequest) {
+                        webLoadFailed = true;
+                        status.setText("Stream media request failed. Waiting for recovery…");
                         status.setVisibility(View.VISIBLE);
                     }
                 }
@@ -739,11 +747,37 @@ public class PlayerActivity extends FragmentActivity {
         if (dndButton != null) dndButton.setContentDescription(dndActive ? "Disable Do Not Disturb" : "Enable Do Not Disturb");
     }
     private boolean tryNextSourceSilently() {
-        if (sources == null || sourceIndex + 1 >= sources.length() || isFinishing()) return false;
-        sourceIndex++; retryCount = 0; recoveryHandler.removeCallbacksAndMessages(null);
-        if (status != null) status.setVisibility(View.GONE);
-        playSource();
-        return true;
+        if (sources == null || isFinishing()) return false;
+        while (sourceIndex + 1 < sources.length()) {
+            sourceIndex++;
+            JSONObject candidate = currentSource();
+            String candidateUrl = candidate == null ? "" : firstNonEmpty(candidate, "streamUrl", "mediaUrl", "url", "embedUrl");
+            if (candidateUrl.isEmpty()) continue;
+            retryCount = 0; recoveryHandler.removeCallbacksAndMessages(null);
+            if (status != null) status.setVisibility(View.GONE);
+            playSource();
+            updateSourceStripSelection();
+            return true;
+        }
+        return false;
+    }
+    private void updateSourceStripSelection() {
+        if (toolbar == null) return;
+        for (int i=0;i<toolbar.getChildCount();i++) {
+            View child=toolbar.getChildAt(i);
+            if (!(child instanceof HorizontalScrollView)) continue;
+            View inner=((HorizontalScrollView)child).getChildAt(0);
+            if (!(inner instanceof ViewGroup)) continue;
+            ViewGroup strip=(ViewGroup)inner;
+            for(int j=0;j<strip.getChildCount();j++) {
+                View chip=strip.getChildAt(j);
+                if(chip instanceof TextView) {
+                    ((TextView)chip).setTextColor(j==sourceIndex?Color.BLACK:Color.WHITE);
+                    chip.setBackground(panel(j==sourceIndex?0xffff8a3d:0xe6242424,22));
+                    if(j==sourceIndex) ((HorizontalScrollView)child).smoothScrollTo(chip.getLeft(),0);
+                }
+            }
+        }
     }
     private static final class DndMoonButton extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
