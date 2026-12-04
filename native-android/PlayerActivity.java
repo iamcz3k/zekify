@@ -1008,6 +1008,7 @@ public class PlayerActivity extends FragmentActivity {
         gestureIndicator = panel;
         gestureIndicator.setVisibility(View.GONE);
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(dp(124), dp(124), Gravity.CENTER);
+        params.topMargin = -dp(28);
         root.addView(gestureIndicator, params);
     }
 
@@ -1020,7 +1021,6 @@ public class PlayerActivity extends FragmentActivity {
 
         GestureMeterView(Context context) {
             super(context);
-            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
             setContentDescription("Volume and brightness level");
         }
 
@@ -1028,10 +1028,13 @@ public class PlayerActivity extends FragmentActivity {
 
         void setProgress(int value) {
             float target = Math.max(0, Math.min(100, value));
-            if (levelAnimator != null) levelAnimator.cancel();
+            if (levelAnimator != null) {
+                levelAnimator.cancel();
+                levelAnimator.removeAllUpdateListeners();
+            }
             levelAnimator = android.animation.ValueAnimator.ofFloat(level, target);
-            levelAnimator.setDuration(145L);
-            levelAnimator.setInterpolator(new android.view.animation.DecelerateInterpolator());
+            levelAnimator.setDuration(75L);
+            levelAnimator.setInterpolator(new android.view.animation.LinearInterpolator());
             levelAnimator.addUpdateListener(a -> { level = (Float)a.getAnimatedValue(); invalidate(); });
             levelAnimator.start();
         }
