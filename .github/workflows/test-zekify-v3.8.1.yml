@@ -4,11 +4,6 @@ name: Build and verify Zekify v3.8.2 test APK
 # Prefer the newest feature head; stale validation runs may be canceled.
 # v3.8.2 verification is registered on the default branch; push runs build the exact triggering feature-branch commit.
 on:
-  push:
-    branches:
-      - feature/zekify-v3.8.2-optimization
-      - fix/zekify-v3.8.2-stream-launch
-      - feature/zekify-v3.8.2-overhaul
   workflow_dispatch:
 concurrency:
   group: zekify-v3.8.2-test-${{ github.ref }}
