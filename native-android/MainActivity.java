@@ -70,6 +70,11 @@ public class MainActivity extends FragmentActivity {
  private final Set<String> badgeRequests=Collections.synchronizedSet(new HashSet<>());
  private final java.util.concurrent.ConcurrentHashMap<String,java.util.concurrent.CopyOnWriteArrayList<java.lang.ref.WeakReference<FrameLayout>>> badgeWaiters=new java.util.concurrent.ConcurrentHashMap<>();
  private final ArrayList<JSONObject> matches=new ArrayList<>();
+ private final ArrayList<JSONObject> tvChannels=new ArrayList<>();
+ private boolean tvLoading=false;
+ private String tvCountry="ALL",tvCategory="all",tvQuery="";
+ private int tvLoadGeneration=0;
+
  private LinearLayout root,content,leagueRow;
  private FrameLayout motionHost;
  private ScrollView matchesScroll;
@@ -341,7 +346,7 @@ public class MainActivity extends FragmentActivity {
   LinearLayout bar=col();bar.setBackgroundColor(0xff101010);
   View line=new View(this);line.setBackgroundColor(0x24ffffff);bar.addView(line,new LinearLayout.LayoutParams(-1,dp(1)));
   LinearLayout items=row();pad(items,8,7,8,7);bar.addView(items,new LinearLayout.LayoutParams(-1,dp(64)));
-  String[][] destinations={{"home","Home","home"},{"discover","Discover","compass"},{"schedule","Schedule","calendar"},{"livescore","LiveScore","activity"}};
+  String[][] destinations={{"home","Home","home"},{"tv","TV","tv"},{"discover","Discover","compass"},{"schedule","Schedule","calendar"},{"livescore","LiveScore","activity"}};
   for(String[] item:destinations){
    boolean selectedTab=item[0].equals(active);LinearLayout cell=col();cell.setGravity(Gravity.CENTER);cell.setBackground(ripple(selectedTab?0xff2b211a:Color.TRANSPARENT,20));pad(cell,4,5,4,4);
    if("livescore".equals(item[0])){ImageView liveMark=new ImageView(this);liveMark.setScaleType(ImageView.ScaleType.FIT_CENTER);cell.addView(liveMark,new LinearLayout.LayoutParams(dp(25),dp(25)));loadLiveScoreMark(liveMark);}else{NativeIcon glyph=new NativeIcon(this,item[2],selectedTab?ORANGE:0xff9b9b9b);glyph.setClickable(false);cell.addView(glyph,new LinearLayout.LayoutParams(dp(23),dp(23)));}
@@ -360,6 +365,7 @@ public class MainActivity extends FragmentActivity {
   if(!"home".equals(target)&&selected!=null){stopInlinePlayback(false);selected=null;detail=null;selectedSources=null;}
   destination=target;
   if("home".equals(target)){home();renderLeagues();render();return;}
+  if("tv".equals(target)){renderTvPage();return;}
   root=col();root.setBackgroundColor(BG);
   LinearLayout header=row();pad(header,20,17,18,13);
   if("settings".equals(target)){
@@ -665,7 +671,82 @@ public class MainActivity extends FragmentActivity {
     safeScrollAdd(scroll,scrollContent);screen.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
     root=screen;setAnimatedScreen(screen);
    }
-  private void configureTeamName(TextView name){
+ 
+ private void renderTvPage(){
+  destination="tv";root=col();root.setBackgroundColor(BG);
+  LinearLayout header=row();header.setGravity(Gravity.CENTER_VERTICAL);pad(header,18,15,18,10);
+  LinearLayout titles=col();titles.addView(txt("ZEKIFY TV",20,Color.WHITE,true));TextView sub=txt("Live channels from LaCzek Stream",10,MUTED,false);LinearLayout.LayoutParams subp=new LinearLayout.LayoutParams(-1,-2);subp.topMargin=dp(2);titles.addView(sub,subp);header.addView(titles,new LinearLayout.LayoutParams(0,-2,1));
+  NativeIcon filter=new NativeIcon(this,"filter",Color.WHITE);filter.setContentDescription("Filter channels by country and category");filter.setBackground(ripple(0x22ffffff,16));LinearLayout.LayoutParams filterP=new LinearLayout.LayoutParams(dp(42),dp(42));header.addView(filter,filterP);filter.setOnClickListener(v->showTvFilters());
+  root.addView(header);
+  LinearLayout searchBox=row();searchBox.setGravity(Gravity.CENTER_VERTICAL);searchBox.setBackground(shape(0xff171717,18));pad(searchBox,13,0,13,0);
+  searchBox.addView(new NativeIcon(this,"search",MUTED),new LinearLayout.LayoutParams(dp(20),dp(20)));
+  EditText input=new EditText(this);input.setSingleLine(true);input.setTextColor(Color.WHITE);input.setHintTextColor(MUTED);input.setTextSize(13);input.setHint("Search channels");input.setBackgroundColor(Color.TRANSPARENT);input.setPadding(dp(10),0,0,0);input.setText(tvQuery);searchBox.addView(input,new LinearLayout.LayoutParams(0,dp(48),1));
+  LinearLayout.LayoutParams searchP=new LinearLayout.LayoutParams(-1,-2);searchP.setMargins(dp(16),dp(3),dp(16),dp(12));root.addView(searchBox,searchP);
+  input.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence c,int st,int count,int after){}public void onTextChanged(CharSequence c,int st,int before,int count){tvQuery=c.toString();renderTvChannels();}public void afterTextChanged(android.text.Editable e){}});
+  ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.setVerticalScrollBarEnabled(false);LinearLayout body=col();pad(body,16,0,16,18);scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+  TextView recommended=txt("RECOMMENDED CHANNELS",11,Color.WHITE,true);recommended.setLetterSpacing(.08f);body.addView(recommended);
+  TextView hint=txt("Discover live TV from around the world",10,MUTED,false);LinearLayout.LayoutParams hintP=new LinearLayout.LayoutParams(-1,-2);hintP.topMargin=dp(3);hintP.bottomMargin=dp(10);body.addView(hint,hintP);
+  LinearLayout grid=col();grid.setTag("tv_recommended_grid");body.addView(grid);
+  TextView all=txt("ALL CHANNELS",11,Color.WHITE,true);all.setLetterSpacing(.08f);LinearLayout.LayoutParams allP=new LinearLayout.LayoutParams(-1,-2);allP.topMargin=dp(18);allP.bottomMargin=dp(9);body.addView(all,allP);
+  LinearLayout list=col();list.setTag("tv_all_channels");body.addView(list);
+  root.addView(buildBottomNavigation("tv"));setAnimatedScreen(root);
+  if(tvChannels.isEmpty()&&!tvLoading)loadTvChannels();
+  renderTvChannels();
+ }
+ private void loadTvChannels(){
+  if(tvLoading)return;tvLoading=true;final int generation=++tvLoadGeneration;renderTvChannels();
+  shareIo.execute(()->{
+   ArrayList<JSONObject> result=new ArrayList<>();HttpURLConnection ch=null,st=null,lg=null;
+   try{
+    JSONArray channels,streams,logos;
+    ch=(HttpURLConnection)new URL("https://iptv-org.github.io/api/channels.json").openConnection();ch.setConnectTimeout(12000);ch.setReadTimeout(20000);ch.setRequestProperty("User-Agent","Zekify Android");
+    st=(HttpURLConnection)new URL("https://iptv-org.github.io/api/streams.json").openConnection();st.setConnectTimeout(12000);st.setReadTimeout(20000);st.setRequestProperty("User-Agent","Zekify Android");
+    lg=(HttpURLConnection)new URL("https://iptv-org.github.io/api/logos.json").openConnection();lg.setConnectTimeout(12000);lg.setReadTimeout(20000);lg.setRequestProperty("User-Agent","Zekify Android");
+    try(InputStream in=ch.getInputStream()){channels=new JSONArray(new String(readBytes(in),java.nio.charset.StandardCharsets.UTF_8));}
+    try(InputStream in=st.getInputStream()){streams=new JSONArray(new String(readBytes(in),java.nio.charset.StandardCharsets.UTF_8));}
+    try(InputStream in=lg.getInputStream()){logos=new JSONArray(new String(readBytes(in),java.nio.charset.StandardCharsets.UTF_8));}
+    HashMap<String,String> logoMap=new HashMap<>();for(int i=0;i<logos.length();i++){JSONObject x=logos.optJSONObject(i);if(x==null)continue;String id=x.optString("channel"),url=x.optString("url");if(!id.isEmpty()&&!url.isEmpty()&&!logoMap.containsKey(id))logoMap.put(id,url);}
+    HashMap<String,ArrayList<String>> streamMap=new HashMap<>();for(int i=0;i<streams.length();i++){JSONObject x=streams.optJSONObject(i);if(x==null)continue;String id=x.optString("channel"),url=x.optString("url");String low=url.toLowerCase(Locale.ROOT);if(id.isEmpty()||!url.startsWith("https://")||!(low.contains(".m3u8")||low.contains(".mpd")||low.contains("playlist")||low.contains("manifest"))||!x.optString("user_agent").isEmpty()||!x.optString("referrer").isEmpty())continue;ArrayList<String> urls=streamMap.get(id);if(urls==null){urls=new ArrayList<>();streamMap.put(id,urls);}if(!urls.contains(url)&&urls.size()<4)urls.add(url);}
+    for(int i=0;i<channels.length();i++){JSONObject c=channels.optJSONObject(i);if(c==null||c.optBoolean("closed"))continue;String id=c.optString("id");ArrayList<String> urls=streamMap.get(id);if(urls==null||urls.isEmpty())continue;JSONArray cats=c.optJSONArray("categories");JSONArray arr=new JSONArray();if(cats!=null)for(int j=0;j<cats.length();j++)arr.put(cats.optString(j));JSONArray sources=new JSONArray();for(String url:urls){JSONObject src=new JSONObject();src.put("url",url);src.put("type",url.toLowerCase(Locale.ROOT).contains(".mpd")?"dash":"hls");src.put("source","Live stream");sources.put(src);}JSONObject item=new JSONObject();item.put("id",id);item.put("name",c.optString("name",id));item.put("country",c.optString("country","INT"));item.put("categories",arr);item.put("logo",logoMap.get(id)==null?"":logoMap.get(id));item.put("url",urls.get(0));item.put("streams",sources);result.add(item);}
+   }catch(Exception error){android.util.Log.w("ZekifyTV","Could not load TV catalogue",error);}
+   finally{if(ch!=null)ch.disconnect();if(st!=null)st.disconnect();if(lg!=null)lg.disconnect();}
+   runOnUiThread(()->{if(generation!=tvLoadGeneration||isFinishing())return;tvChannels.clear();tvChannels.addAll(result);tvLoading=false;renderTvChannels();});
+  });
+ }
+ private byte[] readBytes(InputStream in)throws Exception{java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);return out.toByteArray();}
+ private String tvCountryName(String code){if(code==null||code.length()!=2)return "International";try{return new Locale("",code).getDisplayCountry(Locale.ENGLISH);}catch(Exception e){return code;}}
+ private void showTvFilters(){
+  TreeSet<String> countries=new TreeSet<>(),categories=new TreeSet<>();for(JSONObject c:tvChannels){String country=c.optString("country");if(country.length()==2)countries.add(country);JSONArray a=c.optJSONArray("categories");if(a!=null)for(int i=0;i<a.length();i++)categories.add(a.optString(i));}
+  ArrayList<String> options=new ArrayList<>();options.add("Country: All");for(String c:countries)options.add("Country: "+tvCountryName(c));options.add("Category: All");for(String c:categories)options.add("Category: "+c);
+  String[] values=options.toArray(new String[0]);new AlertDialog.Builder(this).setTitle("Filter channels").setItems(values,(d,which)->{String value=values[which];if(value.startsWith("Country:")){if(which==0)tvCountry="ALL";else{int index=which-1;int i=0;for(String c:countries){if(i++==index){tvCountry=c;break;}}}}else{if(value.equals("Category: All"))tvCategory="all";else tvCategory=value.substring(10);}renderTvChannels();}).setNegativeButton("Close",null).show();
+ }
+ private void renderTvChannels(){
+  if(root==null||!"tv".equals(destination))return;LinearLayout body=null;for(int i=0;i<root.getChildCount();i++)if(root.getChildAt(i) instanceof ScrollView){View child=((ScrollView)root.getChildAt(i)).getChildAt(0);if(child instanceof LinearLayout)body=(LinearLayout)child;}
+  if(body==null)return;LinearLayout grid=null,list=null;for(int i=0;i<body.getChildCount();i++){View v=body.getChildAt(i);if(v instanceof LinearLayout&&"tv_recommended_grid".equals(v.getTag()))grid=(LinearLayout)v;if(v instanceof LinearLayout&&"tv_all_channels".equals(v.getTag()))list=(LinearLayout)v;}
+  if(grid==null||list==null)return;grid.removeAllViews();list.removeAllViews();
+  ArrayList<JSONObject> filtered=new ArrayList<>();for(JSONObject c:tvChannels){if(!"ALL".equals(tvCountry)&&!tvCountry.equals(c.optString("country")))continue;if(!"all".equals(tvCategory)){JSONArray a=c.optJSONArray("categories");boolean found=false;if(a!=null)for(int i=0;i<a.length();i++)if(tvCategory.equalsIgnoreCase(a.optString(i)))found=true;if(!found)continue;}String name=c.optString("name").toLowerCase(Locale.ROOT);if(!tvQuery.trim().isEmpty()&&!name.contains(tvQuery.trim().toLowerCase(Locale.ROOT)))continue;filtered.add(c);}
+  int rec=Math.min(24,filtered.size());for(int i=0;i<rec;i+=4){LinearLayout row=row();row.setGravity(Gravity.CENTER_VERTICAL);for(int j=i;j<Math.min(i+4,rec);j++)row.addView(tvChannelTile(filtered.get(j)),new LinearLayout.LayoutParams(0,-2,1));grid.addView(row);}
+  for(int i=0;i<filtered.size();i++){JSONObject c=filtered.get(i);LinearLayout item=row();item.setGravity(Gravity.CENTER_VERTICAL);item.setBackground(ripple(0xff151a24,16));pad(item,10,8,10,8);LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,dp(64));ip.bottomMargin=dp(7);list.addView(item,ip);ImageView logo=new ImageView(this);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);logo.setBackground(shape(0xff202633,40));item.addView(logo,new LinearLayout.LayoutParams(dp(46),dp(46)));loadTvLogo(logo,c);LinearLayout words=col();LinearLayout.LayoutParams wp=new LinearLayout.LayoutParams(0,-2,1);wp.leftMargin=dp(11);item.addView(words,wp);words.addView(txt(c.optString("name"),12,Color.WHITE,true));words.addView(txt(tvCountryName(c.optString("country"))+"  ·  "+tvFirstCategory(c),9,MUTED,false));item.addView(new NativeIcon(this,"play",0xffb9c3d4),new LinearLayout.LayoutParams(dp(22),dp(22)));item.setOnClickListener(v->playTvChannel(c));}
+  if(tvLoading&&tvChannels.isEmpty())list.addView(txt("Loading live channels…",12,MUTED,false));else if(filtered.isEmpty())list.addView(txt(tvChannels.isEmpty()?"No channels could be loaded. Check your connection.":"No channels match these filters.",12,MUTED,false));
+ }
+ private String tvFirstCategory(JSONObject c){JSONArray a=c.optJSONArray("categories");return a==null||a.length()==0?"General":a.optString(0);}
+ private View tvChannelTile(JSONObject channel){
+  LinearLayout tile=col();tile.setGravity(Gravity.CENTER);tile.setBackground(ripple(0xff151a24,18));pad(tile,5,8,5,7);
+  FrameLayout circle=new FrameLayout(this);circle.setBackground(shape(0xff202633,60));ImageView logo=new ImageView(this);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(dp(54),dp(54),Gravity.CENTER);circle.addView(logo,lp);tile.addView(circle,new LinearLayout.LayoutParams(dp(66),dp(66)));loadTvLogo(logo,channel);
+  TextView name=txt(channel.optString("name"),9,Color.WHITE,true);name.setGravity(Gravity.CENTER);name.setMaxLines(2);name.setEllipsize(TextUtils.TruncateAt.END);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,dp(28));np.topMargin=dp(4);tile.addView(name,np);tile.setOnClickListener(v->playTvChannel(channel));return tile;
+ }
+ private void loadTvLogo(ImageView target,JSONObject channel){
+  String url=channel.optString("logo");if(url.isEmpty()){target.setImageDrawable(null);return;}target.setTag(url);
+  imageIo.execute(()->{Bitmap bitmap=null;HttpURLConnection connection=null;try{connection=(HttpURLConnection)new URL(url).openConnection();connection.setConnectTimeout(5000);connection.setReadTimeout(7000);connection.setInstanceFollowRedirects(true);try(InputStream in=connection.getInputStream()){bitmap=BitmapFactory.decodeStream(in);}}catch(Exception ignored){}finally{if(connection!=null)connection.disconnect();}Bitmap b=bitmap;if(b!=null&&!isFinishing())runOnUiThread(()->{if(url.equals(target.getTag()))target.setImageBitmap(b);});});
+ }
+ private void playTvChannel(JSONObject channel){
+  try{selected=new JSONObject();selected.put("id","tv-"+channel.optString("id"));selected.put("eventName",channel.optString("name"));selected.put("title",channel.optString("name"));selected.put("status","live");selectedSources=channel.optJSONArray("streams");if(selectedSources==null||selectedSources.length()==0){selectedSources=new JSONArray();JSONObject src=new JSONObject();src.put("url",channel.optString("url"));src.put("type","hls");selectedSources.put(src);}selectedSourceIndex=0;destination="tv";renderTvPlaybackScreen();startInlineSource(0);}catch(Exception e){Toast.makeText(this,"Could not open this channel.",Toast.LENGTH_SHORT).show();}
+ }
+ private void renderTvPlaybackScreen(){
+  root=col();root.setBackgroundColor(BG);LinearLayout header=row();header.setGravity(Gravity.CENTER_VERTICAL);pad(header,16,12,16,10);NativeIcon back=new NativeIcon(this,"back",Color.WHITE);header.addView(back,new LinearLayout.LayoutParams(dp(38),dp(38)));back.setOnClickListener(v->{stopInlinePlayback(true);selected=null;selectedSources=null;renderTvPage();});LinearLayout title=col();LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,-2,1);tp.leftMargin=dp(10);header.addView(title,tp);title.addView(txt("NOW PLAYING",9,MUTED,true));title.addView(txt(matchTitle(selected),15,Color.WHITE,true));root.addView(header);root.addView(buildInlinePlayer(),new LinearLayout.LayoutParams(-1,-2));TextView note=txt("Live TV  ·  LaCzek Stream",10,MUTED,false);note.setGravity(Gravity.CENTER);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2);np.topMargin=dp(12);root.addView(note,np);root.addView(buildBottomNavigation("tv"));setAnimatedScreen(root);
+ }
+
+ private void configureTeamName(TextView name){
   name.setSingleLine(true);name.setMaxLines(1);name.setEllipsize(TextUtils.TruncateAt.MARQUEE);
   name.setMarqueeRepeatLimit(-1);name.setSelected(true);name.setHorizontallyScrolling(true);name.setFocusable(true);
  }
@@ -688,6 +769,7 @@ public class MainActivity extends FragmentActivity {
    TextView home=txt(team(m,"home"),11,Color.WHITE,true);configureTeamName(home);home.setIncludeFontPadding(false);home.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);
    LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(0,dp(34),1f);hp.leftMargin=dp(5);teams.addView(home,hp);
    LinearLayout centre=col();centre.setGravity(Gravity.CENTER);LinearLayout.LayoutParams centreP=new LinearLayout.LayoutParams(dp(64),dp(42));teams.addView(centre,centreP);
+   if(live){NativeIcon broadcast=new NativeIcon(this,"broadcast",0xffff7168);broadcast.setClickable(false);LinearLayout.LayoutParams broadcastP=new LinearLayout.LayoutParams(dp(18),dp(18));broadcastP.bottomMargin=dp(2);centre.addView(broadcast,broadcastP);android.animation.ObjectAnimator pulse=android.animation.ObjectAnimator.ofFloat(broadcast,"alpha",0.38f,1f);pulse.setDuration(850L);pulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);pulse.setRepeatMode(android.animation.ValueAnimator.REVERSE);pulse.start();}
    TextView centreLabel=txt(live?"LIVE":finished?"FT":new java.text.SimpleDateFormat("h:mm a",Locale.getDefault()).format(new Date(Math.max(0,m.optLong("date",0)))),live?9:12,live?0xffff7168:finished?MUTED:0xff55c7ff,true);centreLabel.setGravity(Gravity.CENTER);centreLabel.setSingleLine(true);centre.addView(centreLabel);
    if(upcoming){TextView matchDate=txt(m.optLong("date",0)>0?new java.text.SimpleDateFormat("dd/MM/yyyy",Locale.getDefault()).format(new Date(m.optLong("date",0))):"Date TBC",8,MUTED,false);matchDate.setGravity(Gravity.CENTER);LinearLayout.LayoutParams dateP=new LinearLayout.LayoutParams(-1,-2);dateP.topMargin=dp(2);centre.addView(matchDate,dateP);}
    TextView away=txt(team(m,"away"),11,Color.WHITE,true);configureTeamName(away);away.setIncludeFontPadding(false);away.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);
@@ -1342,6 +1424,7 @@ public class MainActivity extends FragmentActivity {
   @Override protected void onDraw(Canvas canvas){super.onDraw(canvas);float side=Math.min(getWidth(),getHeight());canvas.save();canvas.translate((getWidth()-side)/2f,(getHeight()-side)/2f);canvas.scale(side/24f,side/24f);paint.setStyle(Paint.Style.STROKE);Path p=new Path();
    switch(name){
     case "broadcast":canvas.drawCircle(12,12,2,paint);canvas.drawArc(5,5,19,19,-55,110,false,paint);canvas.drawArc(5,5,19,19,125,110,false,paint);canvas.drawArc(1,1,23,23,-55,110,false,paint);canvas.drawArc(1,1,23,23,125,110,false,paint);break;
+    case "tv":canvas.drawRoundRect(2,6,22,19,2,2,paint);canvas.drawLine(8,22,16,22,paint);canvas.drawLine(12,19,12,22,paint);canvas.drawLine(8,3,12,6,paint);canvas.drawLine(16,3,12,6,paint);break;
      case "heart":case "heart-filled":p.moveTo(12,21);p.cubicTo(10,19,3,13,3,8);p.cubicTo(3,3,9,2,12,7);p.cubicTo(15,2,21,3,21,8);p.cubicTo(21,13,14,19,12,21);p.close();if(name.equals("heart-filled")){paint.setStyle(Paint.Style.FILL);canvas.drawPath(p,paint);paint.setStyle(Paint.Style.STROKE);}else canvas.drawPath(p,paint);break;
     case "home":p.moveTo(3,11);p.lineTo(12,4);p.lineTo(21,11);p.moveTo(5,10);p.lineTo(5,20);p.lineTo(19,20);p.lineTo(19,10);p.moveTo(10,20);p.lineTo(10,14);p.lineTo(14,14);p.lineTo(14,20);canvas.drawPath(p,paint);break;
     case "compass":canvas.drawCircle(12,12,9,paint);p.moveTo(15.5f,8.5f);p.lineTo(13,13);p.lineTo(8.5f,15.5f);p.lineTo(11,11);p.close();canvas.drawPath(p,paint);break;
