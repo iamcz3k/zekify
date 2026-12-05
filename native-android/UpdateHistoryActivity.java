@@ -125,7 +125,7 @@ public final class UpdateHistoryActivity extends Activity {
         boolean currentVersionPublished = false;
         for (int i = 0; i < releases.length(); i++) {
             JSONObject item = releases.optJSONObject(i);
-            if (item != null && safeVersion(item.optString("tag_name", "")).replaceFirst("^[vV]", "").equals("3.8.3")) currentVersionPublished = true;
+            if (item != null && (safeVersion(item.optString("tag_name", "")).replaceFirst("^[vV]", "").equals("3.8.3") || safeVersion(item.optString("name", "")).toLowerCase(Locale.ROOT).contains("3.8.3"))) currentVersionPublished = true;
         }
         boolean previewAdded = !currentVersionPublished;
         if (previewAdded) addPreviewEntry();
