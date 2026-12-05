@@ -287,7 +287,8 @@ for (const icon of [
 const mainActivityPath = root + "/MainActivity.java";
 let mainActivity = await readFile(mainActivityPath, "utf8");
 mainActivity = mainActivity.replace("@Override public void onCreate(Bundle b){super.onCreate(b);appPrefs=", "@Override public void onCreate(Bundle b){super.onCreate(b);appPrefs=");
-mainActivity = mainActivity.replace("installCrashRecorder();startFreezeWatchdog();dataUsageIo.execute(this::recordPreviousAnrIfPresent);pendingMatchId=", "installCrashRecorder();startFreezeWatchdog();dataUsageIo.execute(this::recordPreviousAnrIfPresent);if(!SecurityGuard.verify(this)){SecurityGuard.showBlocked(this);return;}pendingMatchId=");
+mainActivity = mainActivity.replace('appPrefs=getSharedPreferences("zekify_cache",MODE_PRIVATE);', 'appPrefs=getSharedPreferences("zekify_cache",MODE_PRIVATE);appPrefs.edit().putLong("updater_last_auto_check",System.currentTimeMillis()).apply();checkForUpdates(false);');
+if (!mainActivity.includes("if(!SecurityGuard.verify(this))")) { const gateAnchor = "super.onCreate(b);"; if (!mainActivity.includes(gateAnchor)) throw new Error("MainActivity onCreate security-gate anchor is missing"); mainActivity = mainActivity.replace(gateAnchor, gateAnchor + "if(!SecurityGuard.verify(this)){SecurityGuard.showBlocked(this);return;}"); }
 mainActivity = mainActivity.replace("@Override protected void onResume(){super.onResume();try{dataUsageIo.execute(()->DataUsageTracker.sample(MainActivity.this));}catch(java.util.concurrent.RejectedExecutionException ignored){}", "@Override protected void onResume(){super.onResume();if(!SecurityGuard.verify(this)){SecurityGuard.showBlocked(this);return;}try{dataUsageIo.execute(()->DataUsageTracker.sample(MainActivity.this));}catch(java.util.concurrent.RejectedExecutionException ignored){}");
 mainActivity = mainActivity.replace(
  'private String team(JSONObject m,String side){JSONObject teams=m.optJSONObject("teams"),t=teams==null?null:teams.optJSONObject(side);return t==null?"Team":t.optString("name","Team");}',
@@ -303,13 +304,10 @@ mainActivity = mainActivity.replace(
 );
 if (mainActivity.includes('scheduled.setOnClickListener(v->{dialog.dismiss();showScheduledMatches();});') && !mainActivity.includes('ScrollView menuScroll=new ScrollView(this)')) throw new Error("Scrollable legacy menu patch did not apply");
 if (!mainActivity.includes('private String team(JSONObject m,String side)')) throw new Error("Team-name resolver is missing");
-mainActivity = mainActivity.replace(
- 'private Dialog startupDialog;',
- 'private Dialog startupDialog;\n private boolean updateCheckStarted=false;'
-);
+
 mainActivity = mainActivity.replace(
  'private void hideStartupSplash(){if(startupDialog!=null&&startupDialog.isShowing()){startupDialog.dismiss();startupDialog=null;}queueUpdatesPrompt();}',
- 'private void hideStartupSplash(){if(startupDialog!=null&&startupDialog.isShowing()){startupDialog.dismiss();startupDialog=null;}queueUpdatesPrompt();if(!updateCheckStarted){updateCheckStarted=true;new Handler(Looper.getMainLooper()).postDelayed(()->checkForUpdates(false),900L);}}\n private void checkForUpdates(boolean manual){ZekifyUpdateManager.check(this,(update,error)->{if(isFinishing())return;if(update!=null){String notes=update.notes==null?"Bug fixes and improvements.":update.notes;if(notes.length()>900)notes=notes.substring(0,900)+"…";ZekifyUpdateManager.showRequiredUpdate(this,update);}else if(manual){Toast.makeText(this,error==null?"Zekify is up to date.":error,Toast.LENGTH_LONG).show();}});}'
+ 'private void hideStartupSplash(){if(startupDialog!=null&&startupDialog.isShowing()){startupDialog.dismiss();startupDialog=null;}queueUpdatesPrompt();}'
 );
 mainActivity = mainActivity.replace(
  'scheduled.setOnClickListener(v->{dialog.dismiss();showScheduledMatches();});',
