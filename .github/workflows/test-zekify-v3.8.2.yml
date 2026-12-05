@@ -323,7 +323,9 @@ jobs:
           grep -q 'recoverAfterProcessDeath' native-android/ZekifyDndController.java
           grep -q 'NotificationManager.INTERRUPTION_FILTER_PRIORITY' native-android/ZekifyDndController.java
           grep -q 'tryNextSourceSilently' native-android/PlayerActivity.java
-          grep -q 'portraitOrientation' native-android/PlayerActivity.java
+          grep -q 'reverseLandscapeOrientation' native-android/PlayerActivity.java
+          grep -q 'SCREEN_ORIENTATION_REVERSE_LANDSCAPE' native-android/PlayerActivity.java
+          ! grep -q 'SCREEN_ORIENTATION_PORTRAIT' native-android/PlayerActivity.java
           grep -q 'DataUsageTracker.sample' native-android/MainActivity.java
           grep -q 'class SpeedGaugeView' native-android/MainActivity.java
           grep -q 'speed_test_history' native-android/MainActivity.java
@@ -336,7 +338,6 @@ jobs:
           grep -q 'dailyBreakdown' native-android/DataUsageTracker.java
           grep -q 'formatUsageDuration' native-android/MainActivity.java
           grep -q 'togglePlayerOrientation' native-android/PlayerActivity.java
-          grep -q 'SCREEN_ORIENTATION_PORTRAIT' native-android/PlayerActivity.java
           grep -q 'zekify_ic_rotate.xml' scripts/patch-native-android.mjs
           ! grep -q 'renderTvPage' native-android/MainActivity.java
           ! grep -q 'tvChannels' native-android/MainActivity.java
