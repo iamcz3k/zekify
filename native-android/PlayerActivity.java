@@ -648,7 +648,11 @@ public class PlayerActivity extends FragmentActivity {
         playbackControls.addView(fitButton, new LinearLayout.LayoutParams(dp(38), dp(44)));
         fitButton.setOnClickListener(v -> toggleResizeMode());
         View rotateButton = playerIconButton("rotate", "Rotate screen");
-        playbackControls.addView(rotateButton, new LinearLayout.LayoutParams(dp(38), dp(44)));
+        if (rotateButton instanceof ViewGroup && ((ViewGroup) rotateButton).getChildCount() > 0) {
+            View rotateGlyph = ((ViewGroup) rotateButton).getChildAt(0);
+            rotateGlyph.setLayoutParams(new FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER));
+        }
+        playbackControls.addView(rotateButton, new LinearLayout.LayoutParams(dp(34), dp(40)));
         rotateButton.setOnClickListener(v -> togglePlayerOrientation());
         FrameLayout.LayoutParams playbackParams = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         playbackParams.bottomMargin = dp(62);

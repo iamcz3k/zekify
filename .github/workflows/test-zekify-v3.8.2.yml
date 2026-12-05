@@ -1,12 +1,12 @@
-name: Build and verify Zekify v3.8.2 test APK
+name: Build and verify Zekify v3.8.3 test APK
 # This workflow is registered on the default branch and builds the exact feature-branch commit that triggers it.
 on:
   push:
     branches:
-      - feature/zekify-v3.8.2-overhaul
+      - feature/zekify-v3.8.3-overhaul
   workflow_dispatch:
 concurrency:
-  group: zekify-v3.8.2-native-test-${{ github.ref }}
+  group: zekify-v3.8.3-native-test-${{ github.ref }}
   cancel-in-progress: false
 permissions:
   contents: read
@@ -277,10 +277,10 @@ jobs:
           PY
       - name: Set test package version
         run: |
-          sed -i 's/versionCode 1/versionCode 384/' android/app/build.gradle
-          sed -i 's/versionName "1.0"/versionName "3.8.2"/' android/app/build.gradle
-          grep -q 'versionCode 384' android/app/build.gradle
-          grep -q 'versionName "3.8.2"' android/app/build.gradle
+          sed -i 's/versionCode 1/versionCode 385/' android/app/build.gradle
+          sed -i 's/versionName "1.0"/versionName "3.8.3"/' android/app/build.gradle
+          grep -q 'versionCode 385' android/app/build.gradle
+          grep -q 'versionName "3.8.3"' android/app/build.gradle
       - name: Verify crash, freeze, backend, and minimize fixes
         run: |
           grep -q 'startFreezeWatchdog' native-android/MainActivity.java
@@ -314,9 +314,9 @@ jobs:
           ! grep -q 'getDirectFotmob' native-android/LiveScoreActivity.java
           grep -q 'zekify_ic_minimize.xml' scripts/patch-native-android.mjs
           grep -q 'playerIconButton("minimize"' native-android/PlayerActivity.java
-      - name: Verify complete v3.8.2 feature set
+      - name: Verify complete v3.8.3 feature set
         run: |
-          test "$(node -p "require('./package.json').version")" = "3.8.2"
+          test "$(node -p "require('./package.json').version")" = "3.8.3"
           grep -q 'resumeInstall(this)' scripts/patch-native-android.mjs
           grep -q 'ACTION_MANAGE_UNKNOWN_APP_SOURCES' native-android/ZekifyUpdateManager.java
           grep -q 'canRequestPackageInstalls' native-android/ZekifyUpdateManager.java
@@ -326,6 +326,9 @@ jobs:
           grep -q 'reverseLandscapeOrientation' native-android/PlayerActivity.java
           grep -q 'SCREEN_ORIENTATION_REVERSE_LANDSCAPE' native-android/PlayerActivity.java
           ! grep -q 'SCREEN_ORIENTATION_PORTRAIT' native-android/PlayerActivity.java
+          grep -q 'tabs.setBackgroundColor(Color.TRANSPARENT)' native-android/MainActivity.java
+          grep -q 'new FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER)' native-android/PlayerActivity.java
+          grep -q 'equals("3.8.3")' native-android/UpdateHistoryActivity.java
           grep -q 'DataUsageTracker.sample' native-android/MainActivity.java
           grep -q 'class SpeedGaugeView' native-android/MainActivity.java
           grep -q 'speed_test_history' native-android/MainActivity.java
@@ -399,29 +402,29 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk ../Zekify-v3.8.2-test.apk
+          cp app/build/outputs/apk/release/app-release.apk ../Zekify-v3.8.3-test.apk
           cd ..
           rm -f android/zekify-release.jks
-          test -s Zekify-v3.8.2-test.apk
+          test -s Zekify-v3.8.3-test.apk
       - name: Verify production signing certificate and package version
         run: |
           set -o pipefail
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs Zekify-v3.8.2-test.apk | tee signing-certificate.txt
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs Zekify-v3.8.3-test.apk | tee signing-certificate.txt
           CERT="$(awk '/Signer #1 certificate SHA-256 digest:/ {print $NF; exit}' signing-certificate.txt)"
           test "$CERT" = "f8f7f6f4ee9dabfb6004af5862edffbe78fd48622d90a8ac6eb79128a63f7119"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Zekify-v3.8.2-test.apk | grep "versionCode='384' versionName='3.8.2'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Zekify-v3.8.3-test.apk | grep "versionCode='385' versionName='3.8.3'"
       - name: Report APK size against 20 MB target
         run: |
-          SIZE_BYTES="$(stat -c%s Zekify-v3.8.2-test.apk)"
+          SIZE_BYTES="$(stat -c%s Zekify-v3.8.3-test.apk)"
           SIZE_MB="$(awk -v bytes="$SIZE_BYTES" 'BEGIN { printf "%.2f", bytes / 1048576 }')"
-          echo "Zekify v3.8.2 test APK: ${SIZE_MB} MB"
+          echo "Zekify v3.8.3 test APK: ${SIZE_MB} MB"
           if [ "$SIZE_BYTES" -gt $((20 * 1024 * 1024)) ]; then
             echo "::warning::APK is above the 20 MB target; review bundled assets before testing."
           fi
-      - name: Upload signed v3.8.2 test APK
+      - name: Upload signed v3.8.3 test APK
         uses: actions/upload-artifact@v4
         with:
-          name: zekify-v3.8.2-test
-          path: Zekify-v3.8.2-test.apk
+          name: zekify-v3.8.3-test
+          path: Zekify-v3.8.3-test.apk
           if-no-files-found: error
           retention-days: 14
