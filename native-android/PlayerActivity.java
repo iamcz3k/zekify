@@ -121,7 +121,7 @@ public class PlayerActivity extends FragmentActivity {
     private boolean controlsVisible = true;
     private boolean screenLocked = false;
     private boolean muted = false;
-    private boolean portraitOrientation = false;
+    private boolean reverseLandscapeOrientation = false;
     private int previousInterruptionFilter = NotificationManager.INTERRUPTION_FILTER_ALL;
     private final Handler dataUsageHandler = new Handler(Looper.getMainLooper());
     private final Runnable dataUsageTicker = new Runnable() { @Override public void run() { DataUsageTracker.sample(PlayerActivity.this); if (!isFinishing()) dataUsageHandler.postDelayed(this, 10000L); } };
@@ -722,9 +722,9 @@ public class PlayerActivity extends FragmentActivity {
         });
     }
     private void togglePlayerOrientation() {
-        portraitOrientation = !portraitOrientation;
-        setRequestedOrientation(portraitOrientation
-            ? ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        reverseLandscapeOrientation = !reverseLandscapeOrientation;
+        setRequestedOrientation(reverseLandscapeOrientation
+            ? ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
             : ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
         if (Build.VERSION.SDK_INT >= 21 && root != null) {
             root.animate().cancel();
