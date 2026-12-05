@@ -164,7 +164,7 @@ public class PlayerActivity extends FragmentActivity {
         }
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
-        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
         hideBars();
         try {
             sources = new JSONArray(getIntent().getStringExtra("sources"));
@@ -724,8 +724,8 @@ public class PlayerActivity extends FragmentActivity {
     private void togglePlayerOrientation() {
         portraitOrientation = !portraitOrientation;
         setRequestedOrientation(portraitOrientation
-            ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-            : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+            ? ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            : ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
         if (Build.VERSION.SDK_INT >= 21 && root != null) {
             root.animate().cancel();
             root.setAlpha(.96f);
