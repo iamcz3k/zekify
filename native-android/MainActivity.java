@@ -351,7 +351,7 @@ public class MainActivity extends FragmentActivity {
     View glyph=new NativeIcon(this,item[2],selectedTab?Color.WHITE:0xffc3cbd6);glyph.setClickable(false);
     cell.addView(glyph,new LinearLayout.LayoutParams(dp(23),dp(23)));
     if(selectedTab){TextView label=txt(item[1],11,Color.WHITE,true);label.setGravity(Gravity.CENTER);LinearLayout.LayoutParams labelP=new LinearLayout.LayoutParams(-2,-2);labelP.leftMargin=dp(7);cell.addView(label,labelP);}
-    LinearLayout.LayoutParams cellP=new LinearLayout.LayoutParams(0,dp(48),selectedTab?1.5f:1f);cellP.leftMargin=dp(2);cellP.rightMargin=dp(2);glass.addView(cell,cellP);
+    LinearLayout.LayoutParams cellP=new LinearLayout.LayoutParams(0,dp(48),selectedTab?1.8f:.9f);cellP.leftMargin=dp(2);cellP.rightMargin=dp(2);glass.addView(cell,cellP);
     if(selectedTab){cell.setScaleX(.94f);cell.setScaleY(.94f);cell.setAlpha(.8f);cell.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(240L).setInterpolator(new android.view.animation.OvershootInterpolator(1.05f)).start();}
     cell.setOnClickListener(v->{if("livescore".equals(item[0]))startActivity(new Intent(this,LiveScoreActivity.class));else showDestination(item[0]);});
    }
