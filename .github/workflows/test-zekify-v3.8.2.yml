@@ -323,7 +323,7 @@ jobs:
           grep -q 'recoverAfterProcessDeath' native-android/ZekifyDndController.java
           grep -q 'NotificationManager.INTERRUPTION_FILTER_PRIORITY' native-android/ZekifyDndController.java
           grep -q 'tryNextSourceSilently' native-android/PlayerActivity.java
-          grep -q 'float density=getResources().getDisplayMetrics().density' native-android/PlayerActivity.java
+          grep -q 'portraitOrientation' native-android/PlayerActivity.java
           grep -q 'DataUsageTracker.sample' native-android/MainActivity.java
           grep -q 'class SpeedGaugeView' native-android/MainActivity.java
           grep -q 'speed_test_history' native-android/MainActivity.java
