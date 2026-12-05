@@ -55,6 +55,8 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class PlayerActivity extends FragmentActivity {
     static ExoPlayer transferredPlayer;
@@ -124,7 +126,8 @@ public class PlayerActivity extends FragmentActivity {
     private boolean reverseLandscapeOrientation = false;
     private int previousInterruptionFilter = NotificationManager.INTERRUPTION_FILTER_ALL;
     private final Handler dataUsageHandler = new Handler(Looper.getMainLooper());
-    private final Runnable dataUsageTicker = new Runnable() { @Override public void run() { DataUsageTracker.sample(PlayerActivity.this); if (!isFinishing()) dataUsageHandler.postDelayed(this, 10000L); } };
+    private final ExecutorService dataUsageIo = Executors.newSingleThreadExecutor();
+    private final Runnable dataUsageTicker = new Runnable() { @Override public void run() { try { dataUsageIo.execute(() -> DataUsageTracker.sample(PlayerActivity.this)); } catch (java.util.concurrent.RejectedExecutionException ignored) { } if (!isFinishing()) dataUsageHandler.postDelayed(this, 10000L); } };
     private View lockButton, muteButton, unlockButton, playPauseButton;
     private LinearLayout playbackControls;
     private boolean webViewPlaying = true;
@@ -164,7 +167,7 @@ public class PlayerActivity extends FragmentActivity {
         }
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
-        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         hideBars();
         try {
             sources = new JSONArray(getIntent().getStringExtra("sources"));
@@ -195,7 +198,8 @@ public class PlayerActivity extends FragmentActivity {
         else showError("No stream sources are available.");
         if (player != null || (webView != null && webView.getVisibility() == View.VISIBLE) || sources.length() > 0) {
             String usageMatchId = getIntent().getStringExtra("matchId");
-            DataUsageTracker.startSession(this, usageMatchId == null ? matchTitle : usageMatchId, matchTitle);
+            final String trackedMatchId = usageMatchId == null ? matchTitle : usageMatchId;
+            dataUsageIo.execute(() -> DataUsageTracker.startSession(PlayerActivity.this, trackedMatchId, matchTitle));
         }
         if (getIntent().getBooleanExtra("lockOnOpen", false)) lockScreen();
     }
@@ -729,7 +733,7 @@ public class PlayerActivity extends FragmentActivity {
         reverseLandscapeOrientation = !reverseLandscapeOrientation;
         setRequestedOrientation(reverseLandscapeOrientation
             ? ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
-            : ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+            : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         if (Build.VERSION.SDK_INT >= 21 && root != null) {
             root.animate().cancel();
             root.setAlpha(.96f);
@@ -1860,7 +1864,8 @@ public class PlayerActivity extends FragmentActivity {
     @Override
     protected void onDestroy() {
         dataUsageHandler.removeCallbacksAndMessages(null);
-        DataUsageTracker.stopSession(this);
+        try { dataUsageIo.execute(() -> DataUsageTracker.stopSession(PlayerActivity.this)); } catch (java.util.concurrent.RejectedExecutionException ignored) { }
+        dataUsageIo.shutdown();
         webLoadHandler.removeCallbacksAndMessages(null);
         timelineHandler.removeCallbacksAndMessages(null);
         if (connectivityManager != null && networkCallback != null) {
