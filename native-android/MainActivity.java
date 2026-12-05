@@ -341,7 +341,7 @@ public class MainActivity extends FragmentActivity {
  private View buildBottomNavigation(String active){
    FrameLayout dock=new FrameLayout(this);dock.setBackgroundColor(Color.TRANSPARENT);
    LinearLayout glass=row();glass.setGravity(Gravity.CENTER);glass.setOrientation(LinearLayout.HORIZONTAL);
-   android.graphics.drawable.GradientDrawable glassBg=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xe83c4655,0xe1262e3c,0xe51b222e});
+   android.graphics.drawable.GradientDrawable glassBg=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xc83c4655,0x9c202938,0xb518202c});
    glassBg.setCornerRadius(dp(34));glassBg.setStroke(dp(1),0x66ffffff);glass.setBackground(glassBg);glass.setElevation(dp(16));glass.setClipToOutline(true);pad(glass,7,6,7,6);
    String[][] destinations={{"home","Home","home"},{"discover","Discover","compass"},{"schedule","Schedule","calendar"},{"livescore","LiveScore","activity"}};
    for(String[] item:destinations){
