@@ -336,7 +336,7 @@ jobs:
           grep -q 'dailyBreakdown' native-android/DataUsageTracker.java
           grep -q 'formatUsageDuration' native-android/MainActivity.java
           grep -q 'togglePlayerOrientation' native-android/PlayerActivity.java
-          grep -q 'SCREEN_ORIENTATION_SENSOR_PORTRAIT' native-android/PlayerActivity.java
+          grep -q 'SCREEN_ORIENTATION_PORTRAIT' native-android/PlayerActivity.java
           grep -q 'zekify_ic_rotate.xml' scripts/patch-native-android.mjs
           ! grep -q 'renderTvPage' native-android/MainActivity.java
           ! grep -q 'tvChannels' native-android/MainActivity.java
