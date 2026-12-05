@@ -254,8 +254,7 @@ const drawableRoot = "android/app/src/main/res/drawable";
 await mkdir(drawableRoot, {recursive:true});
 for (const icon of [
  "zekify_ic_home_menu.xml",
- "zekify_ic_tv.xml",
- "zekify_ic_filter.xml",
+ "zekify_ic_rotate.xml",
  "zekify_ic_broadcast.xml",
  "zekify_ic_back.xml",
  "zekify_ic_refresh.xml",
