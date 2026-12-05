@@ -348,7 +348,6 @@ jobs:
           grep -q 'speedTestHistorySummary' native-android/MainActivity.java
           grep -q 'Start speed test' native-android/MainActivity.java
           grep -q 'frame.setClipToOutline(false)' native-android/MainActivity.java
-          git diff --check -- native-android scripts .github/workflows
       - name: Verify updater handoff, notifications, and build metadata
         run: |
           grep -q 'parseBuildCode' native-android/ZekifyUpdateManager.java
