@@ -348,7 +348,7 @@ public class MainActivity extends FragmentActivity {
     boolean selectedTab=item[0].equals(active);LinearLayout cell=row();cell.setGravity(Gravity.CENTER);cell.setOrientation(LinearLayout.HORIZONTAL);
     android.graphics.drawable.GradientDrawable selectedBg=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0x66ffffff,0x22ffffff});selectedBg.setCornerRadius(dp(26));selectedBg.setStroke(dp(1),0x55ffffff);
     if(selectedTab)cell.setBackground(selectedBg);else cell.setBackground(ripple(0x22ffffff,24));pad(cell,selectedTab?13:0,0,selectedTab?13:0,0);
-    View glyph;if("livescore".equals(item[0])){ImageView liveMark=new ImageView(this);liveMark.setScaleType(ImageView.ScaleType.FIT_CENTER);liveMark.setImageResource(R.drawable.zekify_ic_activity);liveMark.setColorFilter(selectedTab?Color.WHITE:0xffc3cbd6);glyph=liveMark;}else{NativeIcon icon=new NativeIcon(this,item[2],selectedTab?Color.WHITE:0xffc3cbd6);icon.setClickable(false);glyph=icon;}
+    View glyph=new NativeIcon(this,item[2],selectedTab?Color.WHITE:0xffc3cbd6);glyph.setClickable(false);
     cell.addView(glyph,new LinearLayout.LayoutParams(dp(23),dp(23)));
     if(selectedTab){TextView label=txt(item[1],11,Color.WHITE,true);label.setGravity(Gravity.CENTER);LinearLayout.LayoutParams labelP=new LinearLayout.LayoutParams(-2,-2);labelP.leftMargin=dp(7);cell.addView(label,labelP);}
     LinearLayout.LayoutParams cellP=new LinearLayout.LayoutParams(0,dp(48),selectedTab?1.5f:1f);cellP.leftMargin=dp(2);cellP.rightMargin=dp(2);glass.addView(cell,cellP);
