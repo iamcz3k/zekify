@@ -64,6 +64,8 @@ public class MainActivity extends FragmentActivity {
  private final ExecutorService shareIo=Executors.newSingleThreadExecutor();
  private final LruCache<String,Bitmap> badgeCache=new LruCache<>(64);
  private final LruCache<String,Bitmap> sportIconCache=new LruCache<>(24);
+ private final LruCache<String,Bitmap> tvLogoCache=new LruCache<>(96);
+ private final Set<String> tvLogoRequests=Collections.synchronizedSet(new HashSet<>());
  private android.content.SharedPreferences appPrefs;
  private static final String REMINDER_IDS="scheduled_match_ids";
  private String pendingMatchId="";
@@ -683,7 +685,7 @@ public class MainActivity extends FragmentActivity {
   EditText input=new EditText(this);input.setSingleLine(true);input.setTextColor(Color.WHITE);input.setHintTextColor(MUTED);input.setTextSize(13);input.setHint("Search channels");input.setBackgroundColor(Color.TRANSPARENT);input.setPadding(dp(10),0,0,0);input.setText(tvQuery);searchBox.addView(input,new LinearLayout.LayoutParams(0,dp(48),1));
   LinearLayout.LayoutParams searchP=new LinearLayout.LayoutParams(-1,-2);searchP.setMargins(dp(16),dp(3),dp(16),dp(12));root.addView(searchBox,searchP);
   input.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence c,int st,int count,int after){}public void onTextChanged(CharSequence c,int st,int before,int count){tvQuery=c.toString();renderTvChannels();}public void afterTextChanged(android.text.Editable e){}});
-  ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.setVerticalScrollBarEnabled(false);LinearLayout body=col();pad(body,16,0,16,18);scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+  ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.setVerticalScrollBarEnabled(false);LinearLayout body=col();pad(body,16,0,16,18);scroll.addView(body);scroll.setOnScrollChangeListener((View v,int x,int y,int ox,int oy)->loadVisibleTvLogos());root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
   TextView recommended=txt("RECOMMENDED CHANNELS",11,Color.WHITE,true);recommended.setLetterSpacing(.08f);body.addView(recommended);
   TextView hint=txt("Discover live TV from around the world",10,MUTED,false);LinearLayout.LayoutParams hintP=new LinearLayout.LayoutParams(-1,-2);hintP.topMargin=dp(3);hintP.bottomMargin=dp(10);body.addView(hint,hintP);
   LinearLayout grid=col();grid.setTag("tv_recommended_grid");body.addView(grid);
@@ -735,7 +737,7 @@ public class MainActivity extends FragmentActivity {
   ArrayList<JSONObject> filtered=new ArrayList<>();for(JSONObject c:tvChannels){if(!"ALL".equals(tvCountry)&&!tvCountry.equals(c.optString("country")))continue;if(!"all".equals(tvCategory)){JSONArray a=c.optJSONArray("categories");boolean found=false;if(a!=null)for(int i=0;i<a.length();i++)if(tvCategory.equalsIgnoreCase(a.optString(i)))found=true;if(!found)continue;}String name=c.optString("name").toLowerCase(Locale.ROOT);if(!tvQuery.trim().isEmpty()&&!name.contains(tvQuery.trim().toLowerCase(Locale.ROOT)))continue;filtered.add(c);}
   int rec=Math.min(24,filtered.size());for(int i=0;i<rec;i+=4){LinearLayout row=row();row.setGravity(Gravity.CENTER_VERTICAL);for(int j=i;j<Math.min(i+4,rec);j++)row.addView(tvChannelTile(filtered.get(j)),new LinearLayout.LayoutParams(0,-2,1));grid.addView(row);}
   for(int i=0;i<filtered.size();i++){JSONObject c=filtered.get(i);LinearLayout item=row();item.setGravity(Gravity.CENTER_VERTICAL);item.setBackground(ripple(0xff151a24,16));pad(item,10,8,10,8);LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,dp(64));ip.bottomMargin=dp(7);list.addView(item,ip);ImageView logo=new ImageView(this);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);logo.setBackground(shape(0xff202633,40));item.addView(logo,new LinearLayout.LayoutParams(dp(46),dp(46)));loadTvLogo(logo,c);LinearLayout words=col();LinearLayout.LayoutParams wp=new LinearLayout.LayoutParams(0,-2,1);wp.leftMargin=dp(11);item.addView(words,wp);words.addView(txt(c.optString("name"),12,Color.WHITE,true));words.addView(txt(tvCountryName(c.optString("country"))+"  ·  "+tvFirstCategory(c),9,MUTED,false));item.addView(new NativeIcon(this,"play",0xffb9c3d4),new LinearLayout.LayoutParams(dp(22),dp(22)));item.setOnClickListener(v->playTvChannel(c));}
-  if(tvLoading&&tvChannels.isEmpty())list.addView(txt("Loading live channels…",12,MUTED,false));else if(filtered.isEmpty())list.addView(txt(tvChannels.isEmpty()?"No channels could be loaded. Check your connection.":"No channels match these filters.",12,MUTED,false));
+  if(tvLoading&&tvChannels.isEmpty())list.addView(txt("Loading live channels…",12,MUTED,false));else if(filtered.isEmpty())list.addView(txt(tvChannels.isEmpty()?"No channels could be loaded. Check your connection.":"No channels match these filters.",12,MUTED,false));if(root!=null)root.postDelayed(this::loadVisibleTvLogos,180L);
  }
 
  private void addCuratedTvChannel(ArrayList<JSONObject> out,String id,String name,String country,String category,String logo,String url,String[] alternatives){
@@ -747,9 +749,18 @@ public class MainActivity extends FragmentActivity {
   FrameLayout circle=new FrameLayout(this);circle.setBackground(shape(0xff202633,60));ImageView logo=new ImageView(this);logo.setScaleType(ImageView.ScaleType.FIT_CENTER);FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(dp(54),dp(54),Gravity.CENTER);circle.addView(logo,lp);tile.addView(circle,new LinearLayout.LayoutParams(dp(66),dp(66)));loadTvLogo(logo,channel);
   TextView name=txt(channel.optString("name"),9,Color.WHITE,true);name.setGravity(Gravity.CENTER);name.setMaxLines(2);name.setEllipsize(TextUtils.TruncateAt.END);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,dp(28));np.topMargin=dp(4);tile.addView(name,np);tile.setOnClickListener(v->playTvChannel(channel));return tile;
  }
- private void loadTvLogo(ImageView target,JSONObject channel){
-  String url=channel.optString("logo");target.setImageResource(android.R.drawable.ic_media_play);target.setColorFilter(Color.WHITE);if(url.isEmpty())return;target.setTag(url);
-  imageIo.execute(()->{Bitmap bitmap=null;HttpURLConnection connection=null;try{connection=(HttpURLConnection)new URL(url).openConnection();connection.setConnectTimeout(5000);connection.setReadTimeout(7000);connection.setInstanceFollowRedirects(true);try(InputStream in=connection.getInputStream()){bitmap=BitmapFactory.decodeStream(in);}}catch(Exception ignored){}finally{if(connection!=null)connection.disconnect();}Bitmap b=bitmap;if(b!=null&&!isFinishing())runOnUiThread(()->{if(url.equals(target.getTag())){target.setColorFilter(null);target.setImageBitmap(b);}});});
+ private void loadTvLogo(ImageView target,JSONObject channel){String url=channel.optString("logo");if(url.isEmpty()){target.setImageResource(android.R.drawable.ic_media_play);target.setColorFilter(Color.WHITE);return;}loadTvLogoUrl(target,url);}
+ private void loadTvLogoUrl(ImageView target,String url){
+  if(url==null||url.isEmpty())return;target.setTag(url);Bitmap cached=tvLogoCache.get(url);if(cached!=null){target.setColorFilter(null);target.setImageBitmap(cached);return;}
+  target.post(()->{if(!url.equals(target.getTag())||!target.isShown())return;android.graphics.Rect visible=new android.graphics.Rect();if(!target.getGlobalVisibleRect(visible))return;if(!tvLogoRequests.add(url))return;
+   imageIo.execute(()->{Bitmap bitmap=null;HttpURLConnection connection=null;try{connection=(HttpURLConnection)new URL(url).openConnection();connection.setConnectTimeout(5000);connection.setReadTimeout(7000);connection.setInstanceFollowRedirects(true);try(InputStream in=connection.getInputStream()){bitmap=BitmapFactory.decodeStream(in);}}catch(Exception ignored){}finally{if(connection!=null)connection.disconnect();tvLogoRequests.remove(url);}Bitmap b=bitmap;if(b!=null){tvLogoCache.put(url,b);if(!isFinishing())runOnUiThread(()->{if(url.equals(target.getTag())){target.setColorFilter(null);target.setImageBitmap(b);}});}});
+  });
+ }
+ private void loadVisibleTvLogos(){
+  if(root==null||!"tv".equals(destination))return;for(int i=0;i<root.getChildCount();i++)if(root.getChildAt(i) instanceof ScrollView){View child=((ScrollView)root.getChildAt(i)).getChildAt(0);if(child instanceof ViewGroup)loadVisibleTvLogos((ViewGroup)child);}
+ }
+ private void loadVisibleTvLogos(ViewGroup group){
+  for(int i=0;i<group.getChildCount();i++){View child=group.getChildAt(i);if(child instanceof ImageView){Object tag=child.getTag();if(tag instanceof String&&((String)tag).startsWith("http"))loadTvLogoUrl((ImageView)child,(String)tag);}else if(child instanceof ViewGroup)loadVisibleTvLogos((ViewGroup)child);}
  }
  private void playTvChannel(JSONObject channel){
   try{selected=new JSONObject();selected.put("id","tv-"+channel.optString("id"));selected.put("eventName",channel.optString("name"));selected.put("title",channel.optString("name"));selected.put("status","live");selectedSources=channel.optJSONArray("streams");if(selectedSources==null||selectedSources.length()==0){selectedSources=new JSONArray();JSONObject src=new JSONObject();src.put("url",channel.optString("url"));src.put("type","hls");selectedSources.put(src);}selectedSourceIndex=0;matchReturnDestination="tv";destination="tv";renderTvPlaybackScreen();startInlineSource(0);}catch(Exception e){Toast.makeText(this,"Could not open this channel.",Toast.LENGTH_SHORT).show();}
