@@ -80,6 +80,8 @@ public final class ZekifyUpdateManager {
                 JSONObject release = getJson(RELEASE_API);
                 String tag = release.optString("tag_name", "").trim();
                 String latest = tag.startsWith("v") ? tag.substring(1) : tag;
+                String releaseName = release.optString("name", "").trim();
+                if (releaseName.matches("(?i)^Zekify\\s+\\d+\\.\\d+\\.\\d+.*$")) latest = releaseName.replaceFirst("(?i)^Zekify\\s+", "").trim();
                 String installed;
                 long installedBuildCode;
                 try {
