@@ -281,9 +281,9 @@ jobs:
           PY
       - name: Set test package version
         run: |
-          sed -i 's/versionCode 1/versionCode 385/' android/app/build.gradle
+          sed -i 's/versionCode 1/versionCode 386/' android/app/build.gradle
           sed -i 's/versionName "1.0"/versionName "3.8.3"/' android/app/build.gradle
-          grep -q 'versionCode 385' android/app/build.gradle
+          grep -q 'versionCode 386' android/app/build.gradle
           grep -q 'versionName "3.8.3"' android/app/build.gradle
       - name: Verify crash, freeze, backend, and minimize fixes
         run: |
@@ -416,7 +416,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs Zekify-v3.8.3.apk | tee signing-certificate.txt
           CERT="$(awk '/Signer #1 certificate SHA-256 digest:/ {print $NF; exit}' signing-certificate.txt)"
           test "$CERT" = "f8f7f6f4ee9dabfb6004af5862edffbe78fd48622d90a8ac6eb79128a63f7119"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Zekify-v3.8.3.apk | grep "versionCode='385' versionName='3.8.3'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Zekify-v3.8.3.apk | grep "versionCode='386' versionName='3.8.3'"
       - name: Report APK size and generate updater checksum
         run: |
           SIZE_BYTES="$(stat -c%s Zekify-v3.8.3.apk)"
@@ -448,7 +448,7 @@ jobs:
           make_latest: true
           overwrite_files: true
           body: |
-            Build code: 385
+            Build code: 386
 
             ## Added
             - Rounded Live and Upcoming match filters styled to match the compact sports selector.
@@ -461,6 +461,7 @@ jobs:
             - Automatic sensor rotation is restored between both landscape sides; the manual rotation control remains optional.
             - Data-usage accounting and ANR history collection run off the UI thread to reduce input-dispatch stalls.
             - ANR reports now include Android's available diagnostic trace for easier root-cause analysis.
+            - Update checks now begin during app initialization, while startup content is still loading.
 
             ## Improved
             - Dark AMOLED source picker with Zekify orange accents, aligned with the website visual language.
