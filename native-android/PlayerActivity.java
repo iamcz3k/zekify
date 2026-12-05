@@ -121,10 +121,8 @@ public class PlayerActivity extends FragmentActivity {
     private boolean controlsVisible = true;
     private boolean screenLocked = false;
     private boolean muted = false;
-    private boolean dndActive = false;
-    private boolean dndPendingEnable = false;
+    private boolean portraitOrientation = false;
     private int previousInterruptionFilter = NotificationManager.INTERRUPTION_FILTER_ALL;
-    private View dndButton;
     private final Handler dataUsageHandler = new Handler(Looper.getMainLooper());
     private final Runnable dataUsageTicker = new Runnable() { @Override public void run() { DataUsageTracker.sample(PlayerActivity.this); if (!isFinishing()) dataUsageHandler.postDelayed(this, 10000L); } };
     private View lockButton, muteButton, unlockButton, playPauseButton;
@@ -150,7 +148,6 @@ public class PlayerActivity extends FragmentActivity {
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
-        ZekifyDndController.register(this);
         try {
             castContext = CastContext.getSharedInstance(this);
             castContext.getSessionManager().addSessionManagerListener(castSessionListener, CastSession.class);
@@ -650,15 +647,9 @@ public class PlayerActivity extends FragmentActivity {
         View fitButton = playerIconButton("fit", "Change video fit");
         playbackControls.addView(fitButton, new LinearLayout.LayoutParams(dp(38), dp(44)));
         fitButton.setOnClickListener(v -> toggleResizeMode());
-        dndButton = new DndMoonButton(this);
-        dndButton.setContentDescription("Enable Do Not Disturb");
-        dndButton.setClickable(true);
-        dndButton.setFocusable(true);
-        LinearLayout.LayoutParams dndParams = new LinearLayout.LayoutParams(dp(38), dp(44));
-        dndParams.leftMargin = dp(2);
-        playbackControls.addView(dndButton, dndParams);
-        dndButton.setOnClickListener(v -> togglePlayerDnd());
-        animateOnPress(dndButton);
+        View rotateButton = playerIconButton("rotate", "Rotate screen");
+        playbackControls.addView(rotateButton, new LinearLayout.LayoutParams(dp(38), dp(44)));
+        rotateButton.setOnClickListener(v -> togglePlayerOrientation());
         FrameLayout.LayoutParams playbackParams = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         playbackParams.bottomMargin = dp(62);
         root.addView(playbackControls, playbackParams);
@@ -730,26 +721,16 @@ public class PlayerActivity extends FragmentActivity {
             return false;
         });
     }
-    private void togglePlayerDnd() {
-        if (ZekifyDndController.isEnabled()) {
-            ZekifyDndController.disable(); dndActive = false; updateDndMoon(); return;
+    private void togglePlayerOrientation() {
+        portraitOrientation = !portraitOrientation;
+        setRequestedOrientation(portraitOrientation
+            ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        if (Build.VERSION.SDK_INT >= 21 && root != null) {
+            root.animate().cancel();
+            root.setAlpha(.96f);
+            root.animate().alpha(1f).setDuration(180L).start();
         }
-        if (!ZekifyDndController.hasAccess(this)) {
-            dndPendingEnable = true;
-            try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)); }
-            catch (Exception e) { dndPendingEnable = false; Toast.makeText(this, "Open Android Do Not Disturb access in Settings to enable Focus.", Toast.LENGTH_LONG).show(); }
-            return;
-        }
-        dndActive = ZekifyDndController.enable(this);
-        updateDndMoon();
-        if (!dndActive) Toast.makeText(this, "Android did not grant Do Not Disturb access.", Toast.LENGTH_LONG).show();
-    }
-    private void disablePlayerDnd() {
-        ZekifyDndController.disable(); dndActive = false; updateDndMoon();
-    }
-    private void updateDndMoon() {
-        if (dndButton instanceof DndMoonButton) ((DndMoonButton)dndButton).setEnabledState(dndActive);
-        if (dndButton != null) dndButton.setContentDescription(dndActive ? "Disable Do Not Disturb" : "Enable Do Not Disturb");
     }
     private boolean tryNextSourceSilently() {
         if (sources == null || isFinishing()) return false;
@@ -784,21 +765,6 @@ public class PlayerActivity extends FragmentActivity {
             }
         }
     }
-    private static final class DndMoonButton extends View {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private boolean enabled;
-        DndMoonButton(Context c) { super(c); setLayerType(View.LAYER_TYPE_SOFTWARE, null); }
-        void setEnabledState(boolean value) { enabled = value; animate().cancel(); animate().scaleX(.82f).scaleY(.82f).setDuration(90L).withEndAction(() -> { invalidate(); animate().scaleX(1f).scaleY(1f).setDuration(160L).setInterpolator(new android.view.animation.OvershootInterpolator(1.1f)).start(); }).start(); }
-        @Override protected void onDraw(Canvas canvas) {
-            super.onDraw(canvas); float density=getResources().getDisplayMetrics().density; float cx=getWidth()/2f, cy=getHeight()/2f, r=9f*density;
-            Path moon=new Path(); moon.addCircle(cx,cy,r,Path.Direction.CW);
-            Path cut=new Path(); cut.addCircle(cx+r*.48f,cy-r*.34f,r*.86f,Path.Direction.CW);
-            if (Build.VERSION.SDK_INT >= 19) moon.op(cut,Path.Op.DIFFERENCE);
-            paint.setColor(Color.WHITE); paint.setStyle(enabled?Paint.Style.FILL:Paint.Style.STROKE); paint.setStrokeWidth(1.7f*density); paint.setStrokeCap(Paint.Cap.ROUND);
-            canvas.drawPath(moon,paint);
-        }
-    }
-
     private View playerIconButton(String icon, String description) {
         FrameLayout holder = new FrameLayout(this);
         holder.setBackgroundColor(Color.TRANSPARENT);
@@ -1812,10 +1778,6 @@ public class PlayerActivity extends FragmentActivity {
         hideBars();
         if (webView != null) webView.onResume();
         if (player != null) player.play();
-        if (dndPendingEnable && ZekifyDndController.hasAccess(this)) {
-            dndActive = ZekifyDndController.enable(this); dndPendingEnable = false;
-        } else dndActive = ZekifyDndController.isEnabled();
-        updateDndMoon();
     }
 
     private void returnPlaybackToMain() {
