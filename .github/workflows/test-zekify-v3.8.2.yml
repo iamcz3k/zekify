@@ -1,12 +1,12 @@
-name: Build and verify Zekify v3.8.3 test APK
+name: Build and verify Zekify v3.8.3 release APK
 # This workflow is registered on the default branch and builds the exact feature-branch commit that triggers it.
 on:
   push:
     branches:
-      - feature/zekify-v3.8.3-overhaul
+      - feature/zekify-v3.8.2-overhaul
   workflow_dispatch:
 concurrency:
-  group: zekify-v3.8.3-native-test-${{ github.ref }}
+  group: zekify-v3.8.3-release-${{ github.ref }}
   cancel-in-progress: false
 permissions:
   contents: read
@@ -402,20 +402,20 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk ../Zekify-v3.8.3-test.apk
+          cp app/build/outputs/apk/release/app-release.apk ../Zekify-v3.8.3.apk
           cd ..
           rm -f android/zekify-release.jks
-          test -s Zekify-v3.8.3-test.apk
+          test -s Zekify-v3.8.3.apk
       - name: Verify production signing certificate and package version
         run: |
           set -o pipefail
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs Zekify-v3.8.3-test.apk | tee signing-certificate.txt
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs Zekify-v3.8.3.apk | tee signing-certificate.txt
           CERT="$(awk '/Signer #1 certificate SHA-256 digest:/ {print $NF; exit}' signing-certificate.txt)"
           test "$CERT" = "f8f7f6f4ee9dabfb6004af5862edffbe78fd48622d90a8ac6eb79128a63f7119"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Zekify-v3.8.3-test.apk | grep "versionCode='385' versionName='3.8.3'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Zekify-v3.8.3.apk | grep "versionCode='385' versionName='3.8.3'"
       - name: Report APK size against 20 MB target
         run: |
-          SIZE_BYTES="$(stat -c%s Zekify-v3.8.3-test.apk)"
+          SIZE_BYTES="$(stat -c%s Zekify-v3.8.3.apk)"
           SIZE_MB="$(awk -v bytes="$SIZE_BYTES" 'BEGIN { printf "%.2f", bytes / 1048576 }')"
           echo "Zekify v3.8.3 test APK: ${SIZE_MB} MB"
           if [ "$SIZE_BYTES" -gt $((20 * 1024 * 1024)) ]; then
@@ -424,7 +424,7 @@ jobs:
       - name: Upload signed v3.8.3 test APK
         uses: actions/upload-artifact@v4
         with:
-          name: zekify-v3.8.3-test
-          path: Zekify-v3.8.3-test.apk
+          name: zekify-v3.8.3-release
+          path: Zekify-v3.8.3.apk
           if-no-files-found: error
           retention-days: 14
