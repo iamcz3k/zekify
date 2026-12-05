@@ -673,7 +673,11 @@ private void loadLiveScoreMark(ImageView target){
     root=screen;setAnimatedScreen(screen);
    }
  
- private View matchCard(JSONObject m){return matchCard(m,false);}
+ private void configureTeamName(TextView name){
+   name.setSingleLine(true);name.setMaxLines(1);name.setEllipsize(TextUtils.TruncateAt.MARQUEE);
+   name.setMarqueeRepeatLimit(-1);name.setSelected(true);name.setHorizontallyScrolling(true);name.setFocusable(true);
+  }
+  private View matchCard(JSONObject m){return matchCard(m,false);}
  private View matchCard(JSONObject m,boolean featured){
   boolean live=isLiveMatch(m),finished=isFinishedMatch(m),upcoming=!live&&!finished;
   LinearLayout card=col();card.setBackground(shape(0xff111111,16));card.setElevation(0f);pad(card,9,5,9,5);
