@@ -335,7 +335,13 @@ jobs:
           grep -q 'ZekifyDndController.java' scripts/patch-native-android.mjs
           grep -q 'dailyBreakdown' native-android/DataUsageTracker.java
           grep -q 'formatUsageDuration' native-android/MainActivity.java
-          grep -q 'DndMoonButton' native-android/PlayerActivity.java
+          grep -q 'togglePlayerOrientation' native-android/PlayerActivity.java
+          grep -q 'SCREEN_ORIENTATION_SENSOR_PORTRAIT' native-android/PlayerActivity.java
+          grep -q 'zekify_ic_rotate.xml' scripts/patch-native-android.mjs
+          ! grep -q 'renderTvPage' native-android/MainActivity.java
+          ! grep -q 'tvChannels' native-android/MainActivity.java
+          grep -q '@zekifyTv' native-android/MainActivity.java
+          grep -q 'meta.addView(broadcast,broadcastP)' native-android/MainActivity.java
           grep -q 'animateMiniPress' native-android/MainActivity.java
           grep -q 'animateOnPress' native-android/PlayerActivity.java
           grep -q 'tryNextInlineSource' native-android/MainActivity.java
