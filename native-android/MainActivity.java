@@ -313,22 +313,22 @@ public class MainActivity extends FragmentActivity {
 
   ImageView menuAction=new ImageView(this);int menuIcon=getResources().getIdentifier("zekify_ic_home_menu","drawable",getPackageName());if(menuIcon!=0)menuAction.setImageResource(menuIcon);menuAction.setColorFilter(Color.WHITE);menuAction.setScaleType(ImageView.ScaleType.CENTER_INSIDE);menuAction.setContentDescription("Open menu");menuAction.setClickable(true);menuAction.setFocusable(true);menuAction.setBackground(ripple(0x22ffffff,14));LinearLayout.LayoutParams menuP=new LinearLayout.LayoutParams(dp(42),dp(42));menuP.leftMargin=dp(5);header.addView(menuAction,menuP);menuAction.setOnClickListener(v->showDestination("profile"));
   root.addView(header);
-  LinearLayout sportsWrap=col();pad(sportsWrap,14,1,14,2);
+  LinearLayout sportsWrap=col();pad(sportsWrap,14,1,14,1);
   HorizontalScrollView sportsScroll=new HorizontalScrollView(this);sportsScroll.setHorizontalScrollBarEnabled(false);sportsScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-  sportRow=row();LinearLayout.LayoutParams srp=new LinearLayout.LayoutParams(-1,dp(38));srp.topMargin=dp(2);sportsWrap.addView(sportsScroll,srp);sportsScroll.addView(sportRow);root.addView(sportsWrap);renderSports();
-  LinearLayout searchBox=row();searchBox.setBackground(shape(0xff171717,20));pad(searchBox,15,0,14,0);
-  searchBox.addView(new NativeIcon(this,"search",MUTED),new LinearLayout.LayoutParams(dp(20),dp(20)));
-  TextView searchHint=txt(query.isEmpty()?"Search teams, matches and competitions":query,12,query.isEmpty()?MUTED:Color.WHITE,false);
-  LinearLayout.LayoutParams searchHintP=new LinearLayout.LayoutParams(0,-2,1);searchHintP.leftMargin=dp(11);searchBox.addView(searchHint,searchHintP);
-  NativeIcon searchNext=new NativeIcon(this,"next",MUTED);searchBox.addView(searchNext,new LinearLayout.LayoutParams(dp(20),dp(20)));
-  LinearLayout.LayoutParams searchP=new LinearLayout.LayoutParams(-1,dp(40));searchP.setMargins(dp(14),dp(2),dp(14),dp(7));root.addView(searchBox,searchP);searchBox.setOnClickListener(v->showDestination("discover"));
-  LinearLayout tabs=row();tabs.setBackground(shape(0xff151515,18));pad(tabs,5,5,5,5);
-  TextView live=txt("Live",13,tab.equals("live")?Color.WHITE:MUTED,true);live.setGravity(Gravity.CENTER);
-  TextView upcoming=txt("Upcoming",13,tab.equals("upcoming")?Color.WHITE:MUTED,true);upcoming.setGravity(Gravity.CENTER);
-  live.setBackground(shape(tab.equals("live")?0xff3b2619:Color.TRANSPARENT,14));upcoming.setBackground(shape(tab.equals("upcoming")?0xff3b2619:Color.TRANSPARENT,14));
-  tabs.addView(live,new LinearLayout.LayoutParams(0,dp(42),1));tabs.addView(upcoming,new LinearLayout.LayoutParams(0,dp(42),1));
+  sportRow=row();LinearLayout.LayoutParams srp=new LinearLayout.LayoutParams(-1,dp(32));srp.topMargin=dp(1);sportsWrap.addView(sportsScroll,srp);sportsScroll.addView(sportRow);root.addView(sportsWrap);renderSports();
+  LinearLayout searchBox=row();searchBox.setGravity(Gravity.CENTER_VERTICAL);searchBox.setBackground(shape(0xff121212,15));pad(searchBox,13,0,12,0);
+  searchBox.addView(new NativeIcon(this,"search",0xffa0a0a0),new LinearLayout.LayoutParams(dp(18),dp(18)));
+  TextView searchHint=txt(query.isEmpty()?"Search teams, matches or leagues":query,12,query.isEmpty()?0xff929292:Color.WHITE,false);
+  LinearLayout.LayoutParams searchHintP=new LinearLayout.LayoutParams(0,-2,1);searchHintP.leftMargin=dp(10);searchBox.addView(searchHint,searchHintP);
+  NativeIcon searchNext=new NativeIcon(this,"next",0xff777777);searchBox.addView(searchNext,new LinearLayout.LayoutParams(dp(18),dp(18)));
+  LinearLayout.LayoutParams searchP=new LinearLayout.LayoutParams(-1,dp(42));searchP.setMargins(dp(14),dp(5),dp(14),dp(8));root.addView(searchBox,searchP);searchBox.setOnClickListener(v->showDestination("discover"));
+  LinearLayout tabs=row();tabs.setGravity(Gravity.CENTER_VERTICAL);tabs.setBackground(shape(0xff111111,14));pad(tabs,4,4,4,4);
+  TextView live=txt("Live",12,tab.equals("live")?Color.WHITE:0xff929292,true);live.setGravity(Gravity.CENTER);
+  TextView upcoming=txt("Upcoming",12,tab.equals("upcoming")?Color.WHITE:0xff929292,true);upcoming.setGravity(Gravity.CENTER);
+  live.setBackground(shape(tab.equals("live")?0xff3a2417:Color.TRANSPARENT,11));upcoming.setBackground(shape(tab.equals("upcoming")?0xff3a2417:Color.TRANSPARENT,11));
+  tabs.addView(live,new LinearLayout.LayoutParams(0,dp(34),1));tabs.addView(upcoming,new LinearLayout.LayoutParams(0,dp(34),1));
   live.setOnClickListener(v->{if(!tab.equals("live")){tab="live";home();render();}});upcoming.setOnClickListener(v->{if(!tab.equals("upcoming")){tab="upcoming";home();render();}});
-  LinearLayout.LayoutParams tabsP=new LinearLayout.LayoutParams(-1,dp(42));tabsP.setMargins(dp(14),0,dp(14),dp(4));root.addView(tabs,tabsP);
+  LinearLayout.LayoutParams tabsP=new LinearLayout.LayoutParams(-1,dp(36));tabsP.setMargins(dp(14),0,dp(14),dp(5));root.addView(tabs,tabsP);
   HorizontalScrollView hs=new HorizontalScrollView(this);hs.setHorizontalScrollBarEnabled(false);hs.setOverScrollMode(View.OVER_SCROLL_NEVER);
   leagueRow=row();pad(leagueRow,14,1,14,5);hs.addView(leagueRow);root.addView(hs,new LinearLayout.LayoutParams(-1,dp(32)));
   ScrollView sc=new ScrollView(this);matchesScroll=sc;sc.setFillViewport(true);sc.setVerticalScrollBarEnabled(false);
@@ -582,9 +582,9 @@ public class MainActivity extends FragmentActivity {
  }}
  private void renderSports(){
    if(sportRow==null)return;sportRow.removeAllViews();
-   for(String[] sport:SPORTS){final String key=sport[0],label=sport[1];boolean active=key.equals(selectedSport);LinearLayout chip=row();chip.setGravity(Gravity.CENTER_VERTICAL);chip.setBackground(shape(active?0xff2d1d13:0xff151515,15));pad(chip,11,0,13,0);
-    LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,dp(42));p.rightMargin=dp(8);sportRow.addView(chip,p);FrameLayout iconFrame=new FrameLayout(this);chip.addView(iconFrame,new LinearLayout.LayoutParams(dp(23),dp(23)));ImageView sportImage=new ImageView(this);sportImage.setScaleType(ImageView.ScaleType.FIT_CENTER);iconFrame.addView(sportImage,new FrameLayout.LayoutParams(-1,-1));loadSportIcon(sportImage,key);
-    TextView title=txt(label,12,active?Color.WHITE:0xffbdbdbd,active);LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-2,-2);tp.leftMargin=dp(8);chip.addView(title,tp);chip.setContentDescription(label);chip.setOnClickListener(v->{v.animate().scaleX(.96f).scaleY(.96f).setDuration(70).withEndAction(()->v.animate().scaleX(1f).scaleY(1f).setDuration(120).start()).start();selectSport(key);});}
+   for(String[] sport:SPORTS){final String key=sport[0],label=sport[1];boolean active=key.equals(selectedSport);LinearLayout chip=row();chip.setGravity(Gravity.CENTER_VERTICAL);chip.setBackground(shape(active?0xff352014:0xff121212,12));pad(chip,9,0,10,0);
+    LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,dp(32));p.rightMargin=dp(6);sportRow.addView(chip,p);FrameLayout iconFrame=new FrameLayout(this);chip.addView(iconFrame,new LinearLayout.LayoutParams(dp(18),dp(18)));ImageView sportImage=new ImageView(this);sportImage.setScaleType(ImageView.ScaleType.FIT_CENTER);iconFrame.addView(sportImage,new FrameLayout.LayoutParams(-1,-1));loadSportIcon(sportImage,key);
+    TextView title=txt(label,11,active?Color.WHITE:0xffa8a8a8,active);LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-2,-2);tp.leftMargin=dp(6);chip.addView(title,tp);chip.setContentDescription(label);chip.setOnClickListener(v->{v.animate().scaleX(.96f).scaleY(.96f).setDuration(70).withEndAction(()->v.animate().scaleX(1f).scaleY(1f).setDuration(120).start()).start();selectSport(key);});}
   }
   private void selectSport(String sport){
   if(sport==null||sport.equals(selectedSport))return;
@@ -862,21 +862,21 @@ public class MainActivity extends FragmentActivity {
  private void rememberSelectedSource(int index){if(selected==null||selectedSources==null||index<0||index>=selectedSources.length())return;JSONObject s=selectedSources.optJSONObject(index);if(s!=null)appPrefs.edit().putString(sourcePreferenceKey(selected),s.optString("source","")).apply();}
  private void showMatchSourcePicker(){
   if(selectedSources==null||selectedSources.length()<=1){startInlineSource(0);return;}
-  Dialog dialog=new Dialog(this);LinearLayout shell=col();shell.setBackground(shape(0xff11151d,26));pad(shell,18,18,18,16);
-  LinearLayout logo=new LinearLayout(this);logo.setGravity(Gravity.CENTER);logo.setBackground(shape(Color.BLACK,18));logo.addView(new Ball(this),new LinearLayout.LayoutParams(dp(46),dp(46)));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(60),dp(60));lp.gravity=Gravity.CENTER;lp.bottomMargin=dp(12);shell.addView(logo,lp);
-  TextView title=txt("Multiple links available",19,Color.WHITE,true);title.setGravity(Gravity.CENTER);shell.addView(title);
-  TextView subtitle=txt("Choose your preferred stream",13,0xffaeb7c5,false);subtitle.setGravity(Gravity.CENTER);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);sp.topMargin=dp(5);shell.addView(subtitle,sp);
-  View accent=new View(this);accent.setBackground(shape(ORANGE,4));LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(dp(92),dp(4));ap.gravity=Gravity.CENTER;ap.topMargin=dp(13);ap.bottomMargin=dp(14);shell.addView(accent,ap);
-  ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);LinearLayout list=col();scroll.addView(list);shell.addView(scroll,new LinearLayout.LayoutParams(-1,dp(Math.min(420,Math.max(120,selectedSources.length()*66)))));
-  for(int i=0;i<selectedSources.length();i++){JSONObject s=selectedSources.optJSONObject(i);if(s==null)continue;final int ix=i;LinearLayout item=row();item.setGravity(Gravity.CENTER_VERTICAL);item.setBackground(ripple(0xff1d2634,18));pad(item,12,10,12,10);LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,dp(58));ip.bottomMargin=dp(7);list.addView(item,ip);
-   FrameLayout icon=new FrameLayout(this);icon.setBackground(shape(Color.BLACK,50));icon.addView(new Ball(this),new FrameLayout.LayoutParams(dp(34),dp(34),Gravity.CENTER));item.addView(icon,new LinearLayout.LayoutParams(dp(38),dp(38)));
-   LinearLayout words=col();LinearLayout.LayoutParams wp=new LinearLayout.LayoutParams(0,-2,1);wp.leftMargin=dp(12);item.addView(words,wp);words.addView(txt(s.optString("source","Source "+(i+1)),14,Color.WHITE,true));
-   String meta=s.optString("language","");if(s.optBoolean("hd"))meta+=(meta.isEmpty()?"":" · ")+"HD";if(!meta.isEmpty())words.addView(txt(meta,10,0xffaeb7c5,false));
-   if(s.optBoolean("hd")){TextView hd=txt("HD",10,0xffffc24b,true);hd.setGravity(Gravity.CENTER);hd.setBackground(shape(0xff302a1b,20));pad(hd,9,5,9,5);item.addView(hd);}
-   NativeIcon next=new NativeIcon(this,"next",0xffaeb7c5);next.setClickable(false);item.addView(next,new LinearLayout.LayoutParams(dp(22),dp(22)));
+  Dialog dialog=new Dialog(this);LinearLayout shell=col();shell.setBackground(shape(0xff080808,24));pad(shell,18,17,18,15);
+  LinearLayout logo=new LinearLayout(this);logo.setGravity(Gravity.CENTER);logo.setBackground(shape(0xff111111,16));logo.addView(new Ball(this),new LinearLayout.LayoutParams(dp(42),dp(42)));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(54),dp(54));lp.gravity=Gravity.CENTER;lp.bottomMargin=dp(11);shell.addView(logo,lp);
+  TextView title=txt("Multiple links available",18,Color.WHITE,true);title.setGravity(Gravity.CENTER);shell.addView(title);
+  TextView subtitle=txt("Choose your preferred stream",12,0xff929292,false);subtitle.setGravity(Gravity.CENTER);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);sp.topMargin=dp(5);shell.addView(subtitle,sp);
+  View accent=new View(this);accent.setBackground(shape(ORANGE,4));LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(dp(48),dp(3));ap.gravity=Gravity.CENTER;ap.topMargin=dp(12);ap.bottomMargin=dp(13);shell.addView(accent,ap);
+  ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);LinearLayout list=col();scroll.addView(list);shell.addView(scroll,new LinearLayout.LayoutParams(-1,dp(Math.min(390,Math.max(116,selectedSources.length()*62)))));
+  for(int i=0;i<selectedSources.length();i++){JSONObject s=selectedSources.optJSONObject(i);if(s==null)continue;final int ix=i;LinearLayout item=row();item.setGravity(Gravity.CENTER_VERTICAL);item.setBackground(ripple(0xff1d1d1d,15));pad(item,11,9,11,9);LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,dp(54));ip.bottomMargin=dp(6);list.addView(item,ip);
+   FrameLayout icon=new FrameLayout(this);icon.setBackground(shape(0xff101010,50));icon.addView(new Ball(this),new FrameLayout.LayoutParams(dp(30),dp(30),Gravity.CENTER));item.addView(icon,new LinearLayout.LayoutParams(dp(34),dp(34)));
+   LinearLayout words=col();LinearLayout.LayoutParams wp=new LinearLayout.LayoutParams(0,-2,1);wp.leftMargin=dp(11);item.addView(words,wp);words.addView(txt(s.optString("source","Source "+(i+1)),13,Color.WHITE,true));
+   String meta=s.optString("language","");if(s.optBoolean("hd"))meta+=(meta.isEmpty()?"":" · ")+"HD";if(!meta.isEmpty())words.addView(txt(meta,10,0xff8e8e8e,false));
+   if(s.optBoolean("hd")){TextView hd=txt("HD",9,ORANGE,true);hd.setGravity(Gravity.CENTER);hd.setBackground(shape(0xff2a1a10,18));pad(hd,8,4,8,4);item.addView(hd);}
+   NativeIcon next=new NativeIcon(this,"next",0xff888888);next.setClickable(false);item.addView(next,new LinearLayout.LayoutParams(dp(20),dp(20)));
    item.setOnClickListener(v->{selectedSourceIndex=ix;rememberSelectedSource(ix);dialog.dismiss();renderAndStartInlineSource(ix);});
   }
-  TextView cancel=txt("×   Cancel",14,Color.WHITE,true);cancel.setGravity(Gravity.CENTER);cancel.setBackground(ripple(0xff1d2634,18));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,dp(54));cp.topMargin=dp(10);shell.addView(cancel,cp);cancel.setOnClickListener(v->{dialog.dismiss();sourceChoicePending=false;selected=null;detail=null;selectedSources=null;stopInlinePlayback(false);render();});
+  TextView cancel=txt("×   Cancel",13,Color.WHITE,true);cancel.setGravity(Gravity.CENTER);cancel.setBackground(ripple(0xff171717,15));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,dp(46));cp.topMargin=dp(9);shell.addView(cancel,cp);cancel.setOnClickListener(v->{dialog.dismiss();sourceChoicePending=false;selected=null;detail=null;selectedSources=null;stopInlinePlayback(false);render();});
   dialog.setContentView(shell);dialog.setOnCancelListener(d->{sourceChoicePending=false;selected=null;detail=null;selectedSources=null;stopInlinePlayback(false);render();});dialog.show();Window w=dialog.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setLayout(Math.min(getResources().getDisplayMetrics().widthPixels-dp(36),dp(520)),-2);}
  }
  private void renderAndStartInlineSource(int index){final JSONObject match=selected;final JSONArray sources=selectedSources;if(match==null||sources==null||index<0||index>=sources.length())return;sourceChoicePending=false;render();inlineNetworkHandler.postDelayed(()->{if(!isFinishing()&&!isDestroyed()&&selected==match&&selectedSources==sources)startInlineSource(index);},120L);}
