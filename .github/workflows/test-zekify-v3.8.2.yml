@@ -74,6 +74,10 @@ jobs:
           grep -q 'renderMiniSources' native-android/MainActivity.java
           grep -q 'locked ? "zekify_ic_unlock" : "zekify_ic_lock"' native-android/PlayerActivity.java
           grep -q 'webPlaybackStateTicker' native-android/PlayerActivity.java
+          grep -q 'SCREEN_ORIENTATION_SENSOR_LANDSCAPE' native-android/PlayerActivity.java
+          grep -q 'dataUsageIo.execute' native-android/MainActivity.java
+          grep -q 'getTraceInputStream' native-android/MainActivity.java
+          ! sed -n '/private void updateMiniTimeline()/,/private String formatMiniTime/p' native-android/MainActivity.java | grep -q 'DataUsageTracker.sample'
       - name: Verify Material Motion, predictive back, and splash screen
         run: |
           grep -q 'setDuration(300L)' native-android/MainActivity.java
@@ -454,6 +458,9 @@ jobs:
             ## Fixed
             - Fullscreen rotation control sizing, reduced to a compact 16dp icon.
             - Landscape rotation continues to switch between the two landscape sides without forcing portrait.
+            - Automatic sensor rotation is restored between both landscape sides; the manual rotation control remains optional.
+            - Data-usage accounting and ANR history collection run off the UI thread to reduce input-dispatch stalls.
+            - ANR reports now include Android's available diagnostic trace for easier root-cause analysis.
 
             ## Improved
             - Dark AMOLED source picker with Zekify orange accents, aligned with the website visual language.
