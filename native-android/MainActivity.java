@@ -369,7 +369,7 @@ public class MainActivity extends FragmentActivity {
   root=col();root.setBackgroundColor(BG);
   LinearLayout header=row();pad(header,20,17,18,13);
   if("settings".equals(target)){
-   NativeIcon back=new NativeIcon(this,"back",Color.WHITE);header.addView(back,new LinearLayout.LayoutParams(dp(40),dp(40)));back.setOnClickListener(v->showDestination(settingsReturnDestination));
+   NativeIcon back=new NativeIcon(this,"back",Color.WHITE);header.addView(back,new LinearLayout.LayoutParams(dp(34),dp(34)));back.setOnClickListener(v->showDestination(settingsReturnDestination));
   }else{
    NativeIcon glyph=new NativeIcon(this,"profile".equals(target)?"user":"discover".equals(target)?"compass":"calendar",ORANGE);header.addView(glyph,new LinearLayout.LayoutParams(dp(30),dp(30)));
   }
@@ -632,7 +632,7 @@ public class MainActivity extends FragmentActivity {
   private boolean isLiveMatch(JSONObject match){String s=match==null?"":match.optString("status","").trim().toLowerCase(Locale.ROOT);return s.equals("live")||s.equals("in play")||s.equals("live now")||s.equals("1h")||s.equals("2h")||s.equals("ht")||s.equals("q1")||s.equals("q2")||s.equals("q3")||s.equals("q4");}
   private void selectDefaultTabForMatches(){boolean hasLive=false;for(JSONObject match:matches){if(isLiveMatch(match)){hasLive=true;break;}}String preferred=hasLive?"live":"upcoming";if(!preferred.equals(tab)){tab=preferred;if(root!=null&&selected==null&&"home".equals(destination))home();}}
   private View skeletonBlock(int widthDp,int heightDp,int radiusDp){View block=new View(this);block.setBackground(shape(0xff292929,radiusDp));block.setLayoutParams(new LinearLayout.LayoutParams(dp(widthDp),dp(heightDp)));return block;}
-  private void addMatchSkeletons(){for(int i=0;i<5;i++){LinearLayout card=col();card.setBackground(shape(0xff111111,16));pad(card,12,10,12,10);LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(8);content.addView(card,cp);LinearLayout meta=row();meta.setGravity(Gravity.CENTER_VERTICAL);meta.addView(skeletonBlock(96,7,8));View spacer=new View(this);meta.addView(spacer,new LinearLayout.LayoutParams(0,1,1));meta.addView(skeletonBlock(38,14,12));card.addView(meta);LinearLayout teams=row();teams.setGravity(Gravity.CENTER_VERTICAL);teams.setBaselineAligned(false);pad(teams,0,13,0,10);teams.addView(skeletonBlock(32,32,16));LinearLayout left=col();LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.leftMargin=dp(6);left.addView(skeletonBlock(88,10,8));left.addView(skeletonBlock(54,7,8),new LinearLayout.LayoutParams(dp(54),dp(7)));teams.addView(left,lp);LinearLayout centre=col();centre.setGravity(Gravity.CENTER);centre.addView(skeletonBlock(36,10,8));LinearLayout.LayoutParams centreP=new LinearLayout.LayoutParams(dp(54),dp(36));teams.addView(centre,centreP);LinearLayout right=col();right.setGravity(Gravity.RIGHT);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,-2,1);right.addView(skeletonBlock(84,10,8));right.addView(skeletonBlock(50,7,8),new LinearLayout.LayoutParams(dp(50),dp(7)));teams.addView(right,rp);teams.addView(skeletonBlock(32,32,16));card.addView(teams);LinearLayout footer=row();footer.setGravity(Gravity.CENTER);footer.addView(skeletonBlock(68,6,8));LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,-2);fp.topMargin=dp(2);card.addView(footer,fp);android.animation.ObjectAnimator shimmer=android.animation.ObjectAnimator.ofFloat(card,"alpha",0.62f,1f);shimmer.setDuration(900L);shimmer.setStartDelay(i*110L);shimmer.setRepeatCount(android.animation.ValueAnimator.INFINITE);shimmer.setRepeatMode(android.animation.ValueAnimator.REVERSE);shimmer.start();}}
+  private void addMatchSkeletons(){for(int i=0;i<5;i++){LinearLayout card=col();card.setBackground(shape(0xff111111,16));pad(card,12,10,12,10);LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(8);content.addView(card,cp);LinearLayout meta=row();meta.setGravity(Gravity.CENTER_VERTICAL);meta.addView(skeletonBlock(96,7,8));View spacer=new View(this);meta.addView(spacer,new LinearLayout.LayoutParams(0,1,1));meta.addView(skeletonBlock(38,14,12));card.addView(meta);LinearLayout teams=row();teams.setGravity(Gravity.CENTER_VERTICAL);teams.setBaselineAligned(false);pad(teams,0,7,0,6);teams.addView(skeletonBlock(32,32,16));LinearLayout left=col();LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.leftMargin=dp(6);left.addView(skeletonBlock(88,10,8));left.addView(skeletonBlock(54,7,8),new LinearLayout.LayoutParams(dp(54),dp(7)));teams.addView(left,lp);LinearLayout centre=col();centre.setGravity(Gravity.CENTER);centre.addView(skeletonBlock(36,10,8));LinearLayout.LayoutParams centreP=new LinearLayout.LayoutParams(dp(54),dp(36));teams.addView(centre,centreP);LinearLayout right=col();right.setGravity(Gravity.RIGHT);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,-2,1);right.addView(skeletonBlock(84,10,8));right.addView(skeletonBlock(50,7,8),new LinearLayout.LayoutParams(dp(50),dp(7)));teams.addView(right,rp);teams.addView(skeletonBlock(32,32,16));card.addView(teams);LinearLayout footer=row();footer.setGravity(Gravity.CENTER);footer.addView(skeletonBlock(68,6,8));LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,-2);fp.topMargin=dp(2);card.addView(footer,fp);android.animation.ObjectAnimator shimmer=android.animation.ObjectAnimator.ofFloat(card,"alpha",0.62f,1f);shimmer.setDuration(900L);shimmer.setStartDelay(i*110L);shimmer.setRepeatCount(android.animation.ValueAnimator.INFINITE);shimmer.setRepeatMode(android.animation.ValueAnimator.REVERSE);shimmer.start();}}
   private void renderContent(){
    if(selected!=null&&!sourceChoicePending){renderMatchScreen();return;}
    if(!"home".equals(destination))return;
@@ -765,8 +765,8 @@ public class MainActivity extends FragmentActivity {
  private View matchCard(JSONObject m){return matchCard(m,false);}
  private View matchCard(JSONObject m,boolean featured){
   boolean live=isLiveMatch(m),finished=isFinishedMatch(m),upcoming=!live&&!finished;
-  LinearLayout card=col();card.setBackground(shape(0xff111111,16));card.setElevation(0f);pad(card,12,10,12,10);
-  LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(8);card.setLayoutParams(cp);
+  LinearLayout card=col();card.setBackground(shape(0xff111111,16));card.setElevation(0f);pad(card,10,7,10,7);
+  LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(6);card.setLayoutParams(cp);
   LinearLayout meta=row();meta.setGravity(Gravity.CENTER_VERTICAL);
   TextView leagueLabel=txt(leagueName(m).toUpperCase(Locale.ROOT),9,Color.WHITE,true);leagueLabel.setLetterSpacing(.08f);
   meta.addView(leagueLabel,new LinearLayout.LayoutParams(0,-2,1));
@@ -777,26 +777,26 @@ public class MainActivity extends FragmentActivity {
    card.addView(meta);
   if(!eventStyle(m)){
    LinearLayout teams=row();teams.setGravity(Gravity.CENTER_VERTICAL);teams.setBaselineAligned(false);teams.setWeightSum(2f);pad(teams,0,13,0,10);
-   View homeBadge=teamBadge(m,"home");teams.addView(homeBadge,new LinearLayout.LayoutParams(dp(32),dp(32)));
+   View homeBadge=teamBadge(m,"home");teams.addView(homeBadge,new LinearLayout.LayoutParams(dp(28),dp(28)));
    TextView home=txt(team(m,"home"),11,Color.WHITE,true);configureTeamName(home);home.setIncludeFontPadding(false);home.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);
-   LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(0,dp(34),1f);hp.leftMargin=dp(5);teams.addView(home,hp);
-   LinearLayout centre=col();centre.setGravity(Gravity.CENTER);LinearLayout.LayoutParams centreP=new LinearLayout.LayoutParams(dp(64),dp(42));teams.addView(centre,centreP);
+   LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(0,dp(30),1f);hp.leftMargin=dp(5);teams.addView(home,hp);
+   LinearLayout centre=col();centre.setGravity(Gravity.CENTER);LinearLayout.LayoutParams centreP=new LinearLayout.LayoutParams(dp(58),dp(34));teams.addView(centre,centreP);
    if(live){NativeIcon broadcast=new NativeIcon(this,"broadcast",0xffff7168);broadcast.setClickable(false);LinearLayout.LayoutParams broadcastP=new LinearLayout.LayoutParams(dp(18),dp(18));broadcastP.bottomMargin=dp(2);centre.addView(broadcast,broadcastP);android.animation.ObjectAnimator pulse=android.animation.ObjectAnimator.ofFloat(broadcast,"alpha",0.38f,1f);pulse.setDuration(850L);pulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);pulse.setRepeatMode(android.animation.ValueAnimator.REVERSE);pulse.start();}
    TextView centreLabel=txt(live?"LIVE":finished?"FT":new java.text.SimpleDateFormat("h:mm a",Locale.getDefault()).format(new Date(Math.max(0,m.optLong("date",0)))),live?9:12,live?0xffff7168:finished?MUTED:0xff55c7ff,true);centreLabel.setGravity(Gravity.CENTER);centreLabel.setSingleLine(true);centre.addView(centreLabel);
    if(upcoming){TextView matchDate=txt(m.optLong("date",0)>0?new java.text.SimpleDateFormat("dd/MM/yyyy",Locale.getDefault()).format(new Date(m.optLong("date",0))):"Date TBC",8,MUTED,false);matchDate.setGravity(Gravity.CENTER);LinearLayout.LayoutParams dateP=new LinearLayout.LayoutParams(-1,-2);dateP.topMargin=dp(2);centre.addView(matchDate,dateP);}
    TextView away=txt(team(m,"away"),11,Color.WHITE,true);configureTeamName(away);away.setIncludeFontPadding(false);away.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);
-   LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,dp(34),1f);ap.rightMargin=dp(5);teams.addView(away,ap);
-   View awayBadge=teamBadge(m,"away");teams.addView(awayBadge,new LinearLayout.LayoutParams(dp(32),dp(32)));card.addView(teams);
+   LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,dp(30),1f);ap.rightMargin=dp(5);teams.addView(away,ap);
+   View awayBadge=teamBadge(m,"away");teams.addView(awayBadge,new LinearLayout.LayoutParams(dp(28),dp(28)));card.addView(teams);
   }else{
-   LinearLayout event=row();event.setGravity(Gravity.CENTER_VERTICAL);pad(event,0,12,0,10);FrameLayout badge=eventBadge(m);event.addView(badge,new LinearLayout.LayoutParams(dp(40),dp(40)));
+   LinearLayout event=row();event.setGravity(Gravity.CENTER_VERTICAL);pad(event,0,8,0,6);FrameLayout badge=eventBadge(m);event.addView(badge,new LinearLayout.LayoutParams(dp(40),dp(40)));
    LinearLayout eventText=col();eventText.setGravity(Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(0,-2,1);ep.leftMargin=dp(10);event.addView(eventText,ep);
    TextView eventName=txt(matchTitle(m),12,Color.WHITE,true);configureTeamName(eventName);eventText.addView(eventName);
    String sub=firstNonEmpty(m,"eventSubtitle","league","category");if(!sub.isEmpty()){TextView subtitle=txt(sub,9,MUTED,false);LinearLayout.LayoutParams subp=new LinearLayout.LayoutParams(-1,-2);subp.topMargin=dp(3);eventText.addView(subtitle,subp);}
    card.addView(event);
   }
-  LinearLayout timerRow=row();timerRow.setGravity(Gravity.CENTER);LinearLayout.LayoutParams timerRowP=new LinearLayout.LayoutParams(-1,-2);timerRowP.topMargin=dp(1);card.addView(timerRow,timerRowP);
-  TextView timer=txt(finished?"Match finished":live?matchElapsed(m):"Match starting in "+timerText(m.optLong("date",0),false),10,live?0xffffaaa5:finished?MUTED:Color.WHITE,true);
-  timer.setGravity(Gravity.CENTER);timer.setBackground(shape(0xff090d16,18));pad(timer,13,6,13,6);timerRow.addView(timer);bindCompactStatus(timer,m,live,finished);
+  LinearLayout timerRow=row();timerRow.setGravity(Gravity.CENTER);LinearLayout.LayoutParams timerRowP=new LinearLayout.LayoutParams(-1,-2);timerRowP.topMargin=0;card.addView(timerRow,timerRowP);
+  TextView timer=txt(finished?"Match finished":live?matchElapsed(m):"Match starting in "+timerText(m.optLong("date",0),false),9,live?0xffffaaa5:finished?MUTED:Color.WHITE,true);
+  timer.setGravity(Gravity.CENTER);timer.setBackground(shape(0xff090d16,18));pad(timer,10,4,10,4);timerRow.addView(timer);bindCompactStatus(timer,m,live,finished);
   card.setOnClickListener(v->{if(setting("haptics",true))v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);pendingMotionOrigin=card;pendingMotionKind="container";selectMatch(m);});
   if(!setting("reduce_motion",false)){card.setAlpha(0f);card.setScaleY(.985f);card.animate().alpha(1f).scaleY(1f).setDuration(160L).start();}
   return card;
