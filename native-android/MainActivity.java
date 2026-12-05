@@ -339,25 +339,15 @@ public class MainActivity extends FragmentActivity {
   renderLeagues();
  }
  private View buildBottomNavigation(String active){
-   FrameLayout dock=new FrameLayout(this);dock.setBackgroundColor(Color.TRANSPARENT);
-   LinearLayout glass=row();glass.setGravity(Gravity.CENTER);glass.setOrientation(LinearLayout.HORIZONTAL);
-   android.graphics.drawable.GradientDrawable glassBg=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xc83c4655,0x9c202938,0xb518202c});
-   glassBg.setCornerRadius(dp(34));glassBg.setStroke(dp(1),0x66ffffff);glass.setBackground(glassBg);glass.setElevation(dp(16));glass.setClipToOutline(true);pad(glass,7,6,7,6);
+   LinearLayout bar=col();bar.setBackgroundColor(0xff101010);View line=new View(this);line.setBackgroundColor(0x24ffffff);bar.addView(line,new LinearLayout.LayoutParams(-1,dp(1)));
+   LinearLayout items=row();pad(items,8,7,8,7);bar.addView(items,new LinearLayout.LayoutParams(-1,dp(64)));
    String[][] destinations={{"home","Home","home"},{"discover","Discover","compass"},{"schedule","Schedule","calendar"},{"livescore","LiveScore","activity"}};
-   for(String[] item:destinations){
-    boolean selectedTab=item[0].equals(active);LinearLayout cell=row();cell.setGravity(Gravity.CENTER);cell.setOrientation(LinearLayout.HORIZONTAL);
-    android.graphics.drawable.GradientDrawable selectedBg=new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0x66ffffff,0x22ffffff});selectedBg.setCornerRadius(dp(26));selectedBg.setStroke(dp(1),0x55ffffff);
-    if(selectedTab)cell.setBackground(selectedBg);else cell.setBackground(ripple(0x22ffffff,24));pad(cell,selectedTab?13:0,0,selectedTab?13:0,0);
-    View glyph=new NativeIcon(this,item[2],selectedTab?Color.WHITE:0xffc3cbd6);glyph.setClickable(false);
-    cell.addView(glyph,new LinearLayout.LayoutParams(dp(23),dp(23)));
-    if(selectedTab){TextView label=txt(item[1],11,Color.WHITE,true);label.setGravity(Gravity.CENTER);LinearLayout.LayoutParams labelP=new LinearLayout.LayoutParams(-2,-2);labelP.leftMargin=dp(7);cell.addView(label,labelP);}
-    LinearLayout.LayoutParams cellP=new LinearLayout.LayoutParams(0,dp(48),selectedTab?1.8f:.9f);cellP.leftMargin=dp(2);cellP.rightMargin=dp(2);glass.addView(cell,cellP);
-    if(selectedTab){cell.setScaleX(.94f);cell.setScaleY(.94f);cell.setAlpha(.8f);cell.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(240L).setInterpolator(new android.view.animation.OvershootInterpolator(1.05f)).start();}
-    cell.setOnClickListener(v->{if("livescore".equals(item[0]))startActivity(new Intent(this,LiveScoreActivity.class));else showDestination(item[0]);});
-   }
-   FrameLayout.LayoutParams glassP=new FrameLayout.LayoutParams(-1,dp(60),Gravity.CENTER);glassP.setMargins(dp(23),dp(3),dp(23),dp(10));dock.addView(glass,glassP);dock.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(72)));return dock;
+   for(String[] item:destinations){boolean selectedTab=item[0].equals(active);LinearLayout cell=col();cell.setGravity(Gravity.CENTER);cell.setBackground(ripple(selectedTab?0xff2b211a:Color.TRANSPARENT,20));pad(cell,4,5,4,4);
+    if("livescore".equals(item[0])){ImageView liveMark=new ImageView(this);liveMark.setScaleType(ImageView.ScaleType.FIT_CENTER);cell.addView(liveMark,new LinearLayout.LayoutParams(dp(25),dp(25)));loadLiveScoreMark(liveMark);}else{NativeIcon glyph=new NativeIcon(this,item[2],selectedTab?ORANGE:0xff9b9b9b);glyph.setClickable(false);cell.addView(glyph,new LinearLayout.LayoutParams(dp(23),dp(23)));}
+    TextView label=txt(item[1],10,selectedTab?Color.WHITE:0xff9b9b9b,selectedTab);label.setGravity(Gravity.CENTER);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(3);cell.addView(label,lp);items.addView(cell,new LinearLayout.LayoutParams(0,-1,1));cell.setOnClickListener(v->{if("livescore".equals(item[0]))startActivity(new Intent(this,LiveScoreActivity.class));else showDestination(item[0]);});}
+   return bar;
   }
-private void loadLiveScoreMark(ImageView target){
+  private void loadLiveScoreMark(ImageView target){
   final String address="https://www.google.com/s2/favicons?domain=livescore.com&sz=128";target.setTag(address);
   imageIo.execute(()->{Bitmap bitmap=null;HttpURLConnection connection=null;try{connection=(HttpURLConnection)new URL(address).openConnection();connection.setConnectTimeout(5000);connection.setReadTimeout(7000);connection.setInstanceFollowRedirects(true);try(InputStream input=connection.getInputStream()){bitmap=BitmapFactory.decodeStream(input);}}catch(Exception ignored){}finally{if(connection!=null)connection.disconnect();}Bitmap result=bitmap;if(result!=null&&!isFinishing())runOnUiThread(()->{if(address.equals(target.getTag()))target.setImageBitmap(result);});});
  }
@@ -388,8 +378,8 @@ private void loadLiveScoreMark(ImageView target){
  }
   private void renderDiscoverPage(FrameLayout page){
   LinearLayout wrap=col();pad(wrap,18,4,18,14);page.addView(wrap,new FrameLayout.LayoutParams(-1,-1));
-  LinearLayout field=row();field.setBackground(shape(0xff191919,20));pad(field,15,0,14,0);field.addView(new NativeIcon(this,"search",MUTED),new LinearLayout.LayoutParams(dp(20),dp(20)));
-  EditText input=new EditText(this);input.setSingleLine(true);input.setTextSize(14);input.setTextColor(Color.WHITE);input.setHintTextColor(MUTED);input.setHint("Search teams, matches, leagues");input.setBackgroundColor(Color.TRANSPARENT);input.setText(query);pad(input,10,0,0,0);field.addView(input,new LinearLayout.LayoutParams(0,dp(54),1));wrap.addView(field);
+  LinearLayout field=row();field.setGravity(Gravity.CENTER_VERTICAL);field.setBackground(shape(0xff141414,15));pad(field,13,0,12,0);field.addView(new NativeIcon(this,"search",0xffa6a6a6),new LinearLayout.LayoutParams(dp(19),dp(19)));
+  EditText input=new EditText(this);input.setSingleLine(true);input.setTextSize(14);input.setTextColor(Color.WHITE);input.setHintTextColor(0xff858585);input.setHint("Search teams, matches or leagues");input.setBackgroundColor(Color.TRANSPARENT);input.setText(query);input.setIncludeFontPadding(false);pad(input,11,0,8,0);field.addView(input,new LinearLayout.LayoutParams(0,dp(48),1));wrap.addView(field);
     HorizontalScrollView sports=new HorizontalScrollView(this);sports.setHorizontalScrollBarEnabled(false);LinearLayout chips=row();LinearLayout.LayoutParams sportsP=new LinearLayout.LayoutParams(-1,dp(48));sportsP.topMargin=dp(8);wrap.addView(sports,sportsP);sports.addView(chips);
   for(String[] sport:SPORTS){final String sportKey=sport[0];boolean active=selectedSport.equals(sportKey);LinearLayout chip=row();chip.setGravity(Gravity.CENTER_VERTICAL);chip.setBackground(shape(active?0xff382619:0xff171717,18));pad(chip,11,0,13,0);ImageView icon=new ImageView(this);icon.setScaleType(ImageView.ScaleType.FIT_CENTER);chip.addView(icon,new LinearLayout.LayoutParams(dp(20),dp(20)));loadSportIcon(icon,sportKey);TextView name=txt(sport[1],11,active?Color.WHITE:MUTED,true);LinearLayout.LayoutParams nameP=new LinearLayout.LayoutParams(-2,-2);nameP.leftMargin=dp(7);chip.addView(name,nameP);LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-2,dp(38));cp.rightMargin=dp(8);chips.addView(chip,cp);chip.setOnClickListener(v->{selectSport(sportKey);showDestination("discover");});}
   TextView resultsTitle=txt("MATCH RESULTS",10,Color.WHITE,true);LinearLayout.LayoutParams rt=new LinearLayout.LayoutParams(-1,-2);rt.topMargin=dp(20);wrap.addView(resultsTitle,rt);
@@ -591,17 +581,12 @@ private void loadLiveScoreMark(ImageView target){
   case "fight":return "🥊";case "cycling":return "🚴";case "handball":return "🤾";default:return "🏆";
  }}
  private void renderSports(){
-  if(sportRow==null)return;sportRow.removeAllViews();
-  for(String[] sport:SPORTS){final String key=sport[0],label=sport[1];boolean active=key.equals(selectedSport);
-   LinearLayout chip=row();chip.setGravity(Gravity.CENTER);chip.setBackground(shape(active?0xff332014:0xff121212,18));pad(chip,12,0,14,0);
-   LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,dp(40));p.rightMargin=dp(8);sportRow.addView(chip,p);
-   FrameLayout iconFrame=new FrameLayout(this);LinearLayout.LayoutParams iconP=new LinearLayout.LayoutParams(dp(28),dp(28));chip.addView(iconFrame,iconP);
-   ImageView sportImage=new ImageView(this);sportImage.setScaleType(ImageView.ScaleType.FIT_CENTER);iconFrame.addView(sportImage,new FrameLayout.LayoutParams(-1,-1));loadSportIcon(sportImage,key);
-   TextView title=txt(label,11,active?Color.WHITE:0xffb9b9b9,true);LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-2,-2);tp.leftMargin=dp(7);chip.addView(title,tp);
-   chip.setContentDescription(label);chip.setOnClickListener(v->{v.animate().scaleX(.94f).scaleY(.94f).setDuration(65).withEndAction(()->v.animate().scaleX(1f).scaleY(1f).setDuration(130).setInterpolator(new android.view.animation.OvershootInterpolator(1.2f)).start()).start();selectSport(key);});
+   if(sportRow==null)return;sportRow.removeAllViews();
+   for(String[] sport:SPORTS){final String key=sport[0],label=sport[1];boolean active=key.equals(selectedSport);LinearLayout chip=row();chip.setGravity(Gravity.CENTER_VERTICAL);chip.setBackground(shape(active?0xff2d1d13:0xff151515,15));pad(chip,11,0,13,0);
+    LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,dp(42));p.rightMargin=dp(8);sportRow.addView(chip,p);FrameLayout iconFrame=new FrameLayout(this);chip.addView(iconFrame,new LinearLayout.LayoutParams(dp(23),dp(23)));ImageView sportImage=new ImageView(this);sportImage.setScaleType(ImageView.ScaleType.FIT_CENTER);iconFrame.addView(sportImage,new FrameLayout.LayoutParams(-1,-1));loadSportIcon(sportImage,key);
+    TextView title=txt(label,12,active?Color.WHITE:0xffbdbdbd,active);LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-2,-2);tp.leftMargin=dp(8);chip.addView(title,tp);chip.setContentDescription(label);chip.setOnClickListener(v->{v.animate().scaleX(.96f).scaleY(.96f).setDuration(70).withEndAction(()->v.animate().scaleX(1f).scaleY(1f).setDuration(120).start()).start();selectSport(key);});}
   }
- }
- private void selectSport(String sport){
+  private void selectSport(String sport){
   if(sport==null||sport.equals(selectedSport))return;
   selectedSport=sport;matchesGeneration++;matchesLoading.set(false);matchesError="";query="";league="All";selected=null;detail=null;selectedSources=null;
   if(sportTitle!=null)sportTitle.setText(sportLabel());matches.clear();renderSports();renderLeagues();if("discover".equals(destination))refreshDiscoverResults();else render();
@@ -685,7 +670,7 @@ private void loadLiveScoreMark(ImageView target){
   LinearLayout meta=row();meta.setGravity(Gravity.CENTER_VERTICAL);
   TextView leagueLabel=txt(leagueName(m).toUpperCase(Locale.ROOT),8,Color.WHITE,true);leagueLabel.setLetterSpacing(.08f);
   meta.addView(leagueLabel,new LinearLayout.LayoutParams(0,-2,1));
-  if(live){ImageView broadcast=new ImageView(this);broadcast.setImageResource(R.drawable.zekify_ic_broadcast);broadcast.setColorFilter(0xffff7168);broadcast.setScaleType(ImageView.ScaleType.FIT_CENTER);LinearLayout.LayoutParams broadcastP=new LinearLayout.LayoutParams(dp(14),dp(14));broadcastP.leftMargin=dp(6);meta.addView(broadcast,broadcastP);android.animation.ObjectAnimator pulse=android.animation.ObjectAnimator.ofFloat(broadcast,"alpha",0.38f,1f);pulse.setDuration(850L);pulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);pulse.setRepeatMode(android.animation.ValueAnimator.REVERSE);pulse.start();}if(isHotMatch(m)){TextView hot=txt("HOT 🔥",8,Color.WHITE,true);hot.setBackground(shape(0xff174f91,30));pad(hot,9,4,9,4);meta.addView(hot);}else if(featured){TextView popular=txt("POPULAR",7,Color.WHITE,true);popular.setBackground(shape(0xff252016,30));pad(popular,8,4,8,4);meta.addView(popular);}
+  if(isHotMatch(m)){TextView hot=txt("HOT 🔥",8,Color.WHITE,true);hot.setBackground(shape(0xff174f91,30));pad(hot,9,4,9,4);meta.addView(hot);}else if(featured){TextView popular=txt("POPULAR",7,Color.WHITE,true);popular.setBackground(shape(0xff252016,30));pad(popular,8,4,8,4);meta.addView(popular);}
   if(upcoming){NativeIcon bell=new NativeIcon(this,isMatchScheduled(m)?"bell-on":"bell",isMatchScheduled(m)?ORANGE:MUTED);bell.setContentDescription(isMatchScheduled(m)?"Remove match reminder":"Notify me about this match");LinearLayout.LayoutParams bellP=new LinearLayout.LayoutParams(dp(24),dp(24));bellP.leftMargin=dp(5);meta.addView(bell,bellP);bell.setOnClickListener(v->{toggleMatchReminder(m);bell.setIconColor(isMatchScheduled(m)?ORANGE:MUTED);});}
 
   
