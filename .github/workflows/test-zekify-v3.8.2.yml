@@ -9,7 +9,7 @@ concurrency:
   group: zekify-v3.8.3-release-${{ github.ref }}
   cancel-in-progress: false
 permissions:
-  contents: read
+  contents: write
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -421,10 +421,36 @@ jobs:
           if [ "$SIZE_BYTES" -gt $((20 * 1024 * 1024)) ]; then
             echo "::warning::APK is above the 20 MB target; review bundled assets before testing."
           fi
-      - name: Upload signed v3.8.3 test APK
+      - name: Upload signed v3.8.3 APK
         uses: actions/upload-artifact@v4
         with:
           name: zekify-v3.8.3-release
           path: Zekify-v3.8.3.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Publish Zekify v3.8.3 GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v3.8.3
+          name: Zekify v3.8.3
+          target_commitish: ${{ github.sha }}
+          draft: false
+          prerelease: false
+          make_latest: true
+          body: |
+            Build code: 385
+
+            ## Added
+            - Rounded Live and Upcoming match filters styled to match the compact sports selector.
+            - Refined compact sports selector and search experience.
+            - Complete in-app update notes for Zekify 3.8.3.
+
+            ## Fixed
+            - Fullscreen rotation control sizing, reduced to a compact 16dp icon.
+            - Landscape rotation continues to switch between the two landscape sides without forcing portrait.
+
+            ## Improved
+            - Dark AMOLED source picker with Zekify orange accents, aligned with the website visual language.
+            - Match browsing controls use consistent rounded shapes, spacing and selected states.
+            - Existing protected fullscreen playback layout and playback behavior remain intact.
+          files: Zekify-v3.8.3.apk
