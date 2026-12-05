@@ -751,7 +751,7 @@ public class MainActivity extends FragmentActivity {
  }
  private void loadTvLogo(ImageView target,JSONObject channel){String url=channel.optString("logo");if(url.isEmpty()){target.setImageResource(android.R.drawable.ic_media_play);target.setColorFilter(Color.WHITE);return;}loadTvLogoUrl(target,url);}
  private void loadTvLogoUrl(ImageView target,String url){
-  if(url==null||url.isEmpty())return;target.setTag(url);Bitmap cached=tvLogoCache.get(url);if(cached!=null){target.setColorFilter(null);target.setImageBitmap(cached);return;}
+  if(url==null||url.isEmpty())return;target.setTag(url);Bitmap cached=tvLogoCache.get(url);if(cached!=null){target.setColorFilter(null);target.setImageBitmap(cached);return;}target.setImageResource(android.R.drawable.ic_media_play);target.setColorFilter(Color.WHITE);
   target.post(()->{if(!url.equals(target.getTag())||!target.isShown())return;android.graphics.Rect visible=new android.graphics.Rect();if(!target.getGlobalVisibleRect(visible))return;if(!tvLogoRequests.add(url))return;
    imageIo.execute(()->{Bitmap bitmap=null;HttpURLConnection connection=null;try{connection=(HttpURLConnection)new URL(url).openConnection();connection.setConnectTimeout(5000);connection.setReadTimeout(7000);connection.setInstanceFollowRedirects(true);try(InputStream in=connection.getInputStream()){bitmap=BitmapFactory.decodeStream(in);}}catch(Exception ignored){}finally{if(connection!=null)connection.disconnect();tvLogoRequests.remove(url);}Bitmap b=bitmap;if(b!=null){tvLogoCache.put(url,b);if(!isFinishing())runOnUiThread(()->{if(url.equals(target.getTag())){target.setColorFilter(null);target.setImageBitmap(b);}});}});
   });
