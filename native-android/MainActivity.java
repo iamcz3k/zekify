@@ -309,7 +309,7 @@ public class MainActivity extends FragmentActivity {
    if(transition==screenTransitionGeneration&&outgoing.getParent()==motionHost)motionHost.removeView(outgoing);
    outgoing.setAlpha(1f);outgoing.setScaleX(1f);outgoing.setScaleY(1f);outgoing.setTranslationX(0f);outgoing.animate().setListener(null);
   }).start();
-  screen.animate().alpha(1f).scaleX(1f).scaleY(1f).translationX(0f).setDuration(220L).setInterpolator(easing).start();
+  screen.animate().alpha(1f).scaleX(1f).scaleY(1f).translationX(0f).setDuration(180L).setInterpolator(easing).start();
  }
  private void home(){
   destination="home";
@@ -363,11 +363,11 @@ public class MainActivity extends FragmentActivity {
  }
    private View buildBottomNavigation(String active){
    LinearLayout bar=col();
-   GradientDrawable glassBase=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xc83b414a,0xb51b2028,0xd10b0d12});
-   glassBase.setCornerRadius(dp(30));glassBase.setStroke(dp(1),0x70ffffff);
-   GradientDrawable glassReflection=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0x42ffffff,0x16ffffff,0x00ffffff});glassReflection.setCornerRadius(dp(30));
+   GradientDrawable glassBase=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xe51b1b1b,0xe00d0d0d,0xf5080808});
+   glassBase.setCornerRadius(dp(30));glassBase.setStroke(dp(1),0x28ffffff);
+   GradientDrawable glassReflection=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0x18ffffff,0x06ffffff,0x00000000});glassReflection.setCornerRadius(dp(30));
    LayerDrawable glass=new LayerDrawable(new Drawable[]{glassBase,glassReflection});glass.setLayerInset(1,dp(1),dp(1),dp(1),dp(1));
-   bar.setBackground(glass);bar.setElevation(dp(14));bar.setClipToOutline(true);pad(bar,5,4,5,4);
+   bar.setBackground(glass);bar.setElevation(dp(10));bar.setClipToOutline(true);pad(bar,5,4,5,4);
    LinearLayout items=row();items.setGravity(Gravity.CENTER);bar.addView(items,new LinearLayout.LayoutParams(-1,dp(58)));
    String[][] destinations={{"home","Home","home"},{"discover","Discover","compass"},{"schedule","Schedule","calendar"},{"livescore","LiveScore","activity"}};
    for(String[] item:destinations){boolean selectedTab=item[0].equals(active);LinearLayout cell=col();cell.setGravity(Gravity.CENTER);cell.setBackground(ripple(selectedTab?0x30ffffff:Color.TRANSPARENT,22));pad(cell,4,2,4,2);
@@ -403,11 +403,11 @@ private void loadLiveScoreMark(ImageView target){
   FrameLayout destinationContentHost=new FrameLayout(this);root.addView(destinationContentHost,new LinearLayout.LayoutParams(-1,0,1));
   FrameLayout page=new FrameLayout(this);destinationContentHost.addView(page,new FrameLayout.LayoutParams(-1,-1));
   FrameLayout.LayoutParams navP=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);navP.setMargins(dp(14),dp(5),dp(14),dp(8));destinationContentHost.addView(buildBottomNavigation("settings".equals(target)?"profile":target),navP);
-  setAnimatedScreen(root);
   if("discover".equals(target))renderDiscoverPage(page);
   else if("schedule".equals(target))renderSchedulePage(page);
   else if("profile".equals(target))renderProfilePage(page);
   else if("settings".equals(target))renderSettingsPage(page);
+  setAnimatedScreen(root);
  }
   private void renderDiscoverPage(FrameLayout page){
   LinearLayout wrap=col();pad(wrap,18,4,18,14);page.addView(wrap,new FrameLayout.LayoutParams(-1,-1));
@@ -734,10 +734,7 @@ private void loadLiveScoreMark(ImageView target){
  private View matchCard(JSONObject m,boolean featured){
   boolean live=isLiveMatch(m),finished=isFinishedMatch(m),upcoming=!live&&!finished;
   LinearLayout card=col();
-  GradientDrawable glassBase=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xd52b3038,0xc7191d24,0xe50c0e13});glassBase.setCornerRadius(dp(16));glassBase.setStroke(dp(1),0x35ffffff);
-  GradientDrawable glassSheen=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0x20ffffff,0x08ffffff,0x00ffffff});glassSheen.setCornerRadius(dp(16));
-  LayerDrawable glassCard=new LayerDrawable(new Drawable[]{glassBase,glassSheen});glassCard.setLayerInset(1,dp(1),dp(1),dp(1),dp(1));
-  card.setBackground(glassCard);card.setElevation(dp(3));card.setClipToOutline(true);pad(card,10,9,10,9);
+  card.setBackground(shape(0xff111111,16));card.setElevation(0f);pad(card,10,9,10,9);
   LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(5);card.setLayoutParams(cp);
   FrameLayout meta=new FrameLayout(this);meta.setMinimumHeight(dp(20));
   TextView leagueLabel=txt(leagueName(m).toUpperCase(Locale.ROOT),9,Color.WHITE,true);leagueLabel.setLetterSpacing(.08f);leagueLabel.setGravity(Gravity.CENTER);leagueLabel.setSingleLine(true);leagueLabel.setEllipsize(TextUtils.TruncateAt.END);
