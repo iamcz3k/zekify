@@ -1410,12 +1410,10 @@ public class MainActivity extends FragmentActivity {
   }
  }
  private static class Ball extends View{
- Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
- Ball(Context c){super(c);float lift=3f*c.getResources().getDisplayMetrics().density;android.animation.ObjectAnimator bob=android.animation.ObjectAnimator.ofFloat(this,View.TRANSLATION_Y,0f,-lift,0f);bob.setDuration(1900L);bob.setRepeatCount(android.animation.ValueAnimator.INFINITE);bob.start();}
- protected void onDraw(Canvas c){float u=Math.min(getWidth(),getHeight()),scale=u/100f;c.save();c.translate((getWidth()-u)/2f,(getHeight()-u)/2f);c.scale(scale,scale);
- p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(5f);p.setStrokeCap(Paint.Cap.ROUND);p.setColor(0xffff8a3d);c.drawLine(36,22,43,32,p);c.drawLine(64,22,57,32,p);
- p.setStyle(Paint.Style.FILL);p.setColor(0xffff8a3d);c.drawRoundRect(12,30,88,83,17,17,p);p.setColor(0xff111111);c.drawRoundRect(18,36,82,77,12,12,p);
- p.setColor(0xfff7f7f7);Path play=new Path();play.moveTo(43,45);play.lineTo(62,56.5f);play.lineTo(43,68);play.close();c.drawPath(play,p);
- p.setColor(0xffff8a3d);c.drawRoundRect(42,87,58,91,2,2,p);c.restore();}
+  private static Bitmap originalLogo;
+  private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+  Ball(Context c){super(c);if(originalLogo==null)originalLogo=BitmapFactory.decodeResource(c.getResources(),R.drawable.zekify_tv_logo);float lift=3f*c.getResources().getDisplayMetrics().density;android.animation.ObjectAnimator bob=android.animation.ObjectAnimator.ofFloat(this,View.TRANSLATION_Y,0f,-lift,0f);bob.setDuration(1900L);bob.setRepeatCount(android.animation.ValueAnimator.INFINITE);bob.start();}
+  @Override protected void onDraw(Canvas c){super.onDraw(c);if(originalLogo==null)return;float u=Math.min(getWidth(),getHeight());float left=(getWidth()-u)/2f,top=(getHeight()-u)/2f;c.drawBitmap(originalLogo,null,new RectF(left,top,left+u,top+u),p);}
+ }
 }
 }
