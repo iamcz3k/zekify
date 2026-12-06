@@ -331,6 +331,15 @@ jobs:
           grep -q 'SCREEN_ORIENTATION_REVERSE_LANDSCAPE' native-android/PlayerActivity.java
           ! grep -q 'SCREEN_ORIENTATION_PORTRAIT' native-android/PlayerActivity.java
           grep -q 'tabs.setBackgroundColor(Color.TRANSPARENT)' native-android/MainActivity.java
+          grep -q 'buildMatchStatusTab("live","broadcast"' native-android/MainActivity.java
+          grep -q 'buildMatchStatusTab("upcoming","calendar"' native-android/MainActivity.java
+          grep -q 'updateMatchTabCounts' native-android/MainActivity.java
+          grep -q 'leagueLabel.setGravity(Gravity.CENTER)' native-android/MainActivity.java
+          grep -q 'pad(card,10,9,10,9)' native-android/MainActivity.java
+          grep -q 'appName: "Zekify TV"' capacitor.config.ts
+          grep -q 'ZEKIFY TV' native-android/MainActivity.java
+          grep -q 'Zekify TV' native-android/UpdateHistoryActivity.java
+          grep -q '<title>Zekify TV</title>' index.html
           grep -q 'new FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER)' native-android/PlayerActivity.java
           grep -q 'equals("3.8.3")' native-android/UpdateHistoryActivity.java
           grep -q 'DataUsageTracker.sample' native-android/MainActivity.java
@@ -453,7 +462,7 @@ jobs:
             ## Added
             - Rounded Live and Upcoming match filters styled to match the compact sports selector.
             - Refined compact sports selector and search experience.
-            - Complete in-app update notes for Zekify 3.8.3.
+            - Complete in-app update notes for Zekify TV 3.8.3.\n            - Zekify TV branding across the Android app, splash/startup branding, home screen, settings, update logs and app label.\n            - Live broadcast and Upcoming calendar icons with automatically refreshed match counts.
 
             ## Fixed
             - Fullscreen rotation control sizing, reduced to a compact 16dp icon.
@@ -465,7 +474,7 @@ jobs:
 
             ## Improved
             - Dark AMOLED source picker with Zekify orange accents, aligned with the website visual language.
-            - Match browsing controls use consistent rounded shapes, spacing and selected states.
+            - Match browsing controls use consistent rounded shapes, spacing and selected states.\n            - Match cards are slightly taller and easier to read, targeting at least 4.5 visible cards on the Home screen.\n            - League/competition names are centred at the top of each match card.
             - Existing protected fullscreen playback layout and playback behavior remain intact.
           files: |
             Zekify-v3.8.3.apk
