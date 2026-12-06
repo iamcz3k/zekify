@@ -27,7 +27,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** Native Kotlin team profile backed by Zekify's locally cached fixtures. */
+/** Native Kotlin team profile backed by Zekify TV's locally cached fixtures. */
 class FootballEntityActivity : Activity() {
     private val backgroundColor = Color.rgb(7, 7, 7)
     private val surfaceColor = Color.rgb(20, 20, 20)
@@ -127,7 +127,7 @@ class FootballEntityActivity : Activity() {
                 empty.addView(art, LinearLayout.LayoutParams(dp(136), dp(104)))
             }
             empty.addView(text("No saved fixtures yet", 14, Color.WHITE, true).apply { gravity = Gravity.CENTER })
-            empty.addView(text("This section fills with the team's fixtures after Zekify loads matches online.", 11, mutedColor, false).apply {
+            empty.addView(text("This section fills with the team's fixtures after Zekify TV loads matches online.", 11, mutedColor, false).apply {
                 gravity = Gravity.CENTER
                 setPadding(0, dp(7), 0, 0)
             })
