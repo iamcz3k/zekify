@@ -73,6 +73,7 @@ public class MainActivity extends FragmentActivity {
  private final ArrayList<JSONObject> matches=new ArrayList<>();
 
  private LinearLayout root,content,leagueRow;
+ private int systemBottomInset=0;
  private FrameLayout motionHost;
  private ScrollView matchesScroll;
  private EditText search;
@@ -106,7 +107,29 @@ public class MainActivity extends FragmentActivity {
   ZekifyDndController.recoverAfterProcessDeath(this);
   try{castContext=CastContext.getSharedInstance(this);castContext.getSessionManager().addSessionManagerListener(castSessionListener,CastSession.class);castSession=castContext.getSessionManager().getCurrentCastSession();}catch(Exception ignored){castContext=null;}
   if(Build.VERSION.SDK_INT>=33){predictiveBackCallback=this::handleBackNavigation;getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,predictiveBackCallback);}
-  appPrefs=getSharedPreferences("zekify_cache",MODE_PRIVATE);if(!appPrefs.getBoolean("follows_removed_v381",false)){getSharedPreferences("zekify_favourites",MODE_PRIVATE).edit().clear().apply();appPrefs.edit().remove("followed_match_ids").putBoolean("follows_removed_v381",true).apply();}installCrashRecorder();startFreezeWatchdog();dataUsageIo.execute(this::recordPreviousAnrIfPresent);pendingMatchId=getIntent().getStringExtra("matchId")==null?"":getIntent().getStringExtra("matchId");getWindow().setStatusBarColor(Color.TRANSPARENT);getWindow().setNavigationBarColor(Color.TRANSPARENT);getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR^View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);createReminderChannel();LiveSourcePrefetch.schedule(this);home();applySettings();showStartupSplash();registerNetworkRecovery();verifyInternetAccess();
+  appPrefs=getSharedPreferences("zekify_cache",MODE_PRIVATE);if(!appPrefs.getBoolean("follows_removed_v381",false)){getSharedPreferences("zekify_favourites",MODE_PRIVATE).edit().clear().apply();appPrefs.edit().remove("followed_match_ids").putBoolean("follows_removed_v381",true).apply();}installCrashRecorder();startFreezeWatchdog();dataUsageIo.execute(this::recordPreviousAnrIfPresent);pendingMatchId=getIntent().getStringExtra("matchId")==null?"":getIntent().getStringExtra("matchId");configureTransparentSystemNavigation();createReminderChannel();LiveSourcePrefetch.schedule(this);home();applySettings();showStartupSplash();registerNetworkRecovery();verifyInternetAccess();
+ }
+ private void configureTransparentSystemNavigation(){
+  Window window=getWindow();
+  window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION|WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
+  window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+  window.setStatusBarColor(Color.TRANSPARENT);
+  window.setNavigationBarColor(Color.TRANSPARENT);
+  if(Build.VERSION.SDK_INT>=29){window.setNavigationBarContrastEnforced(false);window.setStatusBarContrastEnforced(false);}
+  if(Build.VERSION.SDK_INT>=28)window.setNavigationBarDividerColor(Color.TRANSPARENT);
+  View decor=window.getDecorView();
+  decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+  androidx.core.view.WindowInsetsControllerCompat controller=androidx.core.view.WindowCompat.getInsetsController(window,decor);
+  if(controller!=null)controller.setAppearanceLightNavigationBars(false);
+ }
+ private void updateBottomNavigationInsets(View parent){
+  if(parent==null)return;
+  if("zekify-bottom-navigation".equals(parent.getTag())&&parent.getLayoutParams() instanceof FrameLayout.LayoutParams){
+   FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams)parent.getLayoutParams();
+   int bottom=dp(8)+systemBottomInset;
+   if(lp.bottomMargin!=bottom){lp.bottomMargin=bottom;parent.setLayoutParams(lp);}
+  }
+  if(parent instanceof ViewGroup){ViewGroup group=(ViewGroup)parent;for(int i=0;i<group.getChildCount();i++)updateBottomNavigationInsets(group.getChildAt(i));}
  }
  private void installCrashRecorder(){Thread.UncaughtExceptionHandler previous=Thread.getDefaultUncaughtExceptionHandler();Thread.setDefaultUncaughtExceptionHandler((thread,error)->{try{StringWriter trace=new StringWriter();error.printStackTrace(new PrintWriter(trace));recordBug("APP_CRASH",error,trace.toString());appPrefs.edit().putString("last_uncaught_error",trace.toString()).putLong("last_uncaught_error_at",System.currentTimeMillis()).apply();}catch(Exception ignored){}if(previous!=null)previous.uncaughtException(thread,error);else{android.os.Process.killProcess(android.os.Process.myPid());System.exit(10);}});}
  private void startFreezeWatchdog(){
@@ -291,6 +314,8 @@ public class MainActivity extends FragmentActivity {
    motionHost=new FrameLayout(this);motionHost.setBackgroundColor(BG);motionHost.setClipChildren(true);motionHost.setClipToPadding(true);
    if(first!=null){contentRoot.removeView(first);if(first.getParent() instanceof ViewGroup)((ViewGroup)first.getParent()).removeView(first);motionHost.addView(first,new FrameLayout.LayoutParams(-1,-1));}
    setContentView(motionHost);
+   androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(motionHost,(v,insets)->{androidx.core.graphics.Insets status=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars());androidx.core.graphics.Insets navigation=insets.getInsetsIgnoringVisibility(androidx.core.view.WindowInsetsCompat.Type.navigationBars());systemBottomInset=navigation.bottom;v.setPadding(v.getPaddingLeft(),status.top,v.getPaddingRight(),0);updateBottomNavigationInsets(v);return insets;});
+   androidx.core.view.ViewCompat.requestApplyInsets(motionHost);
   }
   for(int i=motionHost.getChildCount()-2;i>=0;i--){View stale=motionHost.getChildAt(i);stale.animate().setListener(null);stale.animate().cancel();motionHost.removeViewAt(i);}
   View outgoing=motionHost.getChildCount()>0?motionHost.getChildAt(0):null;
@@ -298,9 +323,8 @@ public class MainActivity extends FragmentActivity {
   if(outgoing!=null){outgoing.animate().setListener(null);outgoing.animate().cancel();outgoing.setAlpha(1f);outgoing.setTranslationX(0f);outgoing.setTranslationY(0f);outgoing.setScaleX(1f);outgoing.setScaleY(1f);}
   if(screen.getParent() instanceof ViewGroup)((ViewGroup)screen.getParent()).removeView(screen);
   screen.setBackgroundColor(BG);
-  androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(screen,(v,insets)->{androidx.core.graphics.Insets bars=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());v.setPadding(v.getPaddingLeft(),bars.top,v.getPaddingRight(),bars.bottom);return insets;});
   screen.setAlpha(outgoing==null||reduce?1f:0f);screen.setTranslationX(outgoing==null||reduce?0f:dp(24));screen.setTranslationY(0f);screen.setScaleX(outgoing==null||reduce?1f:.985f);screen.setScaleY(outgoing==null||reduce?1f:.985f);
-  motionHost.addView(screen,new FrameLayout.LayoutParams(-1,-1));
+  motionHost.addView(screen,new FrameLayout.LayoutParams(-1,-1));androidx.core.view.ViewCompat.requestApplyInsets(motionHost);updateBottomNavigationInsets(motionHost);
   if(outgoing==null||reduce){if(outgoing!=null)motionHost.removeView(outgoing);return;}
   android.view.animation.Interpolator easing=new android.view.animation.PathInterpolator(.2f,0f,0f,1f);
   screen.bringToFront();
@@ -344,7 +368,7 @@ public class MainActivity extends FragmentActivity {
   sc.setClipToPadding(false);
   FrameLayout homeContentHost=new FrameLayout(this);root.addView(homeContentHost,new LinearLayout.LayoutParams(-1,0,1));
   homeContentHost.addView(sc,new FrameLayout.LayoutParams(-1,-1));
-  FrameLayout.LayoutParams navP=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);navP.setMargins(dp(14),dp(5),dp(14),dp(8));homeContentHost.addView(buildBottomNavigation("home"),navP);
+  FrameLayout.LayoutParams navP=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);navP.setMargins(dp(14),dp(5),dp(14),dp(8)+systemBottomInset);homeContentHost.addView(buildBottomNavigation("home"),navP);
   setAnimatedScreen(root);
   renderLeagues();
  }
@@ -363,20 +387,20 @@ public class MainActivity extends FragmentActivity {
   if(upcomingTabCount!=null)upcomingTabCount.setText(String.valueOf(upcoming));
  }
  private View buildBottomNavigation(String active){
-   LinearLayout bar=col();android.graphics.drawable.GradientDrawable glass=new android.graphics.drawable.GradientDrawable();
-   glass.setColor(0xdd171717);glass.setCornerRadius(dp(30));glass.setStroke(dp(1),0x42ffffff);
-   bar.setBackground(glass);bar.setElevation(dp(12));bar.setClipToOutline(true);pad(bar,5,4,5,4);
-   LinearLayout items=row();items.setGravity(Gravity.CENTER);bar.addView(items,new LinearLayout.LayoutParams(-1,dp(54)));
-   String[][] destinations={{"home","Home","home"},{"discover","Discover","compass"},{"schedule","Schedule","calendar"},{"livescore","LiveScore","activity"}};
-   for(String[] item:destinations){boolean selectedTab=item[0].equals(active);LinearLayout cell=row();cell.setGravity(Gravity.CENTER);
-    cell.setBackground(ripple(selectedTab?0x28ffffff:Color.TRANSPARENT,24));pad(cell,selectedTab?13:4,0,selectedTab?13:4,0);
-    if("livescore".equals(item[0])){ImageView liveMark=new ImageView(this);liveMark.setScaleType(ImageView.ScaleType.FIT_CENTER);cell.addView(liveMark,new LinearLayout.LayoutParams(dp(23),dp(23)));loadLiveScoreMark(liveMark);}
-    else{NativeIcon glyph=new NativeIcon(this,item[2],selectedTab?Color.WHITE:0xffa6a6a6);glyph.setClickable(false);cell.addView(glyph,new LinearLayout.LayoutParams(dp(22),dp(22)));}
-    if(selectedTab){TextView label=txt(item[1],11,Color.WHITE,true);label.setGravity(Gravity.CENTER);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.leftMargin=dp(7);cell.addView(label,lp);}
-    LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(48),1);cp.setMargins(dp(2),0,dp(2),0);items.addView(cell,cp);
-    cell.setOnClickListener(v->{if("livescore".equals(item[0]))startActivity(new Intent(this,LiveScoreActivity.class));else showDestination(item[0]);});
-   }return bar;
-  }
+    LinearLayout bar=col();bar.setTag("zekify-bottom-navigation");android.graphics.drawable.GradientDrawable glass=new android.graphics.drawable.GradientDrawable();
+    glass.setColor(0xdd171717);glass.setCornerRadius(dp(30));glass.setStroke(dp(1),0x42ffffff);
+    bar.setBackground(glass);bar.setElevation(dp(12));bar.setClipToOutline(true);pad(bar,5,4,5,4);
+    LinearLayout items=row();items.setGravity(Gravity.CENTER);bar.addView(items,new LinearLayout.LayoutParams(-1,dp(62)));
+    String[][] destinations={{"home","Home","home"},{"discover","Discover","compass"},{"schedule","Schedule","calendar"},{"livescore","LiveScore","activity"}};
+    for(String[] item:destinations){boolean selectedTab=item[0].equals(active);LinearLayout cell=col();cell.setGravity(Gravity.CENTER);
+     cell.setBackground(ripple(selectedTab?0x28ffffff:Color.TRANSPARENT,24));pad(cell,dp(2),dp(2),dp(2),dp(1));
+     if("livescore".equals(item[0])){ImageView liveMark=new ImageView(this);liveMark.setScaleType(ImageView.ScaleType.FIT_CENTER);cell.addView(liveMark,new LinearLayout.LayoutParams(dp(21),dp(21)));loadLiveScoreMark(liveMark);}
+     else{NativeIcon glyph=new NativeIcon(this,item[2],selectedTab?Color.WHITE:0xffa6a6a6);glyph.setClickable(false);cell.addView(glyph,new LinearLayout.LayoutParams(dp(21),dp(21)));}
+     if(selectedTab){TextView label=txt(item[1],9,Color.WHITE,true);label.setGravity(Gravity.CENTER);label.setMaxLines(1);label.setIncludeFontPadding(false);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(3);cell.addView(label,lp);}
+     LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(56),1);cp.setMargins(dp(2),0,dp(2),0);items.addView(cell,cp);
+     cell.setOnClickListener(v->{if("livescore".equals(item[0]))startActivity(new Intent(this,LiveScoreActivity.class));else showDestination(item[0]);});
+    }return bar;
+   }
   private void loadLiveScoreMark(ImageView target){
   final String address="https://www.google.com/s2/favicons?domain=livescore.com&sz=128";target.setTag(address);
   imageIo.execute(()->{Bitmap bitmap=null;HttpURLConnection connection=null;try{connection=(HttpURLConnection)new URL(address).openConnection();connection.setConnectTimeout(5000);connection.setReadTimeout(7000);connection.setInstanceFollowRedirects(true);try(InputStream input=connection.getInputStream()){bitmap=BitmapFactory.decodeStream(input);}}catch(Exception ignored){}finally{if(connection!=null)connection.disconnect();}Bitmap result=bitmap;if(result!=null&&!isFinishing())runOnUiThread(()->{if(address.equals(target.getTag()))target.setImageBitmap(result);});});
@@ -400,7 +424,7 @@ public class MainActivity extends FragmentActivity {
   root.addView(header);
   FrameLayout destinationContentHost=new FrameLayout(this);root.addView(destinationContentHost,new LinearLayout.LayoutParams(-1,0,1));
   FrameLayout page=new FrameLayout(this);destinationContentHost.addView(page,new FrameLayout.LayoutParams(-1,-1));
-  FrameLayout.LayoutParams navP=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);navP.setMargins(dp(14),dp(5),dp(14),dp(8));destinationContentHost.addView(buildBottomNavigation("settings".equals(target)?"profile":target),navP);
+  FrameLayout.LayoutParams navP=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);navP.setMargins(dp(14),dp(5),dp(14),dp(8)+systemBottomInset);destinationContentHost.addView(buildBottomNavigation("settings".equals(target)?"profile":target),navP);
   setAnimatedScreen(root);
   if("discover".equals(target))renderDiscoverPage(page);
   else if("schedule".equals(target))renderSchedulePage(page);
@@ -675,16 +699,26 @@ public class MainActivity extends FragmentActivity {
     LinearLayout screen=col();screen.setBackgroundColor(BG);
     View miniPlayer=buildInlinePlayer();screen.addView(miniPlayer,new LinearLayout.LayoutParams(-1,-2));
 
-    ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.setVerticalScrollBarEnabled(false);scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-    LinearLayout scrollContent=col();pad(scrollContent,16,14,16,20);
+    ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.setVerticalScrollBarEnabled(false);scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);scroll.setClipToPadding(false);scroll.setClipChildren(false);scroll.setPadding(0,0,0,Math.max(0,systemBottomInset));
+    LinearLayout scrollContent=col();pad(scrollContent,16,14,16,28);
     TextView sourceHeading=txt("AVAILABLE SOURCES",10,Color.WHITE,true);sourceHeading.setLetterSpacing(.1f);scrollContent.addView(sourceHeading);
     HorizontalScrollView sourceScroll=new HorizontalScrollView(this);sourceScroll.setHorizontalScrollBarEnabled(false);sourceScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
     inlineSources=row();pad(inlineSources,0,9,0,8);sourceScroll.addView(inlineSources);LinearLayout.LayoutParams sourceParams=new LinearLayout.LayoutParams(-1,-2);sourceParams.bottomMargin=dp(12);scrollContent.addView(sourceScroll,sourceParams);
     renderMiniSources();
     TextView recommendations=txt("MORE TO WATCH",10,Color.WHITE,true);LinearLayout.LayoutParams recP=new LinearLayout.LayoutParams(-1,-2);recP.topMargin=dp(4);recP.bottomMargin=dp(8);scrollContent.addView(recommendations,recP);
-    ArrayList<JSONObject> candidates=new ArrayList<>();for(JSONObject item:matches){if(!item.optString("id").equals(selected.optString("id")))candidates.add(item);}
-    sortMatchesByPriority(candidates);
-    int shown=0;for(JSONObject item:candidates){if(shown>=4)break;View recommendedCard=matchCard(item,popularScore(item)>0);scrollContent.addView(recommendedCard);loadBadgesIn(recommendedCard);shown++;}
+    ArrayList<JSONObject> liveRecommendations=new ArrayList<>(),upcomingRecommendations=new ArrayList<>();
+    long now=System.currentTimeMillis();
+    for(JSONObject item:matches){
+     if(item==null||item.optString("id").equals(selected.optString("id")))continue;
+     if(isLiveMatch(item))liveRecommendations.add(item);
+     else if(!isFinishedMatch(item)){long kickoff=item.optLong("date",0L);if(kickoff<=0L||kickoff>now)upcomingRecommendations.add(item);}
+    }
+    sortMatchesByPriority(liveRecommendations);
+    Collections.sort(upcomingRecommendations,(a,b)->{long da=a.optLong("date",Long.MAX_VALUE),db=b.optLong("date",Long.MAX_VALUE);if(da<=0L)da=Long.MAX_VALUE;if(db<=0L)db=Long.MAX_VALUE;return Long.compare(da,db);});
+    ArrayList<JSONObject> recommendationsList=new ArrayList<>(12);
+    for(JSONObject item:liveRecommendations){if(recommendationsList.size()>=12)break;recommendationsList.add(item);}
+    for(JSONObject item:upcomingRecommendations){if(recommendationsList.size()>=12)break;recommendationsList.add(item);}
+    int shown=0;for(JSONObject item:recommendationsList){View recommendedCard=matchCard(item,popularScore(item)>0);scrollContent.addView(recommendedCard);loadBadgesIn(recommendedCard);shown++;}
     if(shown==0){TextView empty=txt("No other matches available yet.",11,MUTED,false);pad(empty,8,16,8,16);scrollContent.addView(empty);}
     safeScrollAdd(scroll,scrollContent);screen.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
     root=screen;setAnimatedScreen(screen);
@@ -1410,12 +1444,9 @@ public class MainActivity extends FragmentActivity {
   }
  }
  private static class Ball extends View{
- Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
- Ball(Context c){super(c);float lift=3f*c.getResources().getDisplayMetrics().density;android.animation.ObjectAnimator bob=android.animation.ObjectAnimator.ofFloat(this,View.TRANSLATION_Y,0f,-lift,0f);bob.setDuration(1900L);bob.setRepeatCount(android.animation.ValueAnimator.INFINITE);bob.start();}
- protected void onDraw(Canvas c){float u=Math.min(getWidth(),getHeight()),scale=u/100f;c.save();c.translate((getWidth()-u)/2f,(getHeight()-u)/2f);c.scale(scale,scale);
- p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(5f);p.setStrokeCap(Paint.Cap.ROUND);p.setColor(0xffff8a3d);c.drawLine(36,22,43,32,p);c.drawLine(64,22,57,32,p);
- p.setStyle(Paint.Style.FILL);p.setColor(0xffff8a3d);c.drawRoundRect(12,30,88,83,17,17,p);p.setColor(0xff111111);c.drawRoundRect(18,36,82,77,12,12,p);
- p.setColor(0xfff7f7f7);Path play=new Path();play.moveTo(43,45);play.lineTo(62,56.5f);play.lineTo(43,68);play.close();c.drawPath(play,p);
- p.setColor(0xffff8a3d);c.drawRoundRect(42,87,58,91,2,2,p);c.restore();}
-}
+  private static Bitmap originalLogo;
+  private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+  Ball(Context c){super(c);if(originalLogo==null)originalLogo=BitmapFactory.decodeResource(c.getResources(),R.drawable.zekify_tv_logo);float lift=3f*c.getResources().getDisplayMetrics().density;android.animation.ObjectAnimator bob=android.animation.ObjectAnimator.ofFloat(this,View.TRANSLATION_Y,0f,-lift,0f);bob.setDuration(1900L);bob.setRepeatCount(android.animation.ValueAnimator.INFINITE);bob.start();}
+  @Override protected void onDraw(Canvas c){super.onDraw(c);if(originalLogo==null)return;float u=Math.min(getWidth(),getHeight());float left=(getWidth()-u)/2f,top=(getHeight()-u)/2f;c.drawBitmap(originalLogo,null,new RectF(left,top,left+u,top+u),p);}
+ }
 }
