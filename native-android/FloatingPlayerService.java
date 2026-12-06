@@ -34,12 +34,12 @@ public class FloatingPlayerService extends Service {
  public static void hideForReturn(){FloatingPlayerService current=instance;if(current!=null){current.removeOverlay(false);current.stopSelf();}}
  @Override public void onCreate(){
   super.onCreate();instance=this;windowManager=(WindowManager)getSystemService(WINDOW_SERVICE);usageHandler.post(usageTicker);
-  if(Build.VERSION.SDK_INT>=26){NotificationChannel channel=new NotificationChannel("zekify_floating_player","Zekify floating player",NotificationManager.IMPORTANCE_LOW);channel.setDescription("Keeps your match playing while you use other apps");((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(channel);}
+  if(Build.VERSION.SDK_INT>=26){NotificationChannel channel=new NotificationChannel("zekify_floating_player","Zekify TV floating player",NotificationManager.IMPORTANCE_LOW);channel.setDescription("Keeps your match playing while you use other apps");((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(channel);}
   Intent open=new Intent(this,MainActivity.class);open.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);
   PendingIntent pi=PendingIntent.getActivity(this,9031,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
   Notification notification;
-  if(Build.VERSION.SDK_INT>=26)notification=new Notification.Builder(this,"zekify_floating_player").setSmallIcon(android.R.drawable.ic_media_play).setContentTitle("Zekify is playing").setContentText("Tap to return to your match").setContentIntent(pi).setOngoing(true).build();
-  else notification=new Notification.Builder(this).setSmallIcon(android.R.drawable.ic_media_play).setContentTitle("Zekify is playing").setContentText("Tap to return to your match").setContentIntent(pi).setOngoing(true).build();
+  if(Build.VERSION.SDK_INT>=26)notification=new Notification.Builder(this,"zekify_floating_player").setSmallIcon(android.R.drawable.ic_media_play).setContentTitle("Zekify TV is playing").setContentText("Tap to return to your match").setContentIntent(pi).setOngoing(true).build();
+  else notification=new Notification.Builder(this).setSmallIcon(android.R.drawable.ic_media_play).setContentTitle("Zekify TV is playing").setContentText("Tap to return to your match").setContentIntent(pi).setOngoing(true).build();
   startForeground(9031,notification);
  }
  @Override public int onStartCommand(Intent intent,int flags,int startId){attachOverlay();return START_NOT_STICKY;}
@@ -68,13 +68,13 @@ public class FloatingPlayerService extends Service {
   overlay.setBackground(panel(Color.BLACK,24));overlay.setClipToOutline(true);overlay.setElevation(dp(14));
   LinearLayout shell=new LinearLayout(this);shell.setOrientation(LinearLayout.VERTICAL);shell.setBackground(panel(0xff0d0d0d,24));overlay.addView(shell,new FrameLayout.LayoutParams(-1,-1));
   bar=new LinearLayout(this);bar.setGravity(Gravity.CENTER_VERTICAL);bar.setPadding(dp(13),dp(5),dp(9),dp(5));bar.setBackground(panel(0xff181818,22));shell.addView(bar,new LinearLayout.LayoutParams(-1,dp(42)));
-  TextView title=new TextView(this);title.setText("ZEKIFY  ·  NOW PLAYING");title.setTextColor(Color.WHITE);title.setTextSize(10);title.setLetterSpacing(.08f);title.setTypeface(null,1);bar.addView(title,new LinearLayout.LayoutParams(0,-1,1));
+  TextView title=new TextView(this);title.setText("ZEKIFY TV  ·  NOW PLAYING");title.setTextColor(Color.WHITE);title.setTextSize(10);title.setLetterSpacing(.08f);title.setTypeface(null,1);bar.addView(title,new LinearLayout.LayoutParams(0,-1,1));
   TextView close=action("×");bar.addView(close,new LinearLayout.LayoutParams(dp(34),dp(32)));close.setOnClickListener(v->{removeOverlay(true);stopSelf();});
   View surface=pendingSurface;if(surface.getParent() instanceof ViewGroup)((ViewGroup)surface.getParent()).removeView(surface);
   FrameLayout surfaceFrame=new FrameLayout(this);surfaceFrame.addView(surface,new FrameLayout.LayoutParams(-1,-1));shell.addView(surfaceFrame,new LinearLayout.LayoutParams(-1,0,1));
   controls=new LinearLayout(this);controls.setGravity(Gravity.CENTER);controls.setPadding(dp(8),dp(6),dp(8),dp(6));controls.setBackground(panel(0xff181818,20));shell.addView(controls,new LinearLayout.LayoutParams(-1,dp(42)));
   TextView play=action("Play / Pause");controls.addView(play,new LinearLayout.LayoutParams(0,-1,1));play.setOnClickListener(v->togglePlayback(surface));
-  TextView back=action("Return to Zekify");LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,-1,1);bp.leftMargin=dp(7);controls.addView(back,bp);back.setOnClickListener(v->{Intent open=new Intent(this,MainActivity.class);open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);startActivity(open);});
+  TextView back=action("Return to Zekify TV");LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,-1,1);bp.leftMargin=dp(7);controls.addView(back,bp);back.setOnClickListener(v->{Intent open=new Intent(this,MainActivity.class);open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);startActivity(open);});
   int type=Build.VERSION.SDK_INT>=26?WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY:WindowManager.LayoutParams.TYPE_PHONE;
   params=new WindowManager.LayoutParams(dp(304),dp(210),type,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT);
   params.gravity=Gravity.TOP|Gravity.RIGHT;params.x=dp(12);params.y=dp(110);
