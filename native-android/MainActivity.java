@@ -340,9 +340,11 @@ public class MainActivity extends FragmentActivity {
   HorizontalScrollView hs=new HorizontalScrollView(this);hs.setHorizontalScrollBarEnabled(false);hs.setOverScrollMode(View.OVER_SCROLL_NEVER);
   leagueRow=row();pad(leagueRow,14,1,14,5);hs.addView(leagueRow);root.addView(hs,new LinearLayout.LayoutParams(-1,dp(32)));
   ScrollView sc=new ScrollView(this);matchesScroll=sc;sc.setFillViewport(true);sc.setVerticalScrollBarEnabled(false);
-  content=col();pad(content,18,5,18,20);safeScrollAdd(sc,content);sc.setOnScrollChangeListener((View v,int sx,int sy,int oldSx,int oldSy)->loadVisibleBadges());
-  root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
-  LinearLayout.LayoutParams navP=new LinearLayout.LayoutParams(-1,-2);navP.setMargins(dp(14),dp(5),dp(14),dp(8));root.addView(buildBottomNavigation("home"),navP);
+  content=col();pad(content,18,5,18,100);safeScrollAdd(sc,content);sc.setOnScrollChangeListener((View v,int sx,int sy,int oldSx,int oldSy)->loadVisibleBadges());
+  sc.setClipToPadding(false);
+  FrameLayout homeContentHost=new FrameLayout(this);root.addView(homeContentHost,new LinearLayout.LayoutParams(-1,0,1));
+  homeContentHost.addView(sc,new FrameLayout.LayoutParams(-1,-1));
+  FrameLayout.LayoutParams navP=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);navP.setMargins(dp(14),dp(5),dp(14),dp(8));homeContentHost.addView(buildBottomNavigation("home"),navP);
   setAnimatedScreen(root);
   renderLeagues();
  }
@@ -396,8 +398,9 @@ public class MainActivity extends FragmentActivity {
   String title="discover".equals(target)?"Discover":"schedule".equals(target)?"Your schedule":"profile".equals(target)?"Your space":"Settings";
   words.addView(txt(title,22,Color.WHITE,true));words.addView(txt("discover".equals(target)?"Find matches, teams and competitions":"schedule".equals(target)?"Your saved match reminders":"profile".equals(target)?"Preferences and app tools":"Make Zekify TV work your way",10,MUTED,false));
   root.addView(header);
-  FrameLayout page=new FrameLayout(this);root.addView(page,new LinearLayout.LayoutParams(-1,0,1));
-  LinearLayout.LayoutParams navP=new LinearLayout.LayoutParams(-1,-2);navP.setMargins(dp(14),dp(5),dp(14),dp(8));root.addView(buildBottomNavigation("settings".equals(target)?"profile":target),navP);
+  FrameLayout destinationContentHost=new FrameLayout(this);root.addView(destinationContentHost,new LinearLayout.LayoutParams(-1,0,1));
+  FrameLayout page=new FrameLayout(this);destinationContentHost.addView(page,new FrameLayout.LayoutParams(-1,-1));
+  FrameLayout.LayoutParams navP=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);navP.setMargins(dp(14),dp(5),dp(14),dp(8));destinationContentHost.addView(buildBottomNavigation("settings".equals(target)?"profile":target),navP);
   setAnimatedScreen(root);
   if("discover".equals(target))renderDiscoverPage(page);
   else if("schedule".equals(target))renderSchedulePage(page);
