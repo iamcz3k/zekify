@@ -1,10 +1,10 @@
 name: Build Zekify TV stability fix
 on:
   push:
-    branches: [fix/zekify-tv-stability-glass-logo, fix/zekify-tv-recycler-glass-rendering, restore/zekify-tv-pre-liquid-glass]
+    branches: [fix/zekify-tv-stability-glass-logo, fix/zekify-tv-recycler-glass-rendering, restore/zekify-tv-pre-liquid-glass, release/zekify-tv-v3.8.4]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -104,6 +104,13 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs Zekify-v3.8.4-fix.apk | tee signing-certificate.txt
           CERT="$(awk '/Signer #1 certificate SHA-256 digest:/ {print $NF; exit}' signing-certificate.txt)"
           test "$CERT" = "f8f7f6f4ee9dabfb6004af5862edffbe78fd48622d90a8ac6eb79128a63f7119"
+      - name: Publish the rebuilt APK to the existing v3.8.4 release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp Zekify-v3.8.4-fix.apk Zekify-v3.8.4.apk
+          sha256sum Zekify-v3.8.4.apk > Zekify-v3.8.4.apk.sha256
+          gh release upload v3.8.4 Zekify-v3.8.4.apk Zekify-v3.8.4.apk.sha256 --clobber --repo iamcz3k/zekify
       - uses: actions/upload-artifact@v4
         with:
           name: zekify-tv-v3.8.4-stability-fix
