@@ -25,6 +25,16 @@ jobs:
           yes | "$SDKMANAGER" --licenses
           "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - name: Fetch the original Zekify TV logo
+        run: |
+          mkdir -p assets
+          curl --fail --location --retry 3 --retry-delay 2 "https://www.mediafire.com/download/rus1bgsrroeft88" --output assets/zekify-tv-logo-original
+          python3 - <<'PY'
+          from pathlib import Path
+          data = Path("assets/zekify-tv-logo-original").read_bytes()
+          assert data.startswith(b"\\x89PNG\\r\\n\\x1a\\n") or (data[:4] == b"RIFF" and data[8:12] == b"WEBP"), "MediaFire did not return the original image"
+          print(f"Original logo downloaded and verified ({len(data)} bytes)")
+          PY
       - run: npm install --include=optional --no-audit --no-fund
       - run: npm run build
       - run: npx cap add android
