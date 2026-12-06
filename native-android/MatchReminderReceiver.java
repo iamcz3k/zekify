@@ -27,7 +27,7 @@ public class MatchReminderReceiver extends BroadcastReceiver {
         if ("reminder".equals(kind)) {
             show(context, id, title, "Kickoff in 15 minutes. Get ready to watch.", 1);
         } else if ("kickoff".equals(kind) || "kickoff-check".equals(kind)) {
-            show(context, id, title, "Kickoff time. Tap to open Zekify.", 2);
+            show(context, id, title, "Kickoff time. Tap to open Zekify TV.", 2);
         }
     }
 
@@ -38,7 +38,7 @@ public class MatchReminderReceiver extends BroadcastReceiver {
         if (manager == null) return;
         if (Build.VERSION.SDK_INT >= 26 && manager.getNotificationChannel(CHANNEL) == null) {
             NotificationChannel channel = new NotificationChannel(CHANNEL, "Match reminders", NotificationManager.IMPORTANCE_HIGH);
-            channel.setDescription("Kickoff reminders for matches selected in Zekify");
+            channel.setDescription("Kickoff reminders for matches selected in Zekify TV");
             channel.setSound(android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION), new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
             channel.enableVibration(true);
             manager.createNotificationChannel(channel);
@@ -51,7 +51,7 @@ public class MatchReminderReceiver extends BroadcastReceiver {
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26
             ? new Notification.Builder(context, CHANNEL) : new Notification.Builder(context);
         builder.setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle(title == null || title.isEmpty() ? "Zekify match reminder" : title)
+            .setContentTitle(title == null || title.isEmpty() ? "Zekify TV match reminder" : title)
             .setContentText(message)
             .setStyle(new Notification.BigTextStyle().bigText(message))
             .setContentIntent(content)
