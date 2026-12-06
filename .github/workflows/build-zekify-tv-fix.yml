@@ -32,7 +32,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           data = Path("assets/zekify-tv-logo-original").read_bytes()
-          assert data.startswith(b"\\x89PNG\\r\\n\\x1a\\n") or (data[:4] == b"RIFF" and data[8:12] == b"WEBP"), "MediaFire did not return the original image"
+          assert data.startswith(bytes.fromhex("89504e470d0a1a0a")) or (data[:4] == b"RIFF" and data[8:12] == b"WEBP"), "MediaFire did not return the original image"
           print(f"Original logo downloaded and verified ({len(data)} bytes)")
           PY
       - run: npm install --include=optional --no-audit --no-fund
