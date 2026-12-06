@@ -72,7 +72,7 @@ jobs:
           cat >> android/app/build.gradle <<'GRADLE'
           android {
               signingConfigs { release { storeFile file("../zekify-release.jks"); storePassword System.getenv("KEYSTORE_PASSWORD"); keyAlias System.getenv("KEY_ALIAS"); keyPassword System.getenv("KEY_PASSWORD") } }
-              buildTypes { release { minifyEnabled true; shrinkResources false; proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"; signingConfig signingConfigs.release } }
+              buildTypes { release { minifyEnabled false; shrinkResources false; proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"; signingConfig signingConfigs.release } }
           }
           GRADLE
       - name: Build and verify signed APK
