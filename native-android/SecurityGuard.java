@@ -77,7 +77,7 @@ public final class SecurityGuard {
                     break;
                 }
             }
-            if (!trustedSigner) return fail("The signing certificate is not Zekify's official certificate");
+            if (!trustedSigner) return fail("The signing certificate is not Zekify TV's official certificate");
             if (!verifyIntegrityAsset(context)) {
                 return fail("The application integrity asset has been modified or is missing");
             }
@@ -221,7 +221,7 @@ public final class SecurityGuard {
         card.setStroke(dp(activity, 1), 0x28ffffff);
         panel.setBackground(card);
         TextView eyebrow = new TextView(activity);
-        eyebrow.setText("ZEKIFY  •  APP SECURITY");
+        eyebrow.setText("ZEKIFY TV  •  APP SECURITY");
         eyebrow.setTextColor(Color.rgb(255, 138, 61));
         eyebrow.setTextSize(10);
         eyebrow.setLetterSpacing(0.14f);
@@ -259,7 +259,7 @@ public final class SecurityGuard {
         titleP.topMargin = dp(activity, 18);
         panel.addView(title, titleP);
         TextView message = new TextView(activity);
-        message.setText("This installation did not pass Zekify’s authenticity checks. " + failureReason + ". To protect your account and device, access is disabled until you install the official build.");
+        message.setText("This installation did not pass Zekify TV’s authenticity checks. " + failureReason + ". To protect your account and device, access is disabled until you install the official build.");
         message.setTextColor(0xffb7b7b7);
         message.setTextSize(13);
         message.setGravity(Gravity.CENTER);
@@ -268,7 +268,7 @@ public final class SecurityGuard {
         messageP.topMargin = dp(activity, 12);
         panel.addView(message, messageP);
         TextView install = new TextView(activity);
-        install.setText("Get official Zekify");
+        install.setText("Get official Zekify TV");
         install.setTextColor(0xff111111);
         install.setTextSize(14);
         install.setTypeface(Typeface.DEFAULT, Typeface.BOLD);

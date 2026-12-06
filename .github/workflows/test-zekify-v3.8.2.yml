@@ -473,9 +473,12 @@ jobs:
             Build code: 387
 
             ## Added
-            - Rounded Live and Upcoming match filters styled to match the compact sports selector.
-            - Refined compact sports selector and search experience.
-            - Complete in-app update notes for Zekify TV 3.8.3.\n            - Zekify TV branding across the Android app, splash/startup branding, home screen, settings, update logs and app label.\n            - Live broadcast and Upcoming calendar icons with automatically refreshed match counts.
+            - Live and Upcoming tabs show native broadcast/calendar icons and current match counts.
+            - Match cards are slightly taller and easier to read, targeting at least 4.5 visible cards on Home.
+            - League and competition names are centered at the top of each match card.
+            - Complete in-app update notes for Zekify TV 3.8.3.
+            - Zekify TV branding across the Android app, splash/startup branding, home screen, settings, update logs and app label.
+            - Live broadcast and Upcoming calendar icons with automatically refreshed match counts.
 
             ## Fixed
             - Fullscreen rotation control sizing, reduced to a compact 16dp icon.
@@ -487,7 +490,9 @@ jobs:
 
             ## Improved
             - Dark AMOLED source picker with Zekify TV orange accents, aligned with the website visual language.
-            - Match browsing controls use consistent rounded shapes, spacing and selected states.\n            - Match cards are slightly taller and easier to read, targeting at least 4.5 visible cards on the Home screen.\n            - League/competition names are centred at the top of each match card.
+            - Match browsing controls use consistent rounded shapes, spacing and selected states.
+            - Match cards are slightly taller and easier to read, targeting at least 4.5 visible cards on the Home screen.
+            - League/competition names are centred at the top of each match card.
             - Existing protected fullscreen playback layout and playback behavior remain intact.
           files: |
             Zekify-TV-v3.8.3.apk
