@@ -699,8 +699,8 @@ public class MainActivity extends FragmentActivity {
     LinearLayout screen=col();screen.setBackgroundColor(BG);
     View miniPlayer=buildInlinePlayer();screen.addView(miniPlayer,new LinearLayout.LayoutParams(-1,-2));
 
-    ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.setVerticalScrollBarEnabled(false);scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-    LinearLayout scrollContent=col();pad(scrollContent,16,14,16,20);
+    ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.setVerticalScrollBarEnabled(false);scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);scroll.setClipToPadding(false);scroll.setClipChildren(false);scroll.setPadding(0,0,0,Math.max(0,systemBottomInset));
+    LinearLayout scrollContent=col();pad(scrollContent,16,14,16,28);
     TextView sourceHeading=txt("AVAILABLE SOURCES",10,Color.WHITE,true);sourceHeading.setLetterSpacing(.1f);scrollContent.addView(sourceHeading);
     HorizontalScrollView sourceScroll=new HorizontalScrollView(this);sourceScroll.setHorizontalScrollBarEnabled(false);sourceScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
     inlineSources=row();pad(inlineSources,0,9,0,8);sourceScroll.addView(inlineSources);LinearLayout.LayoutParams sourceParams=new LinearLayout.LayoutParams(-1,-2);sourceParams.bottomMargin=dp(12);scrollContent.addView(sourceScroll,sourceParams);
