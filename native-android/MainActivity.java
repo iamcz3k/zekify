@@ -281,7 +281,6 @@ public class MainActivity extends FragmentActivity {
  private Button btn(String s,boolean primary){Button b=new Button(this);b.setText(s);b.setTextSize(12);b.setAllCaps(false);b.setTextColor(Color.WHITE);b.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));b.setBackground(ripple(primary?ORANGE:0xff171717,20));b.setMinHeight(dp(46));b.setPadding(dp(16),0,dp(16),0);b.setOnTouchListener((v,e)->{if(e.getAction()==MotionEvent.ACTION_DOWN)v.animate().scaleX(.97f).scaleY(.97f).setDuration(75).start();else if(e.getAction()==MotionEvent.ACTION_UP||e.getAction()==MotionEvent.ACTION_CANCEL)v.animate().scaleX(1f).scaleY(1f).setDuration(130).setInterpolator(new android.view.animation.OvershootInterpolator(1.15f)).start();return false;});return b;}
  private void setAnimatedScreen(View screen){
   if(screen==null)return;
-  final int transition=++screenTransitionGeneration;
   pendingMotionOrigin=null;
   pendingMotionKind="shared-x";
   boolean reduce=setting("reduce_motion",false);
@@ -305,11 +304,11 @@ public class MainActivity extends FragmentActivity {
   if(outgoing==null||reduce){if(outgoing!=null)motionHost.removeView(outgoing);return;}
   android.view.animation.Interpolator easing=new android.view.animation.PathInterpolator(.2f,0f,0f,1f);
   screen.bringToFront();
-  outgoing.animate().alpha(0f).scaleX(.985f).scaleY(.985f).translationX(-dp(24)).setDuration(220L).setInterpolator(easing).withEndAction(()->{
-   if(transition==screenTransitionGeneration&&outgoing.getParent()==motionHost)motionHost.removeView(outgoing);
+  outgoing.animate().alpha(0f).scaleX(.985f).scaleY(.985f).translationX(-dp(24)).setDuration(300L).setInterpolator(easing).withEndAction(()->{
+   if(outgoing.getParent()==motionHost)motionHost.removeView(outgoing);
    outgoing.setAlpha(1f);outgoing.setScaleX(1f);outgoing.setScaleY(1f);outgoing.setTranslationX(0f);outgoing.animate().setListener(null);
   }).start();
-  screen.animate().alpha(1f).scaleX(1f).scaleY(1f).translationX(0f).setDuration(180L).setInterpolator(easing).start();
+  screen.animate().alpha(1f).scaleX(1f).scaleY(1f).translationX(0f).setDuration(300L).setInterpolator(easing).start();
  }
  private void home(){
   destination="home";
