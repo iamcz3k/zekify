@@ -453,7 +453,7 @@ public class MainActivity extends FragmentActivity {
  }
  private View profileAction(String title,String subtitle,String icon,Runnable action){
   LinearLayout card=row();card.setBackground(ripple(0xff171717,20));pad(card,15,14,14,14);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(8);card.setLayoutParams(p);
-  View glyph;if("x".equals(icon)||"tiktok".equals(icon)||"globe".equals(icon)){ImageView brand=new ImageView(this);String drawableName="globe".equals(icon)?"website":icon;int brandId=getResources().getIdentifier("zekify_ic_"+drawableName,"drawable",getPackageName());if(brandId!=0)brand.setImageResource(brandId);brand.setColorFilter("globe".equals(icon)?ORANGE:Color.WHITE);brand.setScaleType(ImageView.ScaleType.FIT_CENTER);if("tiktok".equals(icon)){brand.setPadding(dp(1),dp(1),dp(1),dp(1));}brand.setOnTouchListener((v,e)->{if(e.getAction()==MotionEvent.ACTION_DOWN)v.animate().scaleX(.92f).scaleY(.92f).setDuration(90L).start();else if(e.getAction()==MotionEvent.ACTION_UP||e.getAction()==MotionEvent.ACTION_CANCEL)v.animate().scaleX(1f).scaleY(1f).setDuration(150L).start();return false;});glyph=brand;}else{NativeIcon nativeGlyph=new NativeIcon(this,icon,ORANGE);nativeGlyph.setClickable(false);glyph=nativeGlyph;}card.addView(glyph,new LinearLayout.LayoutParams(dp(27),dp(27)));
+  View glyph;if("x".equals(icon)||"tiktok".equals(icon)||"globe".equals(icon)){ImageView brand=new ImageView(this);String drawableName="globe".equals(icon)?"website":icon;int brandId=getResources().getIdentifier("zekify_ic_"+drawableName,"drawable",getPackageName());if(brandId!=0)brand.setImageResource(brandId);brand.setColorFilter("globe".equals(icon)?ORANGE:Color.WHITE);brand.setScaleType(ImageView.ScaleType.FIT_CENTER);if("tiktok".equals(icon)){brand.setPadding(dp(1),dp(1),dp(1),dp(1));}brand.setOnTouchListener((v,e)->{if(e.getAction()==MotionEvent.ACTION_DOWN)v.animate().scaleX(.92f).scaleY(.92f).setDuration(90L).start();else if(e.getAction()==MotionEvent.ACTION_UP||e.getAction()==MotionEvent.ACTION_CANCEL)v.animate().scaleX(1f).scaleY(1f).setDuration(150L).start();return false;});glyph=brand;}else{NativeIcon nativeGlyph=new NativeIcon(this,icon,ORANGE);nativeGlyph.setClickable(false);glyph=nativeGlyph;}card.addView(glyph,new LinearLayout.LayoutParams(dp(24),dp(24)));
   LinearLayout words=col();LinearLayout.LayoutParams wp=new LinearLayout.LayoutParams(0,-2,1);wp.leftMargin=dp(13);card.addView(words,wp);words.addView(txt(title,13,Color.WHITE,true));TextView sub=txt(subtitle,10,MUTED,false);LinearLayout.LayoutParams subp=new LinearLayout.LayoutParams(-1,-2);subp.topMargin=dp(3);words.addView(sub,subp);
   NativeIcon next=new NativeIcon(this,"next",MUTED);next.setClickable(false);card.addView(next,new LinearLayout.LayoutParams(dp(18),dp(18)));card.setOnClickListener(v->action.run());return card;
  }
@@ -697,7 +697,7 @@ public class MainActivity extends FragmentActivity {
   card.addView(meta);
   if(!eventStyle(m)){
    LinearLayout teams=row();teams.setGravity(Gravity.CENTER_VERTICAL);teams.setBaselineAligned(false);teams.setWeightSum(2f);pad(teams,0,8,0,7);
-   View homeBadge=teamBadge(m,"home");teams.addView(homeBadge,new LinearLayout.LayoutParams(dp(24),dp(24)));
+   View homeBadge=teamBadge(m,"home");teams.addView(homeBadge,new LinearLayout.LayoutParams(dp(27),dp(27)));
    TextView home=txt(team(m,"home"),10,Color.WHITE,true);configureTeamName(home);home.setIncludeFontPadding(false);home.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);
    LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(0,dp(30),1f);hp.leftMargin=dp(5);teams.addView(home,hp);
    LinearLayout centre=col();centre.setGravity(Gravity.CENTER);LinearLayout.LayoutParams centreP=new LinearLayout.LayoutParams(dp(54),dp(32));teams.addView(centre,centreP);
@@ -705,7 +705,7 @@ public class MainActivity extends FragmentActivity {
    TextView centreLabel=txt(live?"LIVE":finished?"FT":new java.text.SimpleDateFormat("h:mm a",Locale.getDefault()).format(new Date(Math.max(0,m.optLong("date",0)))),live?8:10,live?0xffff7168:finished?MUTED:0xff55c7ff,true);centreLabel.setGravity(Gravity.CENTER);centreLabel.setSingleLine(true);centre.addView(centreLabel);
    if(upcoming){TextView matchDate=txt(m.optLong("date",0)>0?new java.text.SimpleDateFormat("dd/MM/yyyy",Locale.getDefault()).format(new Date(m.optLong("date",0))):"Date TBC",8,MUTED,false);matchDate.setGravity(Gravity.CENTER);LinearLayout.LayoutParams dateP=new LinearLayout.LayoutParams(-1,-2);dateP.topMargin=dp(1);centre.addView(matchDate,dateP);}
    TextView away=txt(team(m,"away"),10,Color.WHITE,true);configureTeamName(away);away.setIncludeFontPadding(false);away.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);
-   LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,dp(30),1f);ap.rightMargin=dp(5);teams.addView(away,ap);
+   LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,dp(26),1f);ap.rightMargin=dp(5);teams.addView(away,ap);
    View awayBadge=teamBadge(m,"away");teams.addView(awayBadge,new LinearLayout.LayoutParams(dp(24),dp(24)));card.addView(teams);
   }else{
    LinearLayout event=row();event.setGravity(Gravity.CENTER_VERTICAL);pad(event,0,4,0,3);FrameLayout badge=eventBadge(m);event.addView(badge,new LinearLayout.LayoutParams(dp(34),dp(34)));
