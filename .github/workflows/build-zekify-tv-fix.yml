@@ -32,9 +32,9 @@ jobs:
           import html, re
           from pathlib import Path
           page = Path("/tmp/zekify-mediafire-page.html").read_text(errors="ignore")
-          links = re.findall(r'href=["\\']((?:https?:)?//download[^"\\']+)["\\']', page, re.I)
+          links = re.findall(r"""href=["']((?:https?:)?//download[^"']+)["']""", page, re.I)
           if not links:
-              links = re.findall(r'(https?:\\?/\\?/download[^"\\'\\s<>]+)', page, re.I)
+              links = re.findall(r"""(https?://download[^"'\\s<>]+)""", page, re.I)
           if not links:
               raise SystemExit("Could not resolve the original logo's MediaFire download URL")
           url = html.unescape(links[0]).replace("\\/", "/")
