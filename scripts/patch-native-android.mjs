@@ -252,6 +252,9 @@ for (const folder of ["values","values-night","values-v31","values-night-v31"]) 
 }
 const drawableRoot = "android/app/src/main/res/drawable";
 await mkdir(drawableRoot, {recursive:true});
+const drawableNodpiRoot = "android/app/src/main/res/drawable-nodpi";
+await mkdir(drawableNodpiRoot, {recursive:true});
+await copyFile("assets/zekify-tv-logo.webp", drawableNodpiRoot + "/zekify_tv_logo.webp");
 for (const icon of [
  "zekify_ic_home_menu.xml",
  "zekify_ic_rotate.xml",

@@ -77,7 +77,7 @@ public class MainActivity extends FragmentActivity {
  private ScrollView matchesScroll;
  private EditText search;
  private String tab="live",league="All",query="",selectedSport="football";
- private TextView sportTitle; private LinearLayout sportRow; private TextView liveTabCount,upcomingTabCount; private int matchesGeneration=0; private String matchesError="";
+ private TextView sportTitle; private LinearLayout sportRow; private TextView liveTabCount,upcomingTabCount; private int matchesGeneration=0; private String matchesError=""; private boolean renderInProgress=false,renderAgain=false;
  private JSONObject selected,detail; private boolean sourceChoicePending=false; private LinearLayout sourceList; private WebView matchPreview; private int selectedSourceIndex=0; private JSONArray selectedSources; private FrameLayout inlineFrame,inlineSurface; private PlayerView inlinePlayerView; private ExoPlayer inlinePlayer; private Player.Listener inlinePlayerListener; private DefaultTrackSelector inlineTrackSelector; private WebView inlineWebView; private TextView inlineStatus; private ProgressBar miniLoadingSpinner; private boolean miniStreamStarted=false; private LinearLayout inlineSources; private SeekBar miniSeek; private TextView miniTime; private NativeIcon miniPlayButton; private View miniDimOverlay; private LinearLayout miniTopControls,miniBottomControls; private ImageView miniMuteButton,miniLockButton; private FrameLayout miniUnlockControl; private TextView miniCurrentTime,miniDurationTime; private boolean miniControlsVisible=false,miniUserSeeking=false; private final Handler miniControlsHandler=new Handler(Looper.getMainLooper()); private final Runnable hideMiniControlsTask=()->setMiniControlsVisible(false); private boolean miniMuted=false,miniLocked=false,miniDimmed=false,miniFill=true; private final Handler miniTimelineHandler=new Handler(Looper.getMainLooper()); private final Runnable miniTimelineTicker=new Runnable(){public void run(){updateMiniTimeline();if(inlinePlayer!=null&&miniSeek!=null)miniTimelineHandler.postDelayed(this,500L);}}; private boolean inlineLoading=false; private Dialog startupDialog; private boolean mainPipActive=false;
  private CastContext castContext; private CastSession castSession; private MediaRouteButton miniCastButton;
  private final SessionManagerListener<CastSession> castSessionListener=new SessionManagerListener<CastSession>(){
@@ -362,22 +362,24 @@ public class MainActivity extends FragmentActivity {
   if(liveTabCount!=null)liveTabCount.setText(String.valueOf(live));
   if(upcomingTabCount!=null)upcomingTabCount.setText(String.valueOf(upcoming));
  }
- private View buildBottomNavigation(String active){
-   LinearLayout bar=col();android.graphics.drawable.GradientDrawable glass=new android.graphics.drawable.GradientDrawable();
-   glass.setColor(0xdd171717);glass.setCornerRadius(dp(30));glass.setStroke(dp(1),0x42ffffff);
-   bar.setBackground(glass);bar.setElevation(dp(12));bar.setClipToOutline(true);pad(bar,5,4,5,4);
-   LinearLayout items=row();items.setGravity(Gravity.CENTER);bar.addView(items,new LinearLayout.LayoutParams(-1,dp(54)));
+   private View buildBottomNavigation(String active){
+   LinearLayout bar=col();
+   GradientDrawable glassBase=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xc83b414a,0xb51b2028,0xd10b0d12});
+   glassBase.setCornerRadius(dp(30));glassBase.setStroke(dp(1),0x70ffffff);
+   GradientDrawable glassReflection=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0x42ffffff,0x16ffffff,0x00ffffff});glassReflection.setCornerRadius(dp(30));
+   LayerDrawable glass=new LayerDrawable(new Drawable[]{glassBase,glassReflection});glass.setLayerInset(1,dp(1),dp(1),dp(1),dp(1));
+   bar.setBackground(glass);bar.setElevation(dp(14));bar.setClipToOutline(true);pad(bar,5,4,5,4);
+   LinearLayout items=row();items.setGravity(Gravity.CENTER);bar.addView(items,new LinearLayout.LayoutParams(-1,dp(58)));
    String[][] destinations={{"home","Home","home"},{"discover","Discover","compass"},{"schedule","Schedule","calendar"},{"livescore","LiveScore","activity"}};
-   for(String[] item:destinations){boolean selectedTab=item[0].equals(active);LinearLayout cell=row();cell.setGravity(Gravity.CENTER);
-    cell.setBackground(ripple(selectedTab?0x28ffffff:Color.TRANSPARENT,24));pad(cell,selectedTab?13:4,0,selectedTab?13:4,0);
-    if("livescore".equals(item[0])){ImageView liveMark=new ImageView(this);liveMark.setScaleType(ImageView.ScaleType.FIT_CENTER);cell.addView(liveMark,new LinearLayout.LayoutParams(dp(23),dp(23)));loadLiveScoreMark(liveMark);}
-    else{NativeIcon glyph=new NativeIcon(this,item[2],selectedTab?Color.WHITE:0xffa6a6a6);glyph.setClickable(false);cell.addView(glyph,new LinearLayout.LayoutParams(dp(22),dp(22)));}
-    if(selectedTab){TextView label=txt(item[1],11,Color.WHITE,true);label.setGravity(Gravity.CENTER);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.leftMargin=dp(7);cell.addView(label,lp);}
-    LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(48),1);cp.setMargins(dp(2),0,dp(2),0);items.addView(cell,cp);
+   for(String[] item:destinations){boolean selectedTab=item[0].equals(active);LinearLayout cell=col();cell.setGravity(Gravity.CENTER);cell.setBackground(ripple(selectedTab?0x30ffffff:Color.TRANSPARENT,22));pad(cell,4,2,4,2);
+    if("livescore".equals(item[0])){ImageView liveMark=new ImageView(this);liveMark.setScaleType(ImageView.ScaleType.FIT_CENTER);cell.addView(liveMark,new LinearLayout.LayoutParams(dp(22),dp(22)));loadLiveScoreMark(liveMark);}
+    else{NativeIcon glyph=new NativeIcon(this,item[2],selectedTab?Color.WHITE:0xffb8bdc5);glyph.setClickable(false);cell.addView(glyph,new LinearLayout.LayoutParams(dp(22),dp(22)));}
+    if(selectedTab){TextView label=txt(item[1],10,Color.WHITE,true);label.setGravity(Gravity.CENTER);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.topMargin=dp(2);cell.addView(label,lp);}
+    LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(52),1);cp.setMargins(dp(2),0,dp(2),0);items.addView(cell,cp);
     cell.setOnClickListener(v->{if("livescore".equals(item[0]))startActivity(new Intent(this,LiveScoreActivity.class));else showDestination(item[0]);});
    }return bar;
   }
-  private void loadLiveScoreMark(ImageView target){
+private void loadLiveScoreMark(ImageView target){
   final String address="https://www.google.com/s2/favicons?domain=livescore.com&sz=128";target.setTag(address);
   imageIo.execute(()->{Bitmap bitmap=null;HttpURLConnection connection=null;try{connection=(HttpURLConnection)new URL(address).openConnection();connection.setConnectTimeout(5000);connection.setReadTimeout(7000);connection.setInstanceFollowRedirects(true);try(InputStream input=connection.getInputStream()){bitmap=BitmapFactory.decodeStream(input);}}catch(Exception ignored){}finally{if(connection!=null)connection.disconnect();}Bitmap result=bitmap;if(result!=null&&!isFinishing())runOnUiThread(()->{if(address.equals(target.getTag()))target.setImageBitmap(result);});});
  }
@@ -638,15 +640,21 @@ public class MainActivity extends FragmentActivity {
   for(String value:ls){final String item=value;boolean active=item.equals(league);TextView chip=txt(item,10,active?Color.WHITE:0xffb7b7b7,true);chip.setGravity(Gravity.CENTER);chip.setBackground(shape(active?0xff302016:0xff121212,22));pad(chip,13,0,13,0);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,dp(34));p.rightMargin=dp(7);leagueRow.addView(chip,p);chip.setOnClickListener(v->{league=item;renderLeagues();render();});}
  }
   private void render(){
-   try{renderContent();}
-   catch(RuntimeException error){
-    if(appPrefs!=null){StringWriter trace=new StringWriter();error.printStackTrace(new PrintWriter(trace));appPrefs.edit().putString("last_render_error",trace.toString()).putLong("last_render_error_at",System.currentTimeMillis()).apply();recordBug("MATCH_RENDER",error,trace.toString());}
-    if(selected!=null){LinearLayout failed=col();failed.setGravity(Gravity.CENTER);failed.setBackgroundColor(BG);pad(failed,24,24,24,24);TextView title=txt("Match details could not be displayed",16,Color.WHITE,true);title.setGravity(Gravity.CENTER);failed.addView(title);TextView reason=txt(error.getClass().getSimpleName()+": "+String.valueOf(error.getMessage()),10,MUTED,false);reason.setGravity(Gravity.CENTER);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.topMargin=dp(8);failed.addView(reason,rp);Button retry=btn("Reload match",true);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,dp(46));bp.topMargin=dp(18);failed.addView(retry,bp);retry.setOnClickListener(v->retrySelectedMatch());Button back=btn("Back to matches",false);LinearLayout.LayoutParams backP=new LinearLayout.LayoutParams(-1,dp(44));backP.topMargin=dp(8);failed.addView(back,backP);back.setOnClickListener(v->returnHomeFromMiniPlayer());root=failed;setAnimatedScreen(failed);}
-    else if(content!=null){content.removeAllViews();TextView failed=txt("Match list could not be displayed. Tap to reload.",13,MUTED,false);pad(failed,12,28,12,28);failed.setOnClickListener(v->load());content.addView(failed);}
-    android.util.Log.e("Zekify TV","Match rendering failed",error);
+    if(Looper.myLooper()!=Looper.getMainLooper()){runOnUiThread(this::render);return;}
+    if(renderInProgress){renderAgain=true;return;}
+    renderInProgress=true;
+    try{renderContent();}
+    catch(RuntimeException error){
+     if(appPrefs!=null){StringWriter trace=new StringWriter();error.printStackTrace(new PrintWriter(trace));appPrefs.edit().putString("last_render_error",trace.toString()).putLong("last_render_error_at",System.currentTimeMillis()).apply();recordBug("MATCH_RENDER",error,trace.toString());}
+     if(selected!=null){LinearLayout failed=col();failed.setGravity(Gravity.CENTER);failed.setBackgroundColor(BG);pad(failed,24,24,24,24);TextView title=txt("Match details could not be displayed",16,Color.WHITE,true);title.setGravity(Gravity.CENTER);failed.addView(title);TextView reason=txt(error.getClass().getSimpleName()+": "+String.valueOf(error.getMessage()),10,MUTED,false);reason.setGravity(Gravity.CENTER);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.topMargin=dp(8);failed.addView(reason,rp);Button retry=btn("Reload match",true);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,dp(46));bp.topMargin=dp(18);failed.addView(retry,bp);retry.setOnClickListener(v->retrySelectedMatch());Button back=btn("Back to matches",false);LinearLayout.LayoutParams backP=new LinearLayout.LayoutParams(-1,dp(44));backP.topMargin=dp(8);failed.addView(back,backP);back.setOnClickListener(v->returnHomeFromMiniPlayer());root=failed;setAnimatedScreen(failed);}
+     else if(content!=null){content.removeAllViews();TextView failed=txt("Match list could not be displayed. Tap to reload.",13,MUTED,false);pad(failed,12,28,12,28);failed.setOnClickListener(v->load());content.addView(failed);}
+     android.util.Log.e("Zekify TV","Match rendering failed",error);
+    }finally{
+     renderInProgress=false;
+     if(renderAgain){renderAgain=false;if(!isFinishing()&&!isDestroyed()&&getWindow()!=null)getWindow().getDecorView().post(this::render);}
+    }
    }
-  }
-  private boolean isLiveMatch(JSONObject match){String s=match==null?"":match.optString("status","").trim().toLowerCase(Locale.ROOT);return s.equals("live")||s.equals("in play")||s.equals("live now")||s.equals("1h")||s.equals("2h")||s.equals("ht")||s.equals("q1")||s.equals("q2")||s.equals("q3")||s.equals("q4");}
+   private boolean isLiveMatch(JSONObject match){String s=match==null?"":match.optString("status","").trim().toLowerCase(Locale.ROOT);return s.equals("live")||s.equals("in play")||s.equals("live now")||s.equals("1h")||s.equals("2h")||s.equals("ht")||s.equals("q1")||s.equals("q2")||s.equals("q3")||s.equals("q4");}
   private void selectDefaultTabForMatches(){boolean hasLive=false;for(JSONObject match:matches){if(isLiveMatch(match)){hasLive=true;break;}}String preferred=hasLive?"live":"upcoming";if(!preferred.equals(tab)){tab=preferred;if(root!=null&&selected==null&&"home".equals(destination))home();}}
   private View skeletonBlock(int widthDp,int heightDp,int radiusDp){View block=new View(this);block.setBackground(shape(0xff292929,radiusDp));block.setLayoutParams(new LinearLayout.LayoutParams(dp(widthDp),dp(heightDp)));return block;}
   private void addMatchSkeletons(){for(int i=0;i<5;i++){LinearLayout card=col();card.setBackground(shape(0xff111111,16));pad(card,12,10,12,10);LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(8);content.addView(card,cp);LinearLayout meta=row();meta.setGravity(Gravity.CENTER_VERTICAL);meta.addView(skeletonBlock(96,7,8));View spacer=new View(this);meta.addView(spacer,new LinearLayout.LayoutParams(0,1,1));meta.addView(skeletonBlock(38,14,12));card.addView(meta);LinearLayout teams=row();teams.setGravity(Gravity.CENTER_VERTICAL);teams.setBaselineAligned(false);pad(teams,0,7,0,6);teams.addView(skeletonBlock(32,32,16));LinearLayout left=col();LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.leftMargin=dp(6);left.addView(skeletonBlock(88,10,8));left.addView(skeletonBlock(54,7,8),new LinearLayout.LayoutParams(dp(54),dp(7)));teams.addView(left,lp);LinearLayout centre=col();centre.setGravity(Gravity.CENTER);centre.addView(skeletonBlock(36,10,8));LinearLayout.LayoutParams centreP=new LinearLayout.LayoutParams(dp(54),dp(36));teams.addView(centre,centreP);LinearLayout right=col();right.setGravity(Gravity.RIGHT);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,-2,1);right.addView(skeletonBlock(84,10,8));right.addView(skeletonBlock(50,7,8),new LinearLayout.LayoutParams(dp(50),dp(7)));teams.addView(right,rp);teams.addView(skeletonBlock(32,32,16));card.addView(teams);LinearLayout footer=row();footer.setGravity(Gravity.CENTER);footer.addView(skeletonBlock(68,6,8));LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,-2);fp.topMargin=dp(2);card.addView(footer,fp);android.animation.ObjectAnimator shimmer=android.animation.ObjectAnimator.ofFloat(card,"alpha",0.62f,1f);shimmer.setDuration(900L);shimmer.setStartDelay(i*110L);shimmer.setRepeatCount(android.animation.ValueAnimator.INFINITE);shimmer.setRepeatMode(android.animation.ValueAnimator.REVERSE);shimmer.start();}}
@@ -681,10 +689,13 @@ public class MainActivity extends FragmentActivity {
     HorizontalScrollView sourceScroll=new HorizontalScrollView(this);sourceScroll.setHorizontalScrollBarEnabled(false);sourceScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
     inlineSources=row();pad(inlineSources,0,9,0,8);sourceScroll.addView(inlineSources);LinearLayout.LayoutParams sourceParams=new LinearLayout.LayoutParams(-1,-2);sourceParams.bottomMargin=dp(12);scrollContent.addView(sourceScroll,sourceParams);
     renderMiniSources();
-    TextView recommendations=txt("MORE TO WATCH",10,Color.WHITE,true);LinearLayout.LayoutParams recP=new LinearLayout.LayoutParams(-1,-2);recP.topMargin=dp(4);recP.bottomMargin=dp(8);scrollContent.addView(recommendations,recP);
-    ArrayList<JSONObject> candidates=new ArrayList<>();for(JSONObject item:matches){if(!item.optString("id").equals(selected.optString("id")))candidates.add(item);}
-    sortMatchesByPriority(candidates);
-    int shown=0;for(JSONObject item:candidates){if(shown>=4)break;View recommendedCard=matchCard(item,popularScore(item)>0);scrollContent.addView(recommendedCard);loadBadgesIn(recommendedCard);shown++;}
+    TextView recommendations=txt("Recommended Matches",13,Color.WHITE,true);LinearLayout.LayoutParams recP=new LinearLayout.LayoutParams(-1,-2);recP.topMargin=dp(4);recP.bottomMargin=dp(8);scrollContent.addView(recommendations,recP);
+    ArrayList<JSONObject> liveRecommendations=new ArrayList<>(),upcomingRecommendations=new ArrayList<>();
+    for(JSONObject item:matches){if(item==null||item.optString("id").equals(selected.optString("id"))||isFinishedMatch(item))continue;if(isLiveMatch(item))liveRecommendations.add(item);else upcomingRecommendations.add(item);}
+    sortMatchesByPriority(liveRecommendations);
+    Collections.sort(upcomingRecommendations,(a,b)->{long da=a.optLong("date",Long.MAX_VALUE),db=b.optLong("date",Long.MAX_VALUE);if(da<=0)da=Long.MAX_VALUE;if(db<=0)db=Long.MAX_VALUE;int byKickoff=Long.compare(da,db);return byKickoff!=0?byKickoff:Integer.compare(popularScore(b),popularScore(a));});
+    ArrayList<JSONObject> candidates=new ArrayList<>(12);for(JSONObject item:liveRecommendations){if(candidates.size()>=12)break;candidates.add(item);}for(JSONObject item:upcomingRecommendations){if(candidates.size()>=12)break;candidates.add(item);}
+    int shown=0;for(JSONObject item:candidates){View recommendedCard=matchCard(item,popularScore(item)>0);scrollContent.addView(recommendedCard);loadBadgesIn(recommendedCard);shown++;}
     if(shown==0){TextView empty=txt("No other matches available yet.",11,MUTED,false);pad(empty,8,16,8,16);scrollContent.addView(empty);}
     safeScrollAdd(scroll,scrollContent);screen.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
     root=screen;setAnimatedScreen(screen);
@@ -1410,12 +1421,9 @@ public class MainActivity extends FragmentActivity {
   }
  }
  private static class Ball extends View{
- Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
- Ball(Context c){super(c);float lift=3f*c.getResources().getDisplayMetrics().density;android.animation.ObjectAnimator bob=android.animation.ObjectAnimator.ofFloat(this,View.TRANSLATION_Y,0f,-lift,0f);bob.setDuration(1900L);bob.setRepeatCount(android.animation.ValueAnimator.INFINITE);bob.start();}
- protected void onDraw(Canvas c){float u=Math.min(getWidth(),getHeight()),scale=u/100f;c.save();c.translate((getWidth()-u)/2f,(getHeight()-u)/2f);c.scale(scale,scale);
- p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(5f);p.setStrokeCap(Paint.Cap.ROUND);p.setColor(0xffff8a3d);c.drawLine(36,22,43,32,p);c.drawLine(64,22,57,32,p);
- p.setStyle(Paint.Style.FILL);p.setColor(0xffff8a3d);c.drawRoundRect(12,30,88,83,17,17,p);p.setColor(0xff111111);c.drawRoundRect(18,36,82,77,12,12,p);
- p.setColor(0xfff7f7f7);Path play=new Path();play.moveTo(43,45);play.lineTo(62,56.5f);play.lineTo(43,68);play.close();c.drawPath(play,p);
- p.setColor(0xffff8a3d);c.drawRoundRect(42,87,58,91,2,2,p);c.restore();}
+  private static Bitmap originalLogo;
+  private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+  Ball(Context c){super(c);if(originalLogo==null)originalLogo=BitmapFactory.decodeResource(c.getResources(),R.drawable.zekify_tv_logo);float lift=3f*c.getResources().getDisplayMetrics().density;android.animation.ObjectAnimator bob=android.animation.ObjectAnimator.ofFloat(this,View.TRANSLATION_Y,0f,-lift,0f);bob.setDuration(1900L);bob.setRepeatCount(android.animation.ValueAnimator.INFINITE);bob.start();}
+  @Override protected void onDraw(Canvas c){super.onDraw(c);if(originalLogo==null)return;float u=Math.min(getWidth(),getHeight());float left=(getWidth()-u)/2f,top=(getHeight()-u)/2f;c.drawBitmap(originalLogo,null,new RectF(left,top,left+u,top+u),p);}
 }
 }

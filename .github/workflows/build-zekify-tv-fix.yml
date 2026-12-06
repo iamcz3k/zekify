@@ -1,0 +1,98 @@
+name: Build Zekify TV stability fix
+on:
+  push:
+    branches: [fix/zekify-tv-stability-glass-logo]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Android SDK
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          yes | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - name: Fetch the original Zekify TV logo
+        run: |
+          curl --fail --location --retry 3 --retry-delay 2 "https://www.mediafire.com/file/rus1bgsrroeft88/file_00000000305481f4a668ccbfe0e5508e.png/file" --output /tmp/zekify-mediafire-page.html
+          python3 - <<'PY'
+          import html, re
+          from pathlib import Path
+          page = Path("/tmp/zekify-mediafire-page.html").read_text(errors="ignore")
+          links = re.findall(r"""href=["']((?:https?:)?//download[^"']+)["']""", page, re.I)
+          if not links:
+              links = re.findall(r"""(https?://download[^"'\\s<>]+)""", page, re.I)
+          if not links:
+              raise SystemExit("Could not resolve the original logo's MediaFire download URL")
+          url = html.unescape(links[0]).replace("\\/", "/")
+          if url.startswith("//"):
+              url = "https:" + url
+          Path("/tmp/zekify-logo-url").write_text(url)
+          print("Resolved original logo download host: " + url.split("/")[2])
+          PY
+          curl --fail --location --retry 3 --retry-delay 2 "$(cat /tmp/zekify-logo-url)" --output assets/zekify-tv-logo-original
+          python3 - <<'PY'
+          from pathlib import Path
+          data = Path("assets/zekify-tv-logo-original").read_bytes()
+          assert data.startswith(bytes.fromhex("89504e470d0a1a0a")) or (data[:4] == b"RIFF" and data[8:12] == b"WEBP"), "MediaFire did not return the original image"
+          print(f"Original logo downloaded and verified ({len(data)} bytes)")
+          PY
+      - run: npm install --include=optional --no-audit --no-fund
+      - run: npm run build
+      - run: npx cap add android
+      - run: npm run assets:generate
+      - run: npx cap sync android
+      - run: node scripts/patch-native-android.mjs
+      - name: Preserve version 3.8.4
+        run: |
+          sed -i 's/versionCode 1/versionCode 388/' android/app/build.gradle
+          sed -i 's/versionName "1.0"/versionName "3.8.4"/' android/app/build.gradle
+      - name: Configure production signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_BASE64" && test -n "$KEYSTORE_PASSWORD" && test -n "$KEY_ALIAS" && test -n "$KEY_PASSWORD"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/zekify-release.jks
+          cat >> android/app/build.gradle <<'GRADLE'
+          android {
+              signingConfigs { release { storeFile file("../zekify-release.jks"); storePassword System.getenv("KEYSTORE_PASSWORD"); keyAlias System.getenv("KEY_ALIAS"); keyPassword System.getenv("KEY_PASSWORD") } }
+              buildTypes { release { minifyEnabled true; shrinkResources false; proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"; signingConfig signingConfigs.release } }
+          }
+          GRADLE
+      - name: Build and verify signed APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk ../Zekify-v3.8.4-fix.apk
+          cd ..
+          rm -f android/zekify-release.jks
+          test -s Zekify-v3.8.4-fix.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs Zekify-v3.8.4-fix.apk | tee signing-certificate.txt
+          CERT="$(awk '/Signer #1 certificate SHA-256 digest:/ {print $NF; exit}' signing-certificate.txt)"
+          test "$CERT" = "f8f7f6f4ee9dabfb6004af5862edffbe78fd48622d90a8ac6eb79128a63f7119"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zekify-tv-v3.8.4-stability-fix
+          path: Zekify-v3.8.4-fix.apk
+          if-no-files-found: error
