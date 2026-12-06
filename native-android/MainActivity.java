@@ -291,6 +291,8 @@ public class MainActivity extends FragmentActivity {
    motionHost=new FrameLayout(this);motionHost.setBackgroundColor(BG);motionHost.setClipChildren(true);motionHost.setClipToPadding(true);
    if(first!=null){contentRoot.removeView(first);if(first.getParent() instanceof ViewGroup)((ViewGroup)first.getParent()).removeView(first);motionHost.addView(first,new FrameLayout.LayoutParams(-1,-1));}
    setContentView(motionHost);
+   androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(motionHost,(v,insets)->{androidx.core.graphics.Insets bars=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());v.setPadding(v.getPaddingLeft(),bars.top,v.getPaddingRight(),bars.bottom);return insets;});
+   androidx.core.view.ViewCompat.requestApplyInsets(motionHost);
   }
   for(int i=motionHost.getChildCount()-2;i>=0;i--){View stale=motionHost.getChildAt(i);stale.animate().setListener(null);stale.animate().cancel();motionHost.removeViewAt(i);}
   View outgoing=motionHost.getChildCount()>0?motionHost.getChildAt(0):null;
@@ -298,7 +300,6 @@ public class MainActivity extends FragmentActivity {
   if(outgoing!=null){outgoing.animate().setListener(null);outgoing.animate().cancel();outgoing.setAlpha(1f);outgoing.setTranslationX(0f);outgoing.setTranslationY(0f);outgoing.setScaleX(1f);outgoing.setScaleY(1f);}
   if(screen.getParent() instanceof ViewGroup)((ViewGroup)screen.getParent()).removeView(screen);
   screen.setBackgroundColor(BG);
-  androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(screen,(v,insets)->{androidx.core.graphics.Insets bars=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());v.setPadding(v.getPaddingLeft(),bars.top,v.getPaddingRight(),bars.bottom);return insets;});
   screen.setAlpha(outgoing==null||reduce?1f:0f);screen.setTranslationX(outgoing==null||reduce?0f:dp(24));screen.setTranslationY(0f);screen.setScaleX(outgoing==null||reduce?1f:.985f);screen.setScaleY(outgoing==null||reduce?1f:.985f);
   motionHost.addView(screen,new FrameLayout.LayoutParams(-1,-1));
   if(outgoing==null||reduce){if(outgoing!=null)motionHost.removeView(outgoing);return;}
