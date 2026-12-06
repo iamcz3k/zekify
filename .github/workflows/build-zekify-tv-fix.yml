@@ -1,7 +1,7 @@
 name: Build Zekify TV stability fix
 on:
   push:
-    branches: [fix/zekify-tv-stability-glass-logo, fix/zekify-tv-recycler-glass-rendering, restore/zekify-tv-pre-liquid-glass, release/zekify-tv-v3.8.4]
+    branches: [fix/zekify-tv-stability-glass-logo, fix/zekify-tv-recycler-glass-rendering, restore/zekify-tv-pre-liquid-glass]
   workflow_dispatch:
 permissions:
   contents: write
