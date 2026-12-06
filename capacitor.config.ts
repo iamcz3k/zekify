@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 const config: CapacitorConfig = {
  appId: "com.v3x.zekify",
- appName: "Zekify",
+ appName: "Zekify TV",
  webDir: "dist",
  server: { androidScheme: "https" },
  plugins: {
