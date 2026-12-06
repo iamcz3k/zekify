@@ -81,7 +81,7 @@ public final class ZekifyUpdateManager {
                 String tag = release.optString("tag_name", "").trim();
                 String latest = tag.startsWith("v") ? tag.substring(1) : tag;
                 String releaseName = release.optString("name", "").trim();
-                if (releaseName.matches("(?i)^Zekify\\s+\\d+\\.\\d+\\.\\d+.*$")) latest = releaseName.replaceFirst("(?i)^Zekify\\s+", "").trim();
+                if (releaseName.matches("(?i)^Zekify TV\\s+\\d+\\.\\d+\\.\\d+.*$")) latest = releaseName.replaceFirst("(?i)^Zekify TV\\s+", "").trim();
                 String installed;
                 long installedBuildCode;
                 try {
@@ -137,7 +137,7 @@ public final class ZekifyUpdateManager {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel channel = new NotificationChannel(
                 UPDATE_CHANNEL, "App updates", NotificationManager.IMPORTANCE_DEFAULT);
-            channel.setDescription("New Zekify versions and secure update links");
+            channel.setDescription("New Zekify TV versions and secure update links");
             manager.createNotificationChannel(channel);
         }
         android.content.SharedPreferences prefs = activity.getSharedPreferences(PREFS, Activity.MODE_PRIVATE);
@@ -152,10 +152,10 @@ public final class ZekifyUpdateManager {
             ? new Notification.Builder(activity, UPDATE_CHANNEL)
             : new Notification.Builder(activity);
         notification.setSmallIcon(android.R.drawable.stat_sys_download_done)
-            .setContentTitle("Zekify update available")
+            .setContentTitle("Zekify TV update available")
             .setContentText("Version " + update.version + " is ready. Tap to review and install.")
             .setStyle(new Notification.BigTextStyle()
-                .bigText("Zekify " + update.version + " is ready. Tap to open the secure update centre."))
+                .bigText("Zekify TV " + update.version + " is ready. Tap to open the secure update centre."))
             .setContentIntent(pending)
             .setAutoCancel(true)
             .setPriority(Notification.PRIORITY_DEFAULT);
@@ -185,7 +185,7 @@ public final class ZekifyUpdateManager {
         connection.setConnectTimeout(9000);
         connection.setReadTimeout(12000);
         connection.setRequestProperty("Accept", "application/vnd.github+json");
-        connection.setRequestProperty("User-Agent", "Zekify-Android-Updater");
+        connection.setRequestProperty("User-Agent", "Zekify TV-Android-Updater");
         try (InputStream input = connection.getInputStream();
              ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             byte[] buffer = new byte[8192];
@@ -212,7 +212,7 @@ public final class ZekifyUpdateManager {
         brandRow.setGravity(Gravity.CENTER_VERTICAL);
         brandRow.addView(new BrandMark(activity), new LinearLayout.LayoutParams(dp(activity, 34), dp(activity, 34)));
         TextView brand = new TextView(activity);
-        brand.setText("ZEKIFY");
+        brand.setText("ZEKIFY TV");
         brand.setTextColor(Color.WHITE);
         brand.setTextSize(15);
         brand.setLetterSpacing(0.12f);
@@ -258,7 +258,7 @@ public final class ZekifyUpdateManager {
         btnp.topMargin = dp(activity, 30);
         page.addView(button, btnp);
         TextView websiteLink = new TextView(activity);
-        websiteLink.setText("Alternatively, download Zekify from our website");
+        websiteLink.setText("Alternatively, download Zekify TV from our website");
         websiteLink.setTextColor(0xffff8a3d);
         websiteLink.setTextSize(13);
         websiteLink.setGravity(Gravity.CENTER);
@@ -270,7 +270,7 @@ public final class ZekifyUpdateManager {
             catch (Exception ignored) { android.widget.Toast.makeText(activity, "Could not open the website.", android.widget.Toast.LENGTH_SHORT).show(); }
         });
         TextView foot = new TextView(activity);
-        foot.setText("SECURE UPDATE  ·  VERIFIED BY ZEKIFY");
+        foot.setText("SECURE UPDATE  ·  VERIFIED BY ZEKIFY TV");
         foot.setTextColor(0xff777777);
         foot.setTextSize(12);
         LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(-1, -2);
@@ -294,7 +294,7 @@ public final class ZekifyUpdateManager {
         if (activity == null || activity.isFinishing() || activity.isDestroyed() || update == null) return;
         if (installPromptVisible) return;
         installPromptVisible = true;
-        Dialog dialog = requiredPage(activity, "Update available", "Zekify " + update.version + " is ready. Download the verified update and Android will handle installation.", "Update app", () -> download(activity, update));
+        Dialog dialog = requiredPage(activity, "Update available", "Zekify TV " + update.version + " is ready. Download the verified update and Android will handle installation.", "Update app", () -> download(activity, update));
         dialog.setOnDismissListener(ignored -> installPromptVisible = false);
     }
 
@@ -321,7 +321,7 @@ public final class ZekifyUpdateManager {
         brandRow.setGravity(Gravity.CENTER_VERTICAL);
         brandRow.addView(new BrandMark(activity), new LinearLayout.LayoutParams(dp(activity, 34), dp(activity, 34)));
         TextView brand = new TextView(activity);
-        brand.setText("ZEKIFY");
+        brand.setText("ZEKIFY TV");
         brand.setTextColor(Color.WHITE);
         brand.setTextSize(15);
         brand.setLetterSpacing(0.12f);
@@ -339,7 +339,7 @@ public final class ZekifyUpdateManager {
         brandRow.addView(brandSub, brandSubParams);
         layout.addView(brandRow);
         TextView heading = new TextView(activity);
-        heading.setText("Downloading Zekify " + update.version);
+        heading.setText("Downloading Zekify TV " + update.version);
         heading.setTextColor(0xffffffff);
         heading.setTextSize(25);
         heading.setTypeface(null, 1);
@@ -366,7 +366,7 @@ public final class ZekifyUpdateManager {
         actionParams.topMargin = dp(activity, 30);
         layout.addView(actionButton, actionParams);
         TextView websiteLink = new TextView(activity);
-        websiteLink.setText("Alternatively, download Zekify from our website");
+        websiteLink.setText("Alternatively, download Zekify TV from our website");
         websiteLink.setTextColor(0xffff8a3d);
         websiteLink.setTextSize(13);
         websiteLink.setGravity(Gravity.CENTER);
@@ -405,7 +405,7 @@ public final class ZekifyUpdateManager {
                 connection.setReadTimeout(45000);
                 connection.setInstanceFollowRedirects(true);
                 connection.setUseCaches(false);
-                connection.setRequestProperty("User-Agent", "Zekify-Android-Updater");
+                connection.setRequestProperty("User-Agent", "Zekify TV-Android-Updater");
                 connection.setRequestProperty("Accept", "application/vnd.android.package-archive, application/octet-stream;q=0.9, */*;q=0.8");
                 try {
                     int response = connection.getResponseCode();
@@ -491,7 +491,7 @@ public final class ZekifyUpdateManager {
         HttpURLConnection connection = (HttpURLConnection) new URL(address).openConnection();
         connection.setConnectTimeout(9000);
         connection.setReadTimeout(12000);
-        connection.setRequestProperty("User-Agent", "Zekify-Android-Updater");
+        connection.setRequestProperty("User-Agent", "Zekify TV-Android-Updater");
         try (InputStream input = connection.getInputStream(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             byte[] buffer = new byte[4096];
             int count;
@@ -526,13 +526,13 @@ public final class ZekifyUpdateManager {
     }
 
     // The Android package installer is the authority for signing-certificate compatibility.
-    // Zekify verifies the download checksum and package identity, then hands installation to Android.
+    // Zekify TV verifies the download checksum and package identity, then hands installation to Android.
     private static void verifyPackageAndVersion(Activity activity, File apk) throws Exception {
         PackageManager pm = activity.getPackageManager();
         PackageInfo current = pm.getPackageInfo(activity.getPackageName(), 0);
         PackageInfo candidate = pm.getPackageArchiveInfo(apk.getAbsolutePath(), 0);
         if (candidate == null || !activity.getPackageName().equals(candidate.packageName))
-            throw new Exception("This APK is not a Zekify update.");
+            throw new Exception("This APK is not a Zekify TV update.");
         if (candidate.versionName == null || getVersionCode(candidate) <= getVersionCode(current))
             throw new Exception("The downloaded APK is not newer than the installed build.");
     }
@@ -562,13 +562,13 @@ public final class ZekifyUpdateManager {
             install(activity, apk);
             return;
         }
-        requiredPage(activity, "Update ready", "Zekify " + version + " has been downloaded. Android will verify it when you install.", "Install update", () -> install(activity, apk));
+        requiredPage(activity, "Update ready", "Zekify TV " + version + " has been downloaded. Android will verify it when you install.", "Install update", () -> install(activity, apk));
     }
 
     private static void install(Activity activity, File apk) {
         if (Build.VERSION.SDK_INT >= 26 && !activity.getPackageManager().canRequestPackageInstalls()) {
             activity.getSharedPreferences(PREFS, Activity.MODE_PRIVATE).edit().putBoolean("awaiting_install_permission", true).apply();
-            requiredPage(activity, "Allow update installation", "Android requires permission for Zekify to install its verified updates. Open Android settings, allow installs from Zekify, then return here.", "Open Android settings", () -> {
+            requiredPage(activity, "Allow update installation", "Android requires permission for Zekify TV to install its verified updates. Open Android settings, allow installs from Zekify TV, then return here.", "Open Android settings", () -> {
                 Intent settings = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                     Uri.parse("package:" + activity.getPackageName()));
                 activity.startActivity(settings);
@@ -582,12 +582,12 @@ public final class ZekifyUpdateManager {
             Uri uri = FileProvider.getUriForFile(activity, activity.getPackageName() + ".fileprovider", apk);
             Intent intent = new Intent(Intent.ACTION_INSTALL_PACKAGE);
             intent.setData(uri);
-            intent.setClipData(ClipData.newUri(activity.getContentResolver(), "Zekify update", uri));
+            intent.setClipData(ClipData.newUri(activity.getContentResolver(), "Zekify TV update", uri));
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             if (intent.resolveActivity(activity.getPackageManager()) == null) {
                 intent = new Intent(Intent.ACTION_VIEW);
                 intent.setDataAndType(uri, "application/vnd.android.package-archive");
-                intent.setClipData(ClipData.newUri(activity.getContentResolver(), "Zekify update", uri));
+                intent.setClipData(ClipData.newUri(activity.getContentResolver(), "Zekify TV update", uri));
                 intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             }
             if (intent.resolveActivity(activity.getPackageManager()) == null) throw new Exception("No Android package installer is available on this device.");
