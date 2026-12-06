@@ -71,7 +71,7 @@ public final class UpdateHistoryActivity extends Activity {
         LinearLayout titleBox = new LinearLayout(this); titleBox.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams titleP = new LinearLayout.LayoutParams(0, -2, 1); titleP.leftMargin = dp(12); top.addView(titleBox, titleP);
         titleBox.addView(text("Update Logs", 21, Color.WHITE, true));
-        TextView subtitle = text("WHAT'S NEW IN ZEKIFY", 9, ORANGE, true);
+        TextView subtitle = text("WHAT'S NEW IN ZEKIFY TV", 9, ORANGE, true);
         LinearLayout.LayoutParams subtitleP = new LinearLayout.LayoutParams(-1, -2); subtitleP.topMargin = dp(5); titleBox.addView(subtitle, subtitleP);
         root.addView(top);
         status = text("Loading release history…", 11, MUTED, false);
@@ -95,7 +95,7 @@ public final class UpdateHistoryActivity extends Activity {
                 connection = (HttpURLConnection)new URL("https://api.github.com/repos/iamcz3k/zekify/releases?per_page=100").openConnection();
                 connection.setConnectTimeout(10000); connection.setReadTimeout(15000);
                 connection.setRequestProperty("Accept", "application/vnd.github+json");
-                connection.setRequestProperty("User-Agent", "Zekify-Android");
+                connection.setRequestProperty("User-Agent", "Zekify TV-Android");
                 int code = connection.getResponseCode();
                 if (code < 200 || code >= 300) throw new Exception("Release service unavailable");
                 JSONArray releases;
@@ -174,7 +174,7 @@ public final class UpdateHistoryActivity extends Activity {
 
     private void addPreviewEntry() {
         LinkedHashMap<String, ArrayList<String>> notes = parseNotes(
-            "Added:\n- Installable Zekify 3.8.3 release with the latest native Android changes\n- Rounded Live and Upcoming match filters styled to match the compact sports selector\n- Refined compact sports selector and search experience\n- Eight recommended matches, with hot matches placed first\nFixed:\n- Internet reachability check so Wi-Fi or mobile data without working internet stays on the offline screen\n- Mini and fullscreen play/pause indicators follow the actual playback state\n- Lock and unlock icons, status feedback, and Cast device chooser integration\nImproved:\n- Mini-player controls, cast icon visibility, and fullscreen controls without the black control background\n- Dark AMOLED source picker with Zekify orange accents, consistent with the website visual language\n- Fullscreen rotation switches between landscape sides without forcing portrait\n- Offline team badge coverage with genuine provider-logo fallback when a bundled badge is unavailable\nRemoved:\n- Redundant settings icons from mini and fullscreen player controls\n- Follows screen and follow functionality"
+            "Added:\n- Installable Zekify TV 3.8.3 release with the latest native Android changes\n- Rounded Live and Upcoming match filters styled to match the compact sports selector\n- Refined compact sports selector and search experience\n- Eight recommended matches, with hot matches placed first\nFixed:\n- Internet reachability check so Wi-Fi or mobile data without working internet stays on the offline screen\n- Mini and fullscreen play/pause indicators follow the actual playback state\n- Lock and unlock icons, status feedback, and Cast device chooser integration\nImproved:\n- Mini-player controls, cast icon visibility, and fullscreen controls without the black control background\n- Dark AMOLED source picker with Zekify TV orange accents, consistent with the website visual language\n- Fullscreen rotation switches between landscape sides without forcing portrait\n- Offline team badge coverage with genuine provider-logo fallback when a bundled badge is unavailable\nRemoved:\n- Redundant settings icons from mini and fullscreen player controls\n- Follows screen and follow functionality"
         );
         LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(16), dp(15), dp(16), dp(16)); card.setBackground(shape(0xff111111, 20));
@@ -183,7 +183,7 @@ public final class UpdateHistoryActivity extends Activity {
         TextView versionText = text("3.8.3", 18, Color.WHITE, true); heading.addView(versionText, new LinearLayout.LayoutParams(0, -2, 1));
         TextView preview = text("TEST BUILD", 9, 0xffffb27d, true); preview.setPadding(dp(10), dp(6), dp(10), dp(6)); preview.setBackground(shape(0xff382419, 18)); heading.addView(preview);
         card.addView(heading);
-        TextView note = text("Preview of Zekify 3.8.3 release notes", 10, 0xff858585, false);
+        TextView note = text("Preview of Zekify TV 3.8.3 release notes", 10, 0xff858585, false);
         LinearLayout.LayoutParams noteP = new LinearLayout.LayoutParams(-1, -2); noteP.topMargin = dp(6); card.addView(note, noteP);
         View divider = new View(this); divider.setBackgroundColor(0xff292929);
         LinearLayout.LayoutParams dividerP = new LinearLayout.LayoutParams(-1, dp(1)); dividerP.topMargin = dp(13); dividerP.bottomMargin = dp(2); card.addView(divider, dividerP);
