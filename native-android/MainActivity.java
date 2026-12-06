@@ -107,7 +107,29 @@ public class MainActivity extends FragmentActivity {
   ZekifyDndController.recoverAfterProcessDeath(this);
   try{castContext=CastContext.getSharedInstance(this);castContext.getSessionManager().addSessionManagerListener(castSessionListener,CastSession.class);castSession=castContext.getSessionManager().getCurrentCastSession();}catch(Exception ignored){castContext=null;}
   if(Build.VERSION.SDK_INT>=33){predictiveBackCallback=this::handleBackNavigation;getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,predictiveBackCallback);}
-  appPrefs=getSharedPreferences("zekify_cache",MODE_PRIVATE);if(!appPrefs.getBoolean("follows_removed_v381",false)){getSharedPreferences("zekify_favourites",MODE_PRIVATE).edit().clear().apply();appPrefs.edit().remove("followed_match_ids").putBoolean("follows_removed_v381",true).apply();}installCrashRecorder();startFreezeWatchdog();dataUsageIo.execute(this::recordPreviousAnrIfPresent);pendingMatchId=getIntent().getStringExtra("matchId")==null?"":getIntent().getStringExtra("matchId");getWindow().setStatusBarColor(Color.TRANSPARENT);getWindow().setNavigationBarColor(Color.TRANSPARENT);if(Build.VERSION.SDK_INT>=29)getWindow().setNavigationBarContrastEnforced(false);if(Build.VERSION.SDK_INT>=28)getWindow().setNavigationBarDividerColor(Color.TRANSPARENT);getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_LAYOUT_STABLE);createReminderChannel();LiveSourcePrefetch.schedule(this);home();applySettings();showStartupSplash();registerNetworkRecovery();verifyInternetAccess();
+  appPrefs=getSharedPreferences("zekify_cache",MODE_PRIVATE);if(!appPrefs.getBoolean("follows_removed_v381",false)){getSharedPreferences("zekify_favourites",MODE_PRIVATE).edit().clear().apply();appPrefs.edit().remove("followed_match_ids").putBoolean("follows_removed_v381",true).apply();}installCrashRecorder();startFreezeWatchdog();dataUsageIo.execute(this::recordPreviousAnrIfPresent);pendingMatchId=getIntent().getStringExtra("matchId")==null?"":getIntent().getStringExtra("matchId");configureTransparentSystemNavigation();createReminderChannel();LiveSourcePrefetch.schedule(this);home();applySettings();showStartupSplash();registerNetworkRecovery();verifyInternetAccess();
+ }
+ private void configureTransparentSystemNavigation(){
+  Window window=getWindow();
+  window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION|WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
+  window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+  window.setStatusBarColor(Color.TRANSPARENT);
+  window.setNavigationBarColor(Color.TRANSPARENT);
+  if(Build.VERSION.SDK_INT>=29){window.setNavigationBarContrastEnforced(false);window.setStatusBarContrastEnforced(false);}
+  if(Build.VERSION.SDK_INT>=28)window.setNavigationBarDividerColor(Color.TRANSPARENT);
+  View decor=window.getDecorView();
+  decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+  androidx.core.view.WindowInsetsControllerCompat controller=androidx.core.view.WindowCompat.getInsetsController(window,decor);
+  if(controller!=null)controller.setAppearanceLightNavigationBars(false);
+ }
+ private void updateBottomNavigationInsets(View parent){
+  if(parent==null)return;
+  if("zekify-bottom-navigation".equals(parent.getTag())&&parent.getLayoutParams() instanceof FrameLayout.LayoutParams){
+   FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams)parent.getLayoutParams();
+   int bottom=dp(8)+systemBottomInset;
+   if(lp.bottomMargin!=bottom){lp.bottomMargin=bottom;parent.setLayoutParams(lp);}
+  }
+  if(parent instanceof ViewGroup){ViewGroup group=(ViewGroup)parent;for(int i=0;i<group.getChildCount();i++)updateBottomNavigationInsets(group.getChildAt(i));}
  }
  private void installCrashRecorder(){Thread.UncaughtExceptionHandler previous=Thread.getDefaultUncaughtExceptionHandler();Thread.setDefaultUncaughtExceptionHandler((thread,error)->{try{StringWriter trace=new StringWriter();error.printStackTrace(new PrintWriter(trace));recordBug("APP_CRASH",error,trace.toString());appPrefs.edit().putString("last_uncaught_error",trace.toString()).putLong("last_uncaught_error_at",System.currentTimeMillis()).apply();}catch(Exception ignored){}if(previous!=null)previous.uncaughtException(thread,error);else{android.os.Process.killProcess(android.os.Process.myPid());System.exit(10);}});}
  private void startFreezeWatchdog(){
@@ -292,7 +314,7 @@ public class MainActivity extends FragmentActivity {
    motionHost=new FrameLayout(this);motionHost.setBackgroundColor(BG);motionHost.setClipChildren(true);motionHost.setClipToPadding(true);
    if(first!=null){contentRoot.removeView(first);if(first.getParent() instanceof ViewGroup)((ViewGroup)first.getParent()).removeView(first);motionHost.addView(first,new FrameLayout.LayoutParams(-1,-1));}
    setContentView(motionHost);
-   androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(motionHost,(v,insets)->{androidx.core.graphics.Insets bars=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());systemBottomInset=bars.bottom;v.setPadding(v.getPaddingLeft(),bars.top,v.getPaddingRight(),0);return insets;});
+   androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(motionHost,(v,insets)->{androidx.core.graphics.Insets status=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars());androidx.core.graphics.Insets navigation=insets.getInsetsIgnoringVisibility(androidx.core.view.WindowInsetsCompat.Type.navigationBars());systemBottomInset=navigation.bottom;v.setPadding(v.getPaddingLeft(),status.top,v.getPaddingRight(),0);updateBottomNavigationInsets(v);return insets;});
    androidx.core.view.ViewCompat.requestApplyInsets(motionHost);
   }
   for(int i=motionHost.getChildCount()-2;i>=0;i--){View stale=motionHost.getChildAt(i);stale.animate().setListener(null);stale.animate().cancel();motionHost.removeViewAt(i);}
@@ -302,7 +324,7 @@ public class MainActivity extends FragmentActivity {
   if(screen.getParent() instanceof ViewGroup)((ViewGroup)screen.getParent()).removeView(screen);
   screen.setBackgroundColor(BG);
   screen.setAlpha(outgoing==null||reduce?1f:0f);screen.setTranslationX(outgoing==null||reduce?0f:dp(24));screen.setTranslationY(0f);screen.setScaleX(outgoing==null||reduce?1f:.985f);screen.setScaleY(outgoing==null||reduce?1f:.985f);
-  motionHost.addView(screen,new FrameLayout.LayoutParams(-1,-1));
+  motionHost.addView(screen,new FrameLayout.LayoutParams(-1,-1));androidx.core.view.ViewCompat.requestApplyInsets(motionHost);updateBottomNavigationInsets(motionHost);
   if(outgoing==null||reduce){if(outgoing!=null)motionHost.removeView(outgoing);return;}
   android.view.animation.Interpolator easing=new android.view.animation.PathInterpolator(.2f,0f,0f,1f);
   screen.bringToFront();
@@ -365,7 +387,7 @@ public class MainActivity extends FragmentActivity {
   if(upcomingTabCount!=null)upcomingTabCount.setText(String.valueOf(upcoming));
  }
  private View buildBottomNavigation(String active){
-    LinearLayout bar=col();android.graphics.drawable.GradientDrawable glass=new android.graphics.drawable.GradientDrawable();
+    LinearLayout bar=col();bar.setTag("zekify-bottom-navigation");android.graphics.drawable.GradientDrawable glass=new android.graphics.drawable.GradientDrawable();
     glass.setColor(0xdd171717);glass.setCornerRadius(dp(30));glass.setStroke(dp(1),0x42ffffff);
     bar.setBackground(glass);bar.setElevation(dp(12));bar.setClipToOutline(true);pad(bar,5,4,5,4);
     LinearLayout items=row();items.setGravity(Gravity.CENTER);bar.addView(items,new LinearLayout.LayoutParams(-1,dp(62)));
