@@ -50,6 +50,14 @@ jobs:
           assert data.startswith(bytes.fromhex("89504e470d0a1a0a")) or (data[:4] == b"RIFF" and data[8:12] == b"WEBP"), "MediaFire did not return the original image"
           print(f"Original logo downloaded and verified ({len(data)} bytes)")
           PY
+          node --input-type=module - <<'NODE'
+          import sharp from "sharp";
+          import { mkdir, copyFile } from "node:fs/promises";
+          await mkdir("native-android/res/drawable-nodpi", { recursive: true });
+          await sharp("assets/zekify-tv-logo-original").webp({ lossless: true }).toFile("assets/zekify-tv-logo.webp");
+          await copyFile("assets/zekify-tv-logo.webp", "native-android/res/drawable-nodpi/zekify_tv_logo.webp");
+          console.log("Rebuilt valid lossless WebP logo asset for app icon and bouncing splash.");
+          NODE
       - run: npm install --include=optional --no-audit --no-fund
       - run: npm run build
       - run: npx cap add android
