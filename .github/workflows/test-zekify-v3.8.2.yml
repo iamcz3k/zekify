@@ -32,6 +32,7 @@ jobs:
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
       - name: Fetch and restore the original Zekify TV logo
         run: |
+          python3 -m pip install --quiet Pillow
           curl --fail --location --retry 3 --retry-delay 2 "https://www.mediafire.com/file/rus1bgsrroeft88/file_00000000305481f4a668ccbfe0e5508e.png/file" --output /tmp/zekify-mediafire-page.html
           python3 - <<'PY'
           import html, re
@@ -60,8 +61,6 @@ jobs:
           shutil.copyfile("assets/zekify-tv-logo.webp", "native-android/res/drawable-nodpi/zekify_tv_logo.webp")
           print(f"Verified original logo: {source.width}x{source.height}")
           PY
-      - name: Install image tooling
-        run: python3 -m pip install --quiet Pillow
       - run: npm install --include=optional --no-audit --no-fund
       - run: npm run build
       - run: npx cap add android
