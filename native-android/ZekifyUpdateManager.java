@@ -81,7 +81,7 @@ public final class ZekifyUpdateManager {
                 String tag = release.optString("tag_name", "").trim();
                 String latest = tag.startsWith("v") ? tag.substring(1) : tag;
                 String releaseName = release.optString("name", "").trim();
-                if (releaseName.matches("v?\\d+\\.\\d+\\.\\d+.*$")) latest = releaseName.replaceFirst("(?i)^Zekify TV\\s+v?", "").trim();
+                if (releaseName.matches("(?i)^Zekify(?:\\s+TV)?\\s+\\d+\\.\\d+\\.\\d+.*$")) latest = releaseName.replaceFirst("(?i)^Zekify(?:\\s+TV)?\\s+", "").trim();
                 String installed;
                 long installedBuildCode;
                 try {

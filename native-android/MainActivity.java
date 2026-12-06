@@ -642,6 +642,7 @@ public class MainActivity extends FragmentActivity {
   private void renderContent(){
    if(selected!=null&&!sourceChoicePending){renderMatchScreen();return;}
    if(!"home".equals(destination))return;
+   updateMatchTabCounts();
    pruneStartedScheduledMatches();if(content==null)return;content.removeAllViews();
    if(matchesLoading.get()&&matches.isEmpty()){addMatchSkeletons();return;}
    int available=0;for(JSONObject m:matches){if(m!=null&&isLiveMatch(m))available++;}
