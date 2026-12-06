@@ -706,9 +706,19 @@ public class MainActivity extends FragmentActivity {
     inlineSources=row();pad(inlineSources,0,9,0,8);sourceScroll.addView(inlineSources);LinearLayout.LayoutParams sourceParams=new LinearLayout.LayoutParams(-1,-2);sourceParams.bottomMargin=dp(12);scrollContent.addView(sourceScroll,sourceParams);
     renderMiniSources();
     TextView recommendations=txt("MORE TO WATCH",10,Color.WHITE,true);LinearLayout.LayoutParams recP=new LinearLayout.LayoutParams(-1,-2);recP.topMargin=dp(4);recP.bottomMargin=dp(8);scrollContent.addView(recommendations,recP);
-    ArrayList<JSONObject> candidates=new ArrayList<>();for(JSONObject item:matches){if(!item.optString("id").equals(selected.optString("id")))candidates.add(item);}
-    sortMatchesByPriority(candidates);
-    int shown=0;for(JSONObject item:candidates){if(shown>=4)break;View recommendedCard=matchCard(item,popularScore(item)>0);scrollContent.addView(recommendedCard);loadBadgesIn(recommendedCard);shown++;}
+    ArrayList<JSONObject> liveRecommendations=new ArrayList<>(),upcomingRecommendations=new ArrayList<>();
+    long now=System.currentTimeMillis();
+    for(JSONObject item:matches){
+     if(item==null||item.optString("id").equals(selected.optString("id")))continue;
+     if(isLiveMatch(item))liveRecommendations.add(item);
+     else if(!isFinishedMatch(item)){long kickoff=item.optLong("date",0L);if(kickoff<=0L||kickoff>now)upcomingRecommendations.add(item);}
+    }
+    sortMatchesByPriority(liveRecommendations);
+    Collections.sort(upcomingRecommendations,(a,b)->{long da=a.optLong("date",Long.MAX_VALUE),db=b.optLong("date",Long.MAX_VALUE);if(da<=0L)da=Long.MAX_VALUE;if(db<=0L)db=Long.MAX_VALUE;return Long.compare(da,db);});
+    ArrayList<JSONObject> recommendationsList=new ArrayList<>(12);
+    for(JSONObject item:liveRecommendations){if(recommendationsList.size()>=12)break;recommendationsList.add(item);}
+    for(JSONObject item:upcomingRecommendations){if(recommendationsList.size()>=12)break;recommendationsList.add(item);}
+    int shown=0;for(JSONObject item:recommendationsList){View recommendedCard=matchCard(item,popularScore(item)>0);scrollContent.addView(recommendedCard);loadBadgesIn(recommendedCard);shown++;}
     if(shown==0){TextView empty=txt("No other matches available yet.",11,MUTED,false);pad(empty,8,16,8,16);scrollContent.addView(empty);}
     safeScrollAdd(scroll,scrollContent);screen.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
     root=screen;setAnimatedScreen(screen);
