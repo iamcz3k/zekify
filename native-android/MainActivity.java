@@ -74,7 +74,7 @@ public class MainActivity extends FragmentActivity {
 
  private LinearLayout root,content,leagueRow;
  private FrameLayout motionHost;
- private ScrollView matchesScroll;
+ private androidx.recyclerview.widget.RecyclerView matchesScroll; private MatchAdapter matchAdapter; private androidx.recyclerview.widget.RecyclerView matchesRecycler; private int screenTransitionGeneration=0;
  private EditText search;
  private String tab="live",league="All",query="",selectedSport="football";
  private TextView sportTitle; private LinearLayout sportRow; private TextView liveTabCount,upcomingTabCount; private int matchesGeneration=0; private String matchesError=""; private boolean renderInProgress=false,renderAgain=false;
@@ -281,6 +281,7 @@ public class MainActivity extends FragmentActivity {
  private Button btn(String s,boolean primary){Button b=new Button(this);b.setText(s);b.setTextSize(12);b.setAllCaps(false);b.setTextColor(Color.WHITE);b.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));b.setBackground(ripple(primary?ORANGE:0xff171717,20));b.setMinHeight(dp(46));b.setPadding(dp(16),0,dp(16),0);b.setOnTouchListener((v,e)->{if(e.getAction()==MotionEvent.ACTION_DOWN)v.animate().scaleX(.97f).scaleY(.97f).setDuration(75).start();else if(e.getAction()==MotionEvent.ACTION_UP||e.getAction()==MotionEvent.ACTION_CANCEL)v.animate().scaleX(1f).scaleY(1f).setDuration(130).setInterpolator(new android.view.animation.OvershootInterpolator(1.15f)).start();return false;});return b;}
  private void setAnimatedScreen(View screen){
   if(screen==null)return;
+  final int transition=++screenTransitionGeneration;
   pendingMotionOrigin=null;
   pendingMotionKind="shared-x";
   boolean reduce=setting("reduce_motion",false);
@@ -304,11 +305,11 @@ public class MainActivity extends FragmentActivity {
   if(outgoing==null||reduce){if(outgoing!=null)motionHost.removeView(outgoing);return;}
   android.view.animation.Interpolator easing=new android.view.animation.PathInterpolator(.2f,0f,0f,1f);
   screen.bringToFront();
-  outgoing.animate().alpha(0f).scaleX(.985f).scaleY(.985f).translationX(-dp(24)).setDuration(300L).setInterpolator(easing).withEndAction(()->{
-   if(outgoing.getParent()==motionHost)motionHost.removeView(outgoing);
+  outgoing.animate().alpha(0f).scaleX(.985f).scaleY(.985f).translationX(-dp(24)).setDuration(220L).setInterpolator(easing).withEndAction(()->{
+   if(transition==screenTransitionGeneration&&outgoing.getParent()==motionHost)motionHost.removeView(outgoing);
    outgoing.setAlpha(1f);outgoing.setScaleX(1f);outgoing.setScaleY(1f);outgoing.setTranslationX(0f);outgoing.animate().setListener(null);
   }).start();
-  screen.animate().alpha(1f).scaleX(1f).scaleY(1f).translationX(0f).setDuration(300L).setInterpolator(easing).start();
+  screen.animate().alpha(1f).scaleX(1f).scaleY(1f).translationX(0f).setDuration(220L).setInterpolator(easing).start();
  }
  private void home(){
   destination="home";
@@ -339,11 +340,9 @@ public class MainActivity extends FragmentActivity {
   LinearLayout.LayoutParams tabsP=new LinearLayout.LayoutParams(-1,dp(32));tabsP.setMargins(dp(14),0,dp(14),dp(7));root.addView(tabs,tabsP);
   HorizontalScrollView hs=new HorizontalScrollView(this);hs.setHorizontalScrollBarEnabled(false);hs.setOverScrollMode(View.OVER_SCROLL_NEVER);
   leagueRow=row();pad(leagueRow,14,1,14,5);hs.addView(leagueRow);root.addView(hs,new LinearLayout.LayoutParams(-1,dp(32)));
-  ScrollView sc=new ScrollView(this);matchesScroll=sc;sc.setFillViewport(true);sc.setVerticalScrollBarEnabled(false);
-  content=col();pad(content,18,5,18,100);safeScrollAdd(sc,content);sc.setOnScrollChangeListener((View v,int sx,int sy,int oldSx,int oldSy)->loadVisibleBadges());
-  sc.setClipToPadding(false);
+  matchesRecycler=createMatchRecycler();matchesScroll=matchesRecycler;content=col();pad(content,18,5,18,100);content.addView(matchesRecycler,new LinearLayout.LayoutParams(-1,-1));
   FrameLayout homeContentHost=new FrameLayout(this);root.addView(homeContentHost,new LinearLayout.LayoutParams(-1,0,1));
-  homeContentHost.addView(sc,new FrameLayout.LayoutParams(-1,-1));
+  homeContentHost.addView(content,new FrameLayout.LayoutParams(-1,-1));
   FrameLayout.LayoutParams navP=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);navP.setMargins(dp(14),dp(5),dp(14),dp(8));homeContentHost.addView(buildBottomNavigation("home"),navP);
   setAnimatedScreen(root);
   renderLeagues();
@@ -385,6 +384,7 @@ private void loadLiveScoreMark(ImageView target){
  }
  private void showDestination(String target){
   if(target==null)return;
+  if(target.equals(destination)&&selected==null&&root!=null)return;
   pendingMotionKind=("settings".equals(target)||"profile".equals(target)||"schedule".equals(target))?"shared-y":"fade-through";
   if(!"home".equals(target)&&selected!=null){stopInlinePlayback(false);selected=null;detail=null;selectedSources=null;}
   destination=target;
@@ -416,19 +416,20 @@ private void loadLiveScoreMark(ImageView target){
     HorizontalScrollView sports=new HorizontalScrollView(this);sports.setHorizontalScrollBarEnabled(false);LinearLayout chips=row();LinearLayout.LayoutParams sportsP=new LinearLayout.LayoutParams(-1,dp(48));sportsP.topMargin=dp(8);wrap.addView(sports,sportsP);sports.addView(chips);
   for(String[] sport:SPORTS){final String sportKey=sport[0];boolean active=selectedSport.equals(sportKey);LinearLayout chip=row();chip.setGravity(Gravity.CENTER_VERTICAL);chip.setBackground(shape(active?0xff382619:0xff171717,18));pad(chip,11,0,13,0);ImageView icon=new ImageView(this);icon.setScaleType(ImageView.ScaleType.FIT_CENTER);chip.addView(icon,new LinearLayout.LayoutParams(dp(20),dp(20)));loadSportIcon(icon,sportKey);TextView name=txt(sport[1],11,active?Color.WHITE:MUTED,true);LinearLayout.LayoutParams nameP=new LinearLayout.LayoutParams(-2,-2);nameP.leftMargin=dp(7);chip.addView(name,nameP);LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-2,dp(38));cp.rightMargin=dp(8);chips.addView(chip,cp);chip.setOnClickListener(v->{selectSport(sportKey);showDestination("discover");});}
   TextView resultsTitle=txt("MATCH RESULTS",10,Color.WHITE,true);LinearLayout.LayoutParams rt=new LinearLayout.LayoutParams(-1,-2);rt.topMargin=dp(20);wrap.addView(resultsTitle,rt);
-  ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);content=col();pad(content,0,10,0,18);safeScrollAdd(scroll,content);wrap.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));matchesScroll=scroll;
+  matchesRecycler=createMatchRecycler();matchesScroll=matchesRecycler;content=col();pad(content,0,10,0,18);content.addView(matchesRecycler,new LinearLayout.LayoutParams(-1,-1));wrap.addView(content,new LinearLayout.LayoutParams(-1,0,1));
   Runnable refresh=()->{query=input.getText().toString().trim().toLowerCase(Locale.ROOT);refreshDiscoverResults();};
   input.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){refresh.run();}public void afterTextChanged(Editable e){}});refresh.run();
  }
  private void refreshDiscoverResults(){
-  if(!"discover".equals(destination)||content==null)return;
-  content.removeAllViews();int n=0;
-  for(JSONObject match:matches){if(match==null)continue;String hay=(matchTitle(match)+" "+leagueName(match)+" "+team(match,"home")+" "+team(match,"away")).toLowerCase(Locale.ROOT);if(query.isEmpty()||hay.contains(query)){content.addView(matchCard(match));if(++n>=60)break;}}
-  if(n==0){
+  if(!"discover".equals(destination)||content==null||matchAdapter==null||matchesRecycler==null)return;
+  ArrayList<JSONObject> filtered=new ArrayList<>();
+  for(JSONObject match:matches){if(match==null)continue;String hay=(matchTitle(match)+" "+leagueName(match)+" "+team(match,"home")+" "+team(match,"away")).toLowerCase(Locale.ROOT);if(query.isEmpty()||hay.contains(query)){filtered.add(match);if(filtered.size()>=60)break;}}
+  matchAdapter.submitList(filtered);content.removeAllViews();
+  if(filtered.isEmpty()){
+   if(matchesLoading.get()){addMatchSkeletons();return;}
    LinearLayout empty=col();empty.setGravity(Gravity.CENTER_HORIZONTAL);empty.setBackground(shape(0xff141414,22));pad(empty,18,24,18,24);LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(-1,-2);ep.topMargin=dp(8);content.addView(empty,ep);
-   if(matchesLoading.get()){content.removeView(empty);addMatchSkeletons();}
-   else{TextView title=txt(matchesError.isEmpty()?"No "+sportLabel().toLowerCase(Locale.ROOT)+" matches found":"Could not load "+sportLabel().toLowerCase(Locale.ROOT)+" matches",14,Color.WHITE,true);title.setGravity(Gravity.CENTER);empty.addView(title);TextView note=txt(matchesError.isEmpty()?(query.isEmpty()?"There are no available events right now.":"Try another team or competition."):matchesError,11,MUTED,false);note.setGravity(Gravity.CENTER);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2);np.topMargin=dp(7);empty.addView(note,np);TextView retry=txt("Refresh matches",12,Color.WHITE,true);retry.setGravity(Gravity.CENTER);retry.setBackground(shape(0xff302016,16));pad(retry,16,12,16,12);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-2,-2);rp.topMargin=dp(16);empty.addView(retry,rp);retry.setOnClickListener(v->load());}
-  }
+   {TextView title=txt(matchesError.isEmpty()?"No "+sportLabel().toLowerCase(Locale.ROOT)+" matches found":"Could not load "+sportLabel().toLowerCase(Locale.ROOT)+" matches",14,Color.WHITE,true);title.setGravity(Gravity.CENTER);empty.addView(title);TextView note=txt(matchesError.isEmpty()?(query.isEmpty()?"There are no available events right now.":"Try another team or competition."):matchesError,11,MUTED,false);note.setGravity(Gravity.CENTER);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2);np.topMargin=dp(7);empty.addView(note,np);TextView retry=txt("Refresh matches",12,Color.WHITE,true);retry.setGravity(Gravity.CENTER);retry.setBackground(shape(0xff302016,16));pad(retry,16,12,16,12);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-2,-2);rp.topMargin=dp(16);empty.addView(retry,rp);retry.setOnClickListener(v->load());}
+  }else{content.addView(matchesRecycler,new LinearLayout.LayoutParams(-1,-1));}
   if(matchesScroll!=null)matchesScroll.post(this::loadVisibleBadges);
  }
  private void renderSchedulePage(FrameLayout page){
@@ -657,12 +658,12 @@ private void loadLiveScoreMark(ImageView target){
    private boolean isLiveMatch(JSONObject match){String s=match==null?"":match.optString("status","").trim().toLowerCase(Locale.ROOT);return s.equals("live")||s.equals("in play")||s.equals("live now")||s.equals("1h")||s.equals("2h")||s.equals("ht")||s.equals("q1")||s.equals("q2")||s.equals("q3")||s.equals("q4");}
   private void selectDefaultTabForMatches(){boolean hasLive=false;for(JSONObject match:matches){if(isLiveMatch(match)){hasLive=true;break;}}String preferred=hasLive?"live":"upcoming";if(!preferred.equals(tab)){tab=preferred;if(root!=null&&selected==null&&"home".equals(destination))home();}}
   private View skeletonBlock(int widthDp,int heightDp,int radiusDp){View block=new View(this);block.setBackground(shape(0xff292929,radiusDp));block.setLayoutParams(new LinearLayout.LayoutParams(dp(widthDp),dp(heightDp)));return block;}
-  private void addMatchSkeletons(){for(int i=0;i<5;i++){LinearLayout card=col();card.setBackground(shape(0xff111111,16));pad(card,12,10,12,10);LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(8);content.addView(card,cp);LinearLayout meta=row();meta.setGravity(Gravity.CENTER_VERTICAL);meta.addView(skeletonBlock(96,7,8));View spacer=new View(this);meta.addView(spacer,new LinearLayout.LayoutParams(0,1,1));meta.addView(skeletonBlock(38,14,12));card.addView(meta);LinearLayout teams=row();teams.setGravity(Gravity.CENTER_VERTICAL);teams.setBaselineAligned(false);pad(teams,0,7,0,6);teams.addView(skeletonBlock(32,32,16));LinearLayout left=col();LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.leftMargin=dp(6);left.addView(skeletonBlock(88,10,8));left.addView(skeletonBlock(54,7,8),new LinearLayout.LayoutParams(dp(54),dp(7)));teams.addView(left,lp);LinearLayout centre=col();centre.setGravity(Gravity.CENTER);centre.addView(skeletonBlock(36,10,8));LinearLayout.LayoutParams centreP=new LinearLayout.LayoutParams(dp(54),dp(36));teams.addView(centre,centreP);LinearLayout right=col();right.setGravity(Gravity.RIGHT);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,-2,1);right.addView(skeletonBlock(84,10,8));right.addView(skeletonBlock(50,7,8),new LinearLayout.LayoutParams(dp(50),dp(7)));teams.addView(right,rp);teams.addView(skeletonBlock(32,32,16));card.addView(teams);LinearLayout footer=row();footer.setGravity(Gravity.CENTER);footer.addView(skeletonBlock(68,6,8));LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,-2);fp.topMargin=dp(2);card.addView(footer,fp);android.animation.ObjectAnimator shimmer=android.animation.ObjectAnimator.ofFloat(card,"alpha",0.62f,1f);shimmer.setDuration(900L);shimmer.setStartDelay(i*110L);shimmer.setRepeatCount(android.animation.ValueAnimator.INFINITE);shimmer.setRepeatMode(android.animation.ValueAnimator.REVERSE);shimmer.start();}}
+  private void addMatchSkeletons(){if(content==null)return;content.removeAllViews();for(int i=0;i<5;i++){LinearLayout card=col();card.setBackground(shape(0xff111111,16));pad(card,12,10,12,10);LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(8);content.addView(card,cp);LinearLayout meta=row();meta.setGravity(Gravity.CENTER_VERTICAL);meta.addView(skeletonBlock(96,7,8));View spacer=new View(this);meta.addView(spacer,new LinearLayout.LayoutParams(0,1,1));meta.addView(skeletonBlock(38,14,12));card.addView(meta);LinearLayout teams=row();teams.setGravity(Gravity.CENTER_VERTICAL);teams.setBaselineAligned(false);pad(teams,0,7,0,6);teams.addView(skeletonBlock(32,32,16));LinearLayout left=col();LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.leftMargin=dp(6);left.addView(skeletonBlock(88,10,8));left.addView(skeletonBlock(54,7,8),new LinearLayout.LayoutParams(dp(54),dp(7)));teams.addView(left,lp);LinearLayout centre=col();centre.setGravity(Gravity.CENTER);centre.addView(skeletonBlock(36,10,8));LinearLayout.LayoutParams centreP=new LinearLayout.LayoutParams(dp(54),dp(36));teams.addView(centre,centreP);LinearLayout right=col();right.setGravity(Gravity.RIGHT);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,-2,1);right.addView(skeletonBlock(84,10,8));right.addView(skeletonBlock(50,7,8),new LinearLayout.LayoutParams(dp(50),dp(7)));teams.addView(right,rp);teams.addView(skeletonBlock(32,32,16));card.addView(teams);LinearLayout footer=row();footer.setGravity(Gravity.CENTER);footer.addView(skeletonBlock(68,6,8));LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,-2);fp.topMargin=dp(2);card.addView(footer,fp);}}
   private void renderContent(){
    if(selected!=null&&!sourceChoicePending){renderMatchScreen();return;}
    if(!"home".equals(destination))return;
    updateMatchTabCounts();
-   pruneStartedScheduledMatches();if(content==null)return;content.removeAllViews();
+   pruneStartedScheduledMatches();if(content==null||matchAdapter==null||matchesRecycler==null)return;
    if(matchesLoading.get()&&matches.isEmpty()){addMatchSkeletons();return;}
    int available=0;for(JSONObject m:matches){if(m!=null&&isLiveMatch(m))available++;}
    ArrayList<JSONObject> visibleMatches=new ArrayList<>();
@@ -675,7 +676,9 @@ private void loadLiveScoreMark(ImageView target){
     if(!hay.contains(query))continue;visibleMatches.add(match);
    }catch(RuntimeException cardError){android.util.Log.w("Zekify TV","Skipped malformed match card",cardError);}}
    if("live".equals(tab))sortMatchesByPriority(visibleMatches);
-   int shown=0;for(JSONObject match:visibleMatches){if(shown>=48)break;content.addView(matchCard(match));shown++;}
+   if(visibleMatches.size()>48)visibleMatches=new ArrayList<>(visibleMatches.subList(0,48));
+   int shown=visibleMatches.size();matchAdapter.submitList(new ArrayList<>(visibleMatches));content.removeAllViews();
+   if(shown>0){content.addView(matchesRecycler,new LinearLayout.LayoutParams(-1,-1));}
    if(shown==0){if(matchesLoading.get()){addMatchSkeletons();}else{LinearLayout empty=col();empty.setGravity(Gravity.CENTER);empty.setBackground(shape(0xff151515,24));pad(empty,20,26,20,26);LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(-1,-2);ep.topMargin=dp(8);content.addView(empty,ep);TextView title=txt(tab.equals("live")?"No live matches right now":"No upcoming matches found",15,Color.WHITE,true);title.setGravity(Gravity.CENTER);empty.addView(title);TextView note=txt(tab.equals("live")?"When a match goes live, it will appear here.":"Try another competition or sport.",11,MUTED,false);note.setGravity(Gravity.CENTER);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2);np.topMargin=dp(6);empty.addView(note,np);}}
    if(matchesScroll!=null)matchesScroll.postDelayed(this::loadVisibleBadges,80L);
   }
@@ -701,6 +704,28 @@ private void loadLiveScoreMark(ImageView target){
     root=screen;setAnimatedScreen(screen);
    }
  
+ private androidx.recyclerview.widget.RecyclerView createMatchRecycler(){
+  androidx.recyclerview.widget.RecyclerView list=new androidx.recyclerview.widget.RecyclerView(this);
+  list.setLayoutManager(new androidx.recyclerview.widget.LinearLayoutManager(this));
+  list.setItemAnimator(null);list.setClipToPadding(false);list.setOverScrollMode(View.OVER_SCROLL_NEVER);
+  matchAdapter=new MatchAdapter();list.setAdapter(matchAdapter);
+  list.addOnScrollListener(new androidx.recyclerview.widget.RecyclerView.OnScrollListener(){@Override public void onScrolled(androidx.recyclerview.widget.RecyclerView recycler,int dx,int dy){loadVisibleBadges();}});
+  return list;
+ }
+ private String matchStableKey(JSONObject match){String id=match==null?"":match.optString("id","").trim();return id.isEmpty()?(match==null?"":match.toString()):id;}
+ private final class MatchHolder extends androidx.recyclerview.widget.RecyclerView.ViewHolder{
+  final FrameLayout container;MatchHolder(FrameLayout view){super(view);container=view;}
+ }
+ private final class MatchAdapter extends androidx.recyclerview.widget.ListAdapter<JSONObject,MatchHolder>{
+  MatchAdapter(){super(new androidx.recyclerview.widget.DiffUtil.ItemCallback<JSONObject>(){
+   @Override public boolean areItemsTheSame(JSONObject a,JSONObject b){return matchStableKey(a).equals(matchStableKey(b));}
+   @Override public boolean areContentsTheSame(JSONObject a,JSONObject b){return a==b||a.toString().equals(b.toString());}
+  });setHasStableIds(true);}
+  @Override public long getItemId(int position){return matchStableKey(getItem(position)).hashCode();}
+  @Override public MatchHolder onCreateViewHolder(android.view.ViewGroup parent,int type){FrameLayout host=new FrameLayout(MainActivity.this);host.setLayoutParams(new androidx.recyclerview.widget.RecyclerView.LayoutParams(-1,-2));return new MatchHolder(host);}
+  @Override public void onBindViewHolder(MatchHolder holder,int position){View card=matchCard(getItem(position));holder.container.removeAllViews();holder.container.addView(card,new FrameLayout.LayoutParams(-1,-2));loadBadgesIn(card);}
+  @Override public void onViewRecycled(MatchHolder holder){holder.container.removeAllViews();super.onViewRecycled(holder);}
+ }
  private void configureTeamName(TextView name){
    name.setSingleLine(true);name.setMaxLines(1);name.setEllipsize(TextUtils.TruncateAt.MARQUEE);
    name.setMarqueeRepeatLimit(-1);name.setSelected(true);name.setHorizontallyScrolling(true);name.setFocusable(true);
@@ -708,7 +733,11 @@ private void loadLiveScoreMark(ImageView target){
   private View matchCard(JSONObject m){return matchCard(m,false);}
  private View matchCard(JSONObject m,boolean featured){
   boolean live=isLiveMatch(m),finished=isFinishedMatch(m),upcoming=!live&&!finished;
-  LinearLayout card=col();card.setBackground(shape(0xff111111,16));card.setElevation(0f);pad(card,10,9,10,9);
+  LinearLayout card=col();
+  GradientDrawable glassBase=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xd52b3038,0xc7191d24,0xe50c0e13});glassBase.setCornerRadius(dp(16));glassBase.setStroke(dp(1),0x35ffffff);
+  GradientDrawable glassSheen=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0x20ffffff,0x08ffffff,0x00ffffff});glassSheen.setCornerRadius(dp(16));
+  LayerDrawable glassCard=new LayerDrawable(new Drawable[]{glassBase,glassSheen});glassCard.setLayerInset(1,dp(1),dp(1),dp(1),dp(1));
+  card.setBackground(glassCard);card.setElevation(dp(3));card.setClipToOutline(true);pad(card,10,9,10,9);
   LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(5);card.setLayoutParams(cp);
   FrameLayout meta=new FrameLayout(this);meta.setMinimumHeight(dp(20));
   TextView leagueLabel=txt(leagueName(m).toUpperCase(Locale.ROOT),9,Color.WHITE,true);leagueLabel.setLetterSpacing(.08f);leagueLabel.setGravity(Gravity.CENTER);leagueLabel.setSingleLine(true);leagueLabel.setEllipsize(TextUtils.TruncateAt.END);
@@ -801,11 +830,7 @@ private void loadLiveScoreMark(ImageView target){
   frame.setContentDescription(name.isEmpty()?"Team badge":name);frame.setClickable(false);frame.setFocusable(false);
   if(url.isEmpty()||!setting("show_badges",true))return frame;frame.setTag(url);Bitmap cached;synchronized(badgeCache){cached=badgeCache.get(url);}if(cached!=null)showBadge(frame,cached,url);return frame;
  }
- private void loadVisibleBadges(){
-  ScrollView scroll=matchesScroll;if(scroll==null||content==null||scroll.getHeight()<=0)return;
-  int top=scroll.getScrollY(),bottom=top+scroll.getHeight();
-  for(int i=0;i<content.getChildCount();i++){View card=content.getChildAt(i);if(card.getBottom()>top&&card.getTop()<bottom)loadBadgesIn(card);}
- }
+ private void loadVisibleBadges(){androidx.recyclerview.widget.RecyclerView list=matchesScroll;if(list==null||list.getHeight()<=0)return;for(int i=0;i<list.getChildCount();i++)loadBadgesIn(list.getChildAt(i));}
  private void loadBadgesIn(View view){
   if(view instanceof FrameLayout){Object tag=view.getTag();if(tag instanceof String){String url=(String)tag;if(url.startsWith("http")||url.startsWith("data:image/")||url.startsWith("asset://"))requestBadge((FrameLayout)view,url);}}
   if(view instanceof android.view.ViewGroup){android.view.ViewGroup group=(android.view.ViewGroup)view;for(int i=0;i<group.getChildCount();i++)loadBadgesIn(group.getChildAt(i));}
