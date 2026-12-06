@@ -1,12 +1,12 @@
-name: Build and verify Zekify TV 3.8.3 release APK
+name: Build and verify Zekify TV 3.8.4 release APK
 # This workflow is registered on the default branch and builds the exact feature-branch commit that triggers it.
 on:
   push:
     branches:
-      - feature/zekify-v3.8.2-overhaul
+      - release/zekify-tv-v3.8.4
   workflow_dispatch:
 concurrency:
-  group: zekify-v3.8.3-release-${{ github.ref }}
+  group: zekify-v3.8.4-release-${{ github.ref }}
   cancel-in-progress: false
 permissions:
   contents: write
@@ -288,10 +288,10 @@ jobs:
           PY
       - name: Set test package version
         run: |
-          sed -i 's/versionCode 1/versionCode 387/' android/app/build.gradle
-          sed -i 's/versionName "1.0"/versionName "3.8.3"/' android/app/build.gradle
-          grep -q 'versionCode 387' android/app/build.gradle
-          grep -q 'versionName "3.8.3"' android/app/build.gradle
+          sed -i 's/versionCode 1/versionCode 388/' android/app/build.gradle
+          sed -i 's/versionName "1.0"/versionName "3.8.4"/' android/app/build.gradle
+          grep -q 'versionCode 388' android/app/build.gradle
+          grep -q 'versionName "3.8.4"' android/app/build.gradle
       - name: Verify crash, freeze, backend, and minimize fixes
         run: |
           grep -q 'startFreezeWatchdog' native-android/MainActivity.java
@@ -325,9 +325,9 @@ jobs:
           ! grep -q 'getDirectFotmob' native-android/LiveScoreActivity.java
           grep -q 'zekify_ic_minimize.xml' scripts/patch-native-android.mjs
           grep -q 'playerIconButton("minimize"' native-android/PlayerActivity.java
-      - name: Verify complete v3.8.3 feature set
+      - name: Verify complete v3.8.4 feature set
         run: |
-          test "$(node -p "require('./package.json').version")" = "3.8.3"
+          test "$(node -p "require('./package.json').version")" = "3.8.4"
           grep -q 'resumeInstall(this)' scripts/patch-native-android.mjs
           grep -q 'ACTION_MANAGE_UNKNOWN_APP_SOURCES' native-android/ZekifyUpdateManager.java
           grep -q 'canRequestPackageInstalls' native-android/ZekifyUpdateManager.java
@@ -348,7 +348,7 @@ jobs:
           grep -q 'Zekify TV' native-android/UpdateHistoryActivity.java
           grep -q '<title>Zekify TV</title>' index.html
           grep -q 'new FrameLayout.LayoutParams(dp(16), dp(16), Gravity.CENTER)' native-android/PlayerActivity.java
-          grep -q 'equals("3.8.3")' native-android/UpdateHistoryActivity.java
+          grep -q 'equals("3.8.4")' native-android/UpdateHistoryActivity.java
           grep -q 'DataUsageTracker.sample' native-android/MainActivity.java
           grep -q 'class SpeedGaugeView' native-android/MainActivity.java
           grep -q 'speed_test_history' native-android/MainActivity.java
@@ -381,6 +381,16 @@ jobs:
           grep -q 'requestUpdateNotificationPermission' native-android/MainActivity.java
           ! grep -q 'different certificate' native-android/ZekifyUpdateManager.java
           grep -q 'POST_NOTIFICATIONS' scripts/patch-native-android.mjs
+      - name: Verify Zekify TV branding, glass navigation, and edge-to-edge layout
+        run: |
+          grep -q '0xdd171717' native-android/MainActivity.java
+          grep -q 'WindowCompat.setDecorFitsSystemWindows(getWindow(),false)' native-android/MainActivity.java
+          grep -q 'WindowInsetsCompat.Type.systemBars()' native-android/MainActivity.java
+          grep -q 'selectedTab?13:4' native-android/MainActivity.java
+          grep -q 'bob.setDuration(1900L)' native-android/MainActivity.java
+          grep -q 'class Ball extends View' native-android/MainActivity.java
+          grep -q 'M 455 435' assets/zekify-ball.svg || grep -q 'ff8a3d' assets/zekify-ball.svg
+          grep -q 'version": "3.8.4"' package.json
       - name: Configure production signing
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -422,49 +432,49 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk ../Zekify-v3.8.3.apk
+          cp app/build/outputs/apk/release/app-release.apk ../Zekify-v3.8.4.apk
           cd ..
           rm -f android/zekify-release.jks
-          test -s Zekify-v3.8.3.apk
+          test -s Zekify-v3.8.4.apk
       - name: Verify production signing certificate and package version
         run: |
           set -o pipefail
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs Zekify-v3.8.3.apk | tee signing-certificate.txt
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs Zekify-v3.8.4.apk | tee signing-certificate.txt
           CERT="$(awk '/Signer #1 certificate SHA-256 digest:/ {print $NF; exit}' signing-certificate.txt)"
           test "$CERT" = "f8f7f6f4ee9dabfb6004af5862edffbe78fd48622d90a8ac6eb79128a63f7119"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Zekify-v3.8.3.apk | grep "versionCode='387' versionName='3.8.3'"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Zekify-v3.8.4.apk | grep "versionCode='388' versionName='3.8.4'"
       - name: Report APK size and generate updater checksum
         run: |
-          SIZE_BYTES="$(stat -c%s Zekify-v3.8.3.apk)"
+          SIZE_BYTES="$(stat -c%s Zekify-v3.8.4.apk)"
           SIZE_MB="$(awk -v bytes="$SIZE_BYTES" 'BEGIN { printf "%.2f", bytes / 1048576 }')"
-          echo "Zekify TV 3.8.3 test APK: ${SIZE_MB} MB"
+          echo "Zekify TV 3.8.4 test APK: ${SIZE_MB} MB"
           if [ "$SIZE_BYTES" -gt $((20 * 1024 * 1024)) ]; then
             echo "::warning::APK is above the 20 MB target; review bundled assets before testing."
           fi
-          sha256sum Zekify-v3.8.3.apk > Zekify-v3.8.3.apk.sha256
-          test "$(awk '{print $1}' Zekify-v3.8.3.apk.sha256 | wc -c)" -eq 65
-          sha256sum --check Zekify-v3.8.3.apk.sha256
+          sha256sum Zekify-v3.8.4.apk > Zekify-v3.8.4.apk.sha256
+          test "$(awk '{print $1}' Zekify-v3.8.4.apk.sha256 | wc -c)" -eq 65
+          sha256sum --check Zekify-v3.8.4.apk.sha256
       - name: Upload signed APK and updater checksum
         uses: actions/upload-artifact@v4
         with:
-          name: zekify-v3.8.3-release
+          name: zekify-v3.8.4-release
           path: |
-            Zekify-v3.8.3.apk
-            Zekify-v3.8.3.apk.sha256
+            Zekify-v3.8.4.apk
+            Zekify-v3.8.4.apk.sha256
           if-no-files-found: error
           retention-days: 14
-      - name: Remove previous 3.8.3 release assets
+      - name: Remove previous 3.8.4 release assets
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete-asset v3.8.3 Zekify-v3.8.3.apk --yes || true
-          gh release delete-asset v3.8.3 Zekify-v3.8.3.apk.sha256 --yes || true
-      - name: Publish Zekify TV 3.8.3 GitHub release
+          gh release delete-asset v3.8.4 Zekify-v3.8.4.apk --yes || true
+          gh release delete-asset v3.8.4 Zekify-v3.8.4.apk.sha256 --yes || true
+      - name: Publish Zekify TV 3.8.4 GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cat > release-notes.md <<'NOTES'
-          Build code: 387
+          Build code: 388
 
           ## Added
           - Live and Upcoming tabs show native broadcast/calendar icons and current match counts.
@@ -482,5 +492,5 @@ jobs:
           - Dark AMOLED source picker with Zekify TV orange accents.
           - Existing protected fullscreen playback layout and playback behavior remain unchanged.
           NOTES
-          gh release upload v3.8.3 Zekify-v3.8.3.apk Zekify-v3.8.3.apk.sha256 --clobber
-          gh release edit v3.8.3 --title "Zekify TV 3.8.3" --notes-file release-notes.md || echo "::warning::Release metadata could not be updated; uploaded APK and checksum remain available."
+          gh release upload v3.8.4 Zekify-v3.8.4.apk Zekify-v3.8.4.apk.sha256 --clobber
+          gh release edit v3.8.4 --title "Zekify TV 3.8.4" --notes-file release-notes.md || echo "::warning::Release metadata could not be updated; uploaded APK and checksum remain available."
