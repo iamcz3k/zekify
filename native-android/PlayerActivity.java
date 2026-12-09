@@ -454,8 +454,8 @@ public class PlayerActivity extends FragmentActivity {
         root.addView(webView, playerParams);
         streamWatermark = new TextView(this);
         streamWatermark.setText("ZEKIFY");
-        streamWatermark.setTextColor(0xE6E6E6E6);
-        streamWatermark.setTextSize(14f);
+        streamWatermark.setTextColor(0x99FFFFFF);
+        streamWatermark.setTextSize(11f);
         streamWatermark.setIncludeFontPadding(false);
         streamWatermark.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         streamWatermark.setShadowLayer(dp(2), 0f, 0f, 0xCC000000);
@@ -463,14 +463,14 @@ public class PlayerActivity extends FragmentActivity {
         FrameLayout.LayoutParams watermarkParams = new FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
             Gravity.BOTTOM | Gravity.RIGHT);
-        watermarkParams.rightMargin = dp(12);
-        watermarkParams.bottomMargin = dp(12);
+        watermarkParams.rightMargin = dp(4);
+        watermarkParams.bottomMargin = dp(4);
         root.addView(streamWatermark, watermarkParams);
         streamWatermark.setVisibility(View.GONE);
         TextView nativeWatermark = new TextView(this);
         nativeWatermark.setText("ZEKIFY");
-        nativeWatermark.setTextColor(0xE6E6E6E6);
-        nativeWatermark.setTextSize(14f);
+        nativeWatermark.setTextColor(0x99FFFFFF);
+        nativeWatermark.setTextSize(11f);
         nativeWatermark.setIncludeFontPadding(false);
         nativeWatermark.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         nativeWatermark.setShadowLayer(dp(2), 0f, 0f, 0xCC000000);
@@ -478,8 +478,8 @@ public class PlayerActivity extends FragmentActivity {
         FrameLayout.LayoutParams nativeWatermarkParams = new FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
             Gravity.BOTTOM | Gravity.RIGHT);
-        nativeWatermarkParams.rightMargin = dp(12);
-        nativeWatermarkParams.bottomMargin = dp(12);
+        nativeWatermarkParams.rightMargin = dp(4);
+        nativeWatermarkParams.bottomMargin = dp(4);
         playerView.getOverlayFrameLayout().addView(nativeWatermark, nativeWatermarkParams);
         webView.setVisibility(View.GONE);
         if (transferredWebView != null) {
