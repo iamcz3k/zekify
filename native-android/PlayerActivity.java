@@ -474,7 +474,6 @@ public class PlayerActivity extends FragmentActivity {
         nativeWatermark.setIncludeFontPadding(false);
         nativeWatermark.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         nativeWatermark.setShadowLayer(dp(2), 0f, 0f, 0xCC000000);
-        streamWatermark.setShadowLayer(dp(2), 0f, 0f, 0xCC000000);
         nativeWatermark.setPadding(dp(3), dp(3), dp(3), dp(3));
         FrameLayout.LayoutParams nativeWatermarkParams = new FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
