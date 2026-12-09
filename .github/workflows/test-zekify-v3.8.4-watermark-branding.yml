@@ -30,12 +30,10 @@ jobs:
           yes | "$SDKMANAGER" --licenses
           "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-      - name: Download the latest Zekify v3 logo
+      - name: Stage the pinned latest Zekify v3 logo
         run: |
-          mkdir -p assets native-android/res/drawable-nodpi
-          curl --fail --location --retry 3 \
-            https://raw.githubusercontent.com/iamcz3k/zekify-ad-free-sports-world/0d432f815da4068e18e75f37f90073db08d11a38/public/zekify-logo-v3.png \
-            -o assets/zekify-logo-v3.png
+          mkdir -p native-android/res/drawable-nodpi
+          test -s assets/zekify-logo-v3.png
           test "$(wc -c < assets/zekify-logo-v3.png)" -eq 140220
           cp assets/zekify-logo-v3.png native-android/res/drawable-nodpi/zekify_tv_logo.png
       - name: Install Node dependencies
