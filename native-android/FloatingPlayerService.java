@@ -73,7 +73,7 @@ public class FloatingPlayerService extends Service {
   View surface=pendingSurface;if(surface.getParent() instanceof ViewGroup)((ViewGroup)surface.getParent()).removeView(surface);
   FrameLayout surfaceFrame=new FrameLayout(this);
   surfaceFrame.addView(surface,new FrameLayout.LayoutParams(-1,-1));
-  TextView watermark=new TextView(this);watermark.setText("ZEKIFy");watermark.setTextColor(0x59585858);watermark.setTextSize(8f);watermark.setIncludeFontPadding(false);watermark.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.TypeFace.NORMAL));watermark.setPadding(dp(2),dp(2),dp(2),dp(2));
+  TextView watermark=new TextView(this);watermark.setText("ZEKIFy");watermark.setTextColor(0x59585858);watermark.setTextSize(8f);watermark.setIncludeFontPadding(false);watermark.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.NORMAL));watermark.setPadding(dp(2),dp(2),dp(2),dp(2));
   FrameLayout.LayoutParams watermarkParams=new FrameLayout.LayoutParams(-2,-2,Gravity.RIGHT|Gravity.BOTTOM);watermarkParams.rightMargin=dp(7);watermarkParams.bottomMargin=dp(7);surfaceFrame.addView(watermark,watermarkParams);
   shell.addView(surfaceFrame,new LinearLayout.LayoutParams(-1,0,1));
   controls=new LinearLayout(this);controls.setGravity(Gravity.CENTER);controls.setPadding(dp(8),dp(6),dp(8),dp(6));controls.setBackground(panel(0xff181818,20));shell.addView(controls,new LinearLayout.LayoutParams(-1,dp(42)));
