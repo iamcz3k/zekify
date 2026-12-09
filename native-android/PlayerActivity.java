@@ -451,6 +451,19 @@ public class PlayerActivity extends FragmentActivity {
         });
 
         root.addView(webView, playerParams);
+        TextView streamWatermark = new TextView(this);
+        streamWatermark.setText("ZEKIFy");
+        streamWatermark.setTextColor(0x59585858);
+        streamWatermark.setTextSize(9f);
+        streamWatermark.setIncludeFontPadding(false);
+        streamWatermark.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        streamWatermark.setPadding(dp(2), dp(2), dp(2), dp(2));
+        FrameLayout.LayoutParams watermarkParams = new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.BOTTOM | Gravity.RIGHT);
+        watermarkParams.rightMargin = dp(12);
+        watermarkParams.bottomMargin = dp(12);
+        root.addView(streamWatermark, watermarkParams);
         webView.setVisibility(View.GONE);
         if (transferredWebView != null) {
             int transferredWebViewVisibility = transferredWebView.getVisibility();
