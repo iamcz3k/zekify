@@ -254,7 +254,7 @@ const drawableRoot = "android/app/src/main/res/drawable";
 await mkdir(drawableRoot, {recursive:true});
 const drawableNodpiRoot = "android/app/src/main/res/drawable-nodpi";
 await mkdir(drawableNodpiRoot, {recursive:true});
-await copyFile("native-android/res/drawable-nodpi/zekify_tv_logo.webp", drawableNodpiRoot + "/zekify_tv_logo.webp");
+await copyFile("native-android/res/drawable-nodpi/zekify_tv_logo.png", drawableNodpiRoot + "/zekify_tv_logo.png");
 for (const icon of [
  "zekify_ic_home_menu.xml",
  "zekify_ic_rotate.xml",
