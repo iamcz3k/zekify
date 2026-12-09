@@ -82,6 +82,7 @@ public class PlayerActivity extends FragmentActivity {
     // Some live providers never fire onPageFinished because of long-running requests.
     private boolean webPageCommitted = false;
     private PlayerView playerView;
+    private TextView streamWatermark;
     private WebView webView;
     private FrameLayout root;
     private LinearLayout toolbar;
@@ -451,7 +452,7 @@ public class PlayerActivity extends FragmentActivity {
         });
 
         root.addView(webView, playerParams);
-        TextView streamWatermark = new TextView(this);
+        streamWatermark = new TextView(this);
         streamWatermark.setText("ZEKIFy");
         streamWatermark.setTextColor(0x59585858);
         streamWatermark.setTextSize(9f);
