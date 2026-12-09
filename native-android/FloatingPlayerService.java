@@ -73,8 +73,8 @@ public class FloatingPlayerService extends Service {
   View surface=pendingSurface;if(surface.getParent() instanceof ViewGroup)((ViewGroup)surface.getParent()).removeView(surface);
   FrameLayout surfaceFrame=new FrameLayout(this);
   surfaceFrame.addView(surface,new FrameLayout.LayoutParams(-1,-1));
-  TextView watermark=new TextView(this);watermark.setText("ZEKIFy");watermark.setTextColor(0x59585858);watermark.setTextSize(8f);watermark.setIncludeFontPadding(false);watermark.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.NORMAL));watermark.setPadding(dp(2),dp(2),dp(2),dp(2));
-  FrameLayout.LayoutParams watermarkParams=new FrameLayout.LayoutParams(-2,-2,Gravity.RIGHT|Gravity.BOTTOM);watermarkParams.rightMargin=dp(7);watermarkParams.bottomMargin=dp(7);
+  TextView watermark=new TextView(this);watermark.setText("ZEKIFy");watermark.setTextColor(0x99FFFFFF);watermark.setTextSize(9f);watermark.setIncludeFontPadding(false);watermark.setTypeface(android.graphics.Typeface.create("sans-serif",android.graphics.Typeface.BOLD));watermark.setShadowLayer(dp(2),0f,0f,0x99000000);watermark.setPadding(dp(1),dp(1),dp(1),dp(1));
+  FrameLayout.LayoutParams watermarkParams=new FrameLayout.LayoutParams(-2,-2,Gravity.RIGHT|Gravity.BOTTOM);watermarkParams.rightMargin=dp(2);watermarkParams.bottomMargin=dp(2);
   if(surface instanceof androidx.media3.ui.PlayerView){((androidx.media3.ui.PlayerView)surface).getOverlayFrameLayout().addView(watermark,watermarkParams);}else{surfaceFrame.addView(watermark,watermarkParams);}
   shell.addView(surfaceFrame,new LinearLayout.LayoutParams(-1,0,1));
   controls=new LinearLayout(this);controls.setGravity(Gravity.CENTER);controls.setPadding(dp(8),dp(6),dp(8),dp(6));controls.setBackground(panel(0xff181818,20));shell.addView(controls,new LinearLayout.LayoutParams(-1,dp(42)));
