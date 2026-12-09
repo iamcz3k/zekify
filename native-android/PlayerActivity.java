@@ -464,6 +464,20 @@ public class PlayerActivity extends FragmentActivity {
         watermarkParams.rightMargin = dp(12);
         watermarkParams.bottomMargin = dp(12);
         root.addView(streamWatermark, watermarkParams);
+        streamWatermark.setVisibility(View.GONE);
+        TextView nativeWatermark = new TextView(this);
+        nativeWatermark.setText("ZEKIFy");
+        nativeWatermark.setTextColor(0x59585858);
+        nativeWatermark.setTextSize(9f);
+        nativeWatermark.setIncludeFontPadding(false);
+        nativeWatermark.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        nativeWatermark.setPadding(dp(2), dp(2), dp(2), dp(2));
+        FrameLayout.LayoutParams nativeWatermarkParams = new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+            Gravity.BOTTOM | Gravity.RIGHT);
+        nativeWatermarkParams.rightMargin = dp(12);
+        nativeWatermarkParams.bottomMargin = dp(12);
+        playerView.getOverlayFrameLayout().addView(nativeWatermark, nativeWatermarkParams);
         webView.setVisibility(View.GONE);
         if (transferredWebView != null) {
             int transferredWebViewVisibility = transferredWebView.getVisibility();
@@ -1403,6 +1417,7 @@ public class PlayerActivity extends FragmentActivity {
         // alive for direct-to-direct switches. Only change engines when source types differ.
         boolean direct = !isProviderEmbed(url) && isDirectMedia(source, url);
         if (direct) {
+            streamWatermark.setVisibility(View.GONE);
             if (webView != null) {
                 webView.stopLoading();
                 webView.setVisibility(View.GONE);
@@ -1608,6 +1623,7 @@ public class PlayerActivity extends FragmentActivity {
     private void playEmbeddedPage(String url) {
         if (webView == null) return;
         playerView.setVisibility(View.GONE);
+        streamWatermark.setVisibility(View.VISIBLE);
         webView.setVisibility(View.VISIBLE);
         webView.onResume();
         webLoadHandler.removeCallbacks(webLoadWatchdog);
