@@ -30,6 +30,33 @@ jobs:
           yes | "$SDKMANAGER" --licenses
           "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - name: Restore the existing launcher icon source
+        run: |
+          python3 -m pip install --quiet Pillow
+          curl --fail --location --retry 3 --retry-delay 2 "https://www.mediafire.com/file/rus1bgsrroeft88/file_00000000305481f4a668ccbfe0e5508e.png/file" --output /tmp/zekify-mediafire-page.html
+          python3 - <<'PY'
+          import html, re
+          from pathlib import Path
+          page = Path("/tmp/zekify-mediafire-page.html").read_text(errors="ignore")
+          links = re.findall(r"""href=["']((?:https?:)?//download[^"']+)["']""", page, re.I)
+          if not links:
+              links = re.findall(r"""(https?://download[^"'\\s<>]+)""", page, re.I)
+          if not links:
+              raise SystemExit("Could not resolve the existing launcher icon asset")
+          url = html.unescape(links[0]).replace("\\/", "/")
+          if url.startswith("//"):
+              url = "https:" + url
+          Path("/tmp/zekify-logo-url").write_text(url)
+          PY
+          curl --fail --location --retry 3 --retry-delay 2 "$(cat /tmp/zekify-logo-url)" --output /tmp/zekify-logo-original
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          source = Image.open("/tmp/zekify-logo-original").convert("RGBA")
+          source.save("assets/zekify-tv-logo.webp", "WEBP", lossless=True, method=6)
+          Path("native-android/res/drawable-nodpi").mkdir(parents=True, exist_ok=True)
+          print(f"Preserved existing launcher icon source: {source.width}x{source.height}")
+          PY
       - name: Stage the pinned latest Zekify v3 logo
         run: |
           mkdir -p native-android/res/drawable-nodpi
