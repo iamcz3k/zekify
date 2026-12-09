@@ -453,12 +453,13 @@ public class PlayerActivity extends FragmentActivity {
 
         root.addView(webView, playerParams);
         streamWatermark = new TextView(this);
-        streamWatermark.setText("ZEKIFy");
-        streamWatermark.setTextColor(0x59585858);
-        streamWatermark.setTextSize(9f);
+        streamWatermark.setText("ZEKIFY");
+        streamWatermark.setTextColor(0xE6E6E6E6);
+        streamWatermark.setTextSize(14f);
         streamWatermark.setIncludeFontPadding(false);
-        streamWatermark.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
-        streamWatermark.setPadding(dp(2), dp(2), dp(2), dp(2));
+        streamWatermark.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        streamWatermark.setShadowLayer(dp(2), 0f, 0f, 0xCC000000);
+        streamWatermark.setPadding(dp(3), dp(3), dp(3), dp(3));
         FrameLayout.LayoutParams watermarkParams = new FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
             Gravity.BOTTOM | Gravity.RIGHT);
@@ -467,12 +468,14 @@ public class PlayerActivity extends FragmentActivity {
         root.addView(streamWatermark, watermarkParams);
         streamWatermark.setVisibility(View.GONE);
         TextView nativeWatermark = new TextView(this);
-        nativeWatermark.setText("ZEKIFy");
-        nativeWatermark.setTextColor(0x59585858);
-        nativeWatermark.setTextSize(9f);
+        nativeWatermark.setText("ZEKIFY");
+        nativeWatermark.setTextColor(0xE6E6E6E6);
+        nativeWatermark.setTextSize(14f);
         nativeWatermark.setIncludeFontPadding(false);
-        nativeWatermark.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
-        nativeWatermark.setPadding(dp(2), dp(2), dp(2), dp(2));
+        nativeWatermark.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        nativeWatermark.setShadowLayer(dp(2), 0f, 0f, 0xCC000000);
+        streamWatermark.setShadowLayer(dp(2), 0f, 0f, 0xCC000000);
+        nativeWatermark.setPadding(dp(3), dp(3), dp(3), dp(3));
         FrameLayout.LayoutParams nativeWatermarkParams = new FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
             Gravity.BOTTOM | Gravity.RIGHT);
