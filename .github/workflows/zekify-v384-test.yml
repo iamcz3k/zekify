@@ -32,6 +32,7 @@ jobs:
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
       - name: Restore latest transparent v3 brand PNG
         run: |
+          python3 -m pip install --quiet Pillow
           curl --fail --location --retry 3 --retry-delay 2 "https://raw.githubusercontent.com/iamcz3k/zekify-ad-free-sports-world/main/public/zekify-icon-v3.png" --output assets/zekify-icon-v3.png
           python3 - <<'PY'
           from PIL import Image
