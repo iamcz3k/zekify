@@ -57,7 +57,7 @@ public class MainActivity extends FragmentActivity {
  private Dialog offlineDialog;
  private final java.util.concurrent.ConcurrentHashMap<String,Long> lastKnownElapsed=new java.util.concurrent.ConcurrentHashMap<>();
  private ConnectivityManager.NetworkCallback networkCallback;
- private final java.util.concurrent.atomic.AtomicBoolean matchesLoading=new java.util.concurrent.atomic.AtomicBoolean(false);
+ private final java.util.concurrent.atomic.AtomicBoolean matchesLoading=new java.util.concurrent.atomic.AtomicBoolean(false); private int backgroundSyncAttempts=0;
  private int logoTapCount=0; private long lastLogoTap=0;
  private int inlineLoadGeneration=0; private int inlineWebGeneration=0; private Runnable inlineWebTimeout;
  private int inlineRetryCount=0;
@@ -586,20 +586,21 @@ public class MainActivity extends FragmentActivity {
  }
  private void load(){
   if(!hasInternetConnection()){internetReachable=false;showOfflineGate();return;}internetReachable=true;
-  final int generation=++matchesGeneration;final String sport=selectedSport;matchesLoading.set(true);matchesError="";if("home".equals(destination))render();else if("discover".equals(destination))refreshDiscoverResults();inlineNetworkHandler.postDelayed(()->{if(generation==matchesGeneration&&matchesLoading.get()&&!isFinishing()&&!isDestroyed()){hideStartupSplash();if("discover".equals(destination))refreshDiscoverResults();else render();}},1800L);
+  final int generation=++matchesGeneration;final String sport=selectedSport;matchesLoading.set(true);matchesError="";if("home".equals(destination))render();else if("discover".equals(destination))refreshDiscoverResults();inlineNetworkHandler.postDelayed(()->{if(generation==matchesGeneration&&matchesLoading.get()&&!isFinishing()&&!isDestroyed()){hideStartupSplash();if(!matches.isEmpty())Toast.makeText(this,"Showing saved matches while syncing the latest fixtures…",Toast.LENGTH_SHORT).show();if("discover".equals(destination))refreshDiscoverResults();else render();}},6500L);
   apiIo.execute(()->{
    try{
     String cached=appPrefs.getString("matches_json_"+sport,"");
-    if(!cached.isEmpty()){try{JSONArray cachedArray=new JSONArray(cached);ArrayList<JSONObject> cachedMatches=new ArrayList<>();for(int i=0;i<cachedArray.length();i++)cachedMatches.add(cachedArray.getJSONObject(i));runOnUiThread(()->{if(generation==matchesGeneration&&matches.isEmpty()){matches.clear();matches.addAll(cachedMatches);selectDefaultTabForMatches();renderLeagues();if("discover".equals(destination))refreshDiscoverResults();else render();hideStartupSplash();}});}catch(Exception ignored){}}
+    if(!cached.isEmpty()){try{JSONArray cachedArray=new JSONArray(cached);ArrayList<JSONObject> cachedMatches=new ArrayList<>();for(int i=0;i<cachedArray.length();i++)cachedMatches.add(cachedArray.getJSONObject(i));runOnUiThread(()->{if(generation==matchesGeneration&&matches.isEmpty()){matches.clear();matches.addAll(cachedMatches);selectDefaultTabForMatches();renderLeagues();if("discover".equals(destination))refreshDiscoverResults();else render();}});}catch(Exception ignored){}}
     JSONObject p=request("/api/public/football-streams?mode=matches&sport="+URLEncoder.encode(sport,"UTF-8"));
     JSONArray a=p.optJSONArray("data");if(a==null){JSONObject nested=p.optJSONObject("data");if(nested!=null){a=nested.optJSONArray("matches");if(a==null)a=nested.optJSONArray("events");if(a==null)a=nested.optJSONArray("fixtures");if(a==null)a=nested.optJSONArray("results");}if(a==null)a=p.optJSONArray("matches");if(a==null)a=p.optJSONArray("events");if(a==null)a=p.optJSONArray("fixtures");if(a==null)a=p.optJSONArray("results");if(a==null){JSONObject payload=p.optJSONObject("payload");if(payload!=null){a=payload.optJSONArray("matches");if(a==null)a=payload.optJSONArray("events");if(a==null)a=payload.optJSONArray("fixtures");}}}if(a==null)throw new Exception(firstNonEmpty(p,"message","error","detail").isEmpty()?"No match list was returned for "+sport:firstNonEmpty(p,"message","error","detail"));if(p.has("success")&&!p.optBoolean("success")&&!p.optBoolean("ok")&&a.length()==0)throw new Exception(firstNonEmpty(p,"message","error","detail").isEmpty()?"The sports feed returned no matches":firstNonEmpty(p,"message","error","detail"));
     ArrayList<JSONObject> fresh=new ArrayList<>();for(int i=0;i<a.length();i++)fresh.add(a.getJSONObject(i));
     appPrefs.edit().putString("matches_json_"+sport,a.toString()).putLong("matches_cached_at_"+sport,System.currentTimeMillis()).apply();
-    runOnUiThread(()->{if(generation!=matchesGeneration)return;matchesLoading.set(false);matchesError="";matches.clear();matches.addAll(fresh);selectDefaultTabForMatches();renderLeagues();if("discover".equals(destination))refreshDiscoverResults();else render();openPendingMatchIfAvailable();hideStartupSplash();});
+    backgroundSyncAttempts=0;runOnUiThread(()->{if(generation!=matchesGeneration)return;matchesLoading.set(false);matchesError="";matches.clear();matches.addAll(fresh);selectDefaultTabForMatches();renderLeagues();if("discover".equals(destination))refreshDiscoverResults();else render();openPendingMatchIfAvailable();hideStartupSplash();});
    }catch(Exception e){
     recordBug("MATCH_LOAD_"+sport,e,null);String failure=e.getMessage()==null?"Network request failed":e.getMessage();String cached=appPrefs.getString("matches_json_"+sport,"");ArrayList<JSONObject> fallback=new ArrayList<>();
     try{JSONArray a=new JSONArray(cached);for(int i=0;i<a.length();i++)fallback.add(a.getJSONObject(i));}catch(Exception ignored){}
     runOnUiThread(()->{if(generation!=matchesGeneration)return;matchesLoading.set(false);matchesError=fallback.isEmpty()?failure:"";hideStartupSplash();if(!fallback.isEmpty()){matches.clear();matches.addAll(fallback);selectDefaultTabForMatches();renderLeagues();if("discover".equals(destination))refreshDiscoverResults();else render();openPendingMatchIfAvailable();Toast.makeText(this,"Showing saved "+sport+" matches. Refresh when connected.",Toast.LENGTH_SHORT).show();}else if("discover".equals(destination)){refreshDiscoverResults();}else if(content!=null){content.removeAllViews();TextView err=txt("Unable to load "+sport+" matches. Tap to retry.",14,Color.WHITE,false);pad(err,12,25,12,25);err.setOnClickListener(v->load());content.addView(err);}});
+    if(backgroundSyncAttempts<3&&appForeground&&hasInternetConnection()){int retryDelay=15000*(++backgroundSyncAttempts);inlineNetworkHandler.postDelayed(()->{if(!isFinishing()&&!isDestroyed()&&appForeground&&hasInternetConnection())load();},retryDelay);}
    }
   });
  }
