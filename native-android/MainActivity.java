@@ -57,7 +57,7 @@ public class MainActivity extends FragmentActivity {
  private Dialog offlineDialog;
  private final java.util.concurrent.ConcurrentHashMap<String,Long> lastKnownElapsed=new java.util.concurrent.ConcurrentHashMap<>();
  private ConnectivityManager.NetworkCallback networkCallback;
- private final java.util.concurrent.atomic.AtomicBoolean matchesLoading=new java.util.concurrent.atomic.AtomicBoolean(false); private int backgroundSyncAttempts=0;
+ private final java.util.concurrent.atomic.AtomicBoolean matchesLoading=new java.util.concurrent.atomic.AtomicBoolean(false); private int backgroundSyncAttempts=0; private boolean startupSyncActive=false,startupMatchesReady=false,startupUpdateReady=false;
  private int logoTapCount=0; private long lastLogoTap=0;
  private int inlineLoadGeneration=0; private int inlineWebGeneration=0; private Runnable inlineWebTimeout;
  private int inlineRetryCount=0;
@@ -221,14 +221,18 @@ public class MainActivity extends FragmentActivity {
   }catch(Exception ignored){matches.clear();matchesLoading.set(false);matchesError="";render();return false;}
  }
  private void showStartupSplash(){
+  startupSyncActive=true;startupMatchesReady=false;startupUpdateReady=false;
   startupDialog=new Dialog(this);startupDialog.requestWindowFeature(Window.FEATURE_NO_TITLE);FrameLayout splash=new FrameLayout(this);splash.setBackgroundColor(Color.BLACK);
   LinearLayout center=col();center.setGravity(Gravity.CENTER);FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER);splash.addView(center,cp);
   TextView versionLabel;try{String installedVersion=getPackageManager().getPackageInfo(getPackageName(),0).versionName;versionLabel=txt("v"+installedVersion,10,0xff777777,false);}catch(Exception ignored){versionLabel=txt("",10,0xff777777,false);}versionLabel.setGravity(Gravity.CENTER);FrameLayout.LayoutParams versionParams=new FrameLayout.LayoutParams(-1,dp(24),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);versionParams.bottomMargin=dp(22);splash.addView(versionLabel,versionParams);
   center.addView(new Ball(this),new LinearLayout.LayoutParams(dp(78),dp(78)));TextView brand=txt("ZEKIFY TV",20,Color.WHITE,true);brand.setLetterSpacing(.18f);brand.setGravity(Gravity.CENTER);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);bp.topMargin=dp(18);center.addView(brand,bp);
   LinearLayout loadingDots=row();loadingDots.setGravity(Gravity.CENTER);LinearLayout.LayoutParams dotsP=new LinearLayout.LayoutParams(-2,-2);dotsP.topMargin=dp(26);center.addView(loadingDots,dotsP);for(int i=0;i<3;i++){View dot=new View(this);android.graphics.drawable.GradientDrawable dotBg=new android.graphics.drawable.GradientDrawable();dotBg.setColor(ORANGE);dotBg.setCornerRadius(dp(20));dot.setBackground(dotBg);LinearLayout.LayoutParams dotP=new LinearLayout.LayoutParams(dp(7),dp(7));dotP.leftMargin=dp(4);dotP.rightMargin=dp(4);loadingDots.addView(dot,dotP);android.animation.ObjectAnimator alpha=android.animation.ObjectAnimator.ofFloat(dot,"alpha",0.35f,1f);android.animation.ObjectAnimator scale=android.animation.ObjectAnimator.ofFloat(dot,"scaleX",0.75f,1.25f);android.animation.ObjectAnimator scaleY=android.animation.ObjectAnimator.ofFloat(dot,"scaleY",0.75f,1.25f);for(android.animation.ObjectAnimator animator:new android.animation.ObjectAnimator[]{alpha,scale,scaleY}){animator.setDuration(620L);animator.setStartDelay(i*150L);animator.setRepeatCount(android.animation.ValueAnimator.INFINITE);animator.setRepeatMode(android.animation.ValueAnimator.REVERSE);animator.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());animator.start();}}
   startupDialog.setContentView(splash);startupDialog.setCancelable(false);startupDialog.show();Window w=startupDialog.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setLayout(-1,-1);w.setStatusBarColor(Color.BLACK);w.setNavigationBarColor(Color.BLACK);}
+  new Handler(Looper.getMainLooper()).postDelayed(()->{if(startupSyncActive&&!startupUpdateReady){startupUpdateReady=true;maybeFinishStartupSync();}},6500L);
+  checkForUpdates(false);
  }
- private void hideStartupSplash(){if(startupDialog!=null&&startupDialog.isShowing()){startupDialog.dismiss();startupDialog=null;}}
+ private void maybeFinishStartupSync(){if(!startupSyncActive||!startupMatchesReady||!startupUpdateReady)return;startupSyncActive=false;hideStartupSplash();}
+ private void hideStartupSplash(){startupSyncActive=false;if(startupDialog!=null&&startupDialog.isShowing()){startupDialog.dismiss();startupDialog=null;}}
 
  private void queueUpdatesPrompt(){
   if(updatesPromptQueued||appPrefs==null||appPrefs.getBoolean("updates_prompt_seen",false)||!appPrefs.getString("updates_email","").isEmpty())return;
@@ -586,7 +590,7 @@ public class MainActivity extends FragmentActivity {
  }
  private void load(){
   if(!hasInternetConnection()){internetReachable=false;showOfflineGate();return;}internetReachable=true;
-  final int generation=++matchesGeneration;final String sport=selectedSport;matchesLoading.set(true);matchesError="";if("home".equals(destination))render();else if("discover".equals(destination))refreshDiscoverResults();inlineNetworkHandler.postDelayed(()->{if(generation==matchesGeneration&&matchesLoading.get()&&!isFinishing()&&!isDestroyed()){hideStartupSplash();if(!matches.isEmpty())Toast.makeText(this,"Showing saved matches while syncing the latest fixtures…",Toast.LENGTH_SHORT).show();if("discover".equals(destination))refreshDiscoverResults();else render();}},6500L);
+  final int generation=++matchesGeneration;final String sport=selectedSport;matchesLoading.set(true);matchesError="";if("home".equals(destination))render();else if("discover".equals(destination))refreshDiscoverResults();inlineNetworkHandler.postDelayed(()->{if(generation==matchesGeneration&&matchesLoading.get()&&!isFinishing()&&!isDestroyed()){startupMatchesReady=true;maybeFinishStartupSync();if(!matches.isEmpty())Toast.makeText(this,"Showing saved matches while syncing the latest fixtures…",Toast.LENGTH_SHORT).show();if("discover".equals(destination))refreshDiscoverResults();else render();}},6500L);
   apiIo.execute(()->{
    try{
     String cached=appPrefs.getString("matches_json_"+sport,"");
@@ -595,11 +599,11 @@ public class MainActivity extends FragmentActivity {
     JSONArray a=p.optJSONArray("data");if(a==null){JSONObject nested=p.optJSONObject("data");if(nested!=null){a=nested.optJSONArray("matches");if(a==null)a=nested.optJSONArray("events");if(a==null)a=nested.optJSONArray("fixtures");if(a==null)a=nested.optJSONArray("results");}if(a==null)a=p.optJSONArray("matches");if(a==null)a=p.optJSONArray("events");if(a==null)a=p.optJSONArray("fixtures");if(a==null)a=p.optJSONArray("results");if(a==null){JSONObject payload=p.optJSONObject("payload");if(payload!=null){a=payload.optJSONArray("matches");if(a==null)a=payload.optJSONArray("events");if(a==null)a=payload.optJSONArray("fixtures");}}}if(a==null)throw new Exception(firstNonEmpty(p,"message","error","detail").isEmpty()?"No match list was returned for "+sport:firstNonEmpty(p,"message","error","detail"));if(p.has("success")&&!p.optBoolean("success")&&!p.optBoolean("ok")&&a.length()==0)throw new Exception(firstNonEmpty(p,"message","error","detail").isEmpty()?"The sports feed returned no matches":firstNonEmpty(p,"message","error","detail"));
     ArrayList<JSONObject> fresh=new ArrayList<>();for(int i=0;i<a.length();i++)fresh.add(a.getJSONObject(i));
     appPrefs.edit().putString("matches_json_"+sport,a.toString()).putLong("matches_cached_at_"+sport,System.currentTimeMillis()).apply();
-    backgroundSyncAttempts=0;runOnUiThread(()->{if(generation!=matchesGeneration)return;matchesLoading.set(false);matchesError="";matches.clear();matches.addAll(fresh);selectDefaultTabForMatches();renderLeagues();if("discover".equals(destination))refreshDiscoverResults();else render();openPendingMatchIfAvailable();hideStartupSplash();});
+    backgroundSyncAttempts=0;runOnUiThread(()->{if(generation!=matchesGeneration)return;matchesLoading.set(false);matchesError="";matches.clear();matches.addAll(fresh);selectDefaultTabForMatches();renderLeagues();if("discover".equals(destination))refreshDiscoverResults();else render();openPendingMatchIfAvailable();startupMatchesReady=true;maybeFinishStartupSync();});
    }catch(Exception e){
     recordBug("MATCH_LOAD_"+sport,e,null);String failure=e.getMessage()==null?"Network request failed":e.getMessage();String cached=appPrefs.getString("matches_json_"+sport,"");ArrayList<JSONObject> fallback=new ArrayList<>();
     try{JSONArray a=new JSONArray(cached);for(int i=0;i<a.length();i++)fallback.add(a.getJSONObject(i));}catch(Exception ignored){}
-    runOnUiThread(()->{if(generation!=matchesGeneration)return;matchesLoading.set(false);matchesError=fallback.isEmpty()?failure:"";hideStartupSplash();if(!fallback.isEmpty()){matches.clear();matches.addAll(fallback);selectDefaultTabForMatches();renderLeagues();if("discover".equals(destination))refreshDiscoverResults();else render();openPendingMatchIfAvailable();Toast.makeText(this,"Showing saved "+sport+" matches. Refresh when connected.",Toast.LENGTH_SHORT).show();}else if("discover".equals(destination)){refreshDiscoverResults();}else if(content!=null){content.removeAllViews();TextView err=txt("Unable to load "+sport+" matches. Tap to retry.",14,Color.WHITE,false);pad(err,12,25,12,25);err.setOnClickListener(v->load());content.addView(err);}});
+    runOnUiThread(()->{if(generation!=matchesGeneration)return;matchesLoading.set(false);matchesError=fallback.isEmpty()?failure:"";startupMatchesReady=true;maybeFinishStartupSync();if(!fallback.isEmpty()){matches.clear();matches.addAll(fallback);selectDefaultTabForMatches();renderLeagues();if("discover".equals(destination))refreshDiscoverResults();else render();openPendingMatchIfAvailable();Toast.makeText(this,"Showing saved "+sport+" matches. Refresh when connected.",Toast.LENGTH_SHORT).show();}else if("discover".equals(destination)){refreshDiscoverResults();}else if(content!=null){content.removeAllViews();TextView err=txt("Unable to load "+sport+" matches. Tap to retry.",14,Color.WHITE,false);pad(err,12,25,12,25);err.setOnClickListener(v->load());content.addView(err);}});
     if(backgroundSyncAttempts<3&&appForeground&&hasInternetConnection()){int retryDelay=15000*(++backgroundSyncAttempts);inlineNetworkHandler.postDelayed(()->{if(!isFinishing()&&!isDestroyed()&&appForeground&&hasInternetConnection())load();},retryDelay);}
    }
   });
@@ -1240,6 +1244,7 @@ public class MainActivity extends FragmentActivity {
  private void checkForUpdates(boolean showUpToDate){
   if(isFinishing()||isDestroyed())return;
   ZekifyUpdateManager.check(this,(update,error)->{
+   startupUpdateReady=true;maybeFinishStartupSync();
    if(isFinishing()||isDestroyed())return;
    if(error!=null&&!error.trim().isEmpty()){if(showUpToDate)Toast.makeText(this,"Update check failed: "+error,Toast.LENGTH_LONG).show();return;}
    if(update!=null){requestUpdateNotificationPermission();ZekifyUpdateManager.showRequiredUpdate(this,update);return;}
