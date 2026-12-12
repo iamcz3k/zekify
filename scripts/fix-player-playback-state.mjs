@@ -31,11 +31,12 @@ replaceOnce(
   "ready overlay cleanup"
 );
 
-// Also clear the overlay on the actual playing transition. This covers streams
-// that move from READY to PLAYING after a delayed renderer start.
+// Clear the overlay on the existing playing-state callback. The native
+// template already defines onIsPlayingChanged, so extend it instead of
+// injecting a second override into the same Player.Listener.
 replaceOnce(
-  '            @Override\n            public void onPlayerError(PlaybackException error) {',
-  '            @Override\n            public void onIsPlayingChanged(boolean isPlaying) {\n                if (isPlaying) {\n                    recoveryHandler.removeCallbacksAndMessages(null);\n                    status.setVisibility(View.GONE);\n                }\n            }\n\n            @Override\n            public void onPlayerError(PlaybackException error) {',
+  '@Override public void onIsPlayingChanged(boolean isPlaying) { updatePlayPauseIcon(); }',
+  '@Override public void onIsPlayingChanged(boolean isPlaying) { updatePlayPauseIcon(); if (isPlaying) { recoveryHandler.removeCallbacksAndMessages(null); status.setVisibility(View.GONE); } }',
   "playing-state overlay cleanup"
 );
 
