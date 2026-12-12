@@ -54,3 +54,6 @@ html:has(.immersive-player),body:has(.immersive-player),#root:has(.immersive-pla
 /* Native-app interaction: disable web text selection and long-press menus */
 html,body,#root,.app-shell{ -webkit-user-select:none!important; user-select:none!important; -webkit-touch-callout:none!important; }
 .app-shell{overscroll-behavior:none}
+
+/* Use the supplied transparent v3 PNG for app branding, not the fallback football SVG. */
+.brand-logo{display:block;width:34px;height:34px;object-fit:contain;flex:0 0 34px}.footer-brand-logo{display:inline-block;width:16px;height:16px;object-fit:contain;vertical-align:middle;margin-right:5px;filter:none}
