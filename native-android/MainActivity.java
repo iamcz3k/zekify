@@ -388,12 +388,12 @@ public class MainActivity extends FragmentActivity {
  }
  private View buildBottomNavigation(String active){
     LinearLayout bar=col();bar.setTag("zekify-bottom-navigation");android.graphics.drawable.GradientDrawable glass=new android.graphics.drawable.GradientDrawable();
-    glass.setColor(0xdd171717);glass.setCornerRadius(dp(30));glass.setStroke(dp(1),0x42ffffff);
+    glass.setColors(new int[]{0xB82B2B2B,0xA0181818,0xC8101010});glass.setOrientation(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM);glass.setCornerRadius(dp(30));glass.setStroke(dp(1),0x66ffffff);
     bar.setBackground(glass);bar.setElevation(dp(12));bar.setClipToOutline(true);pad(bar,5,4,5,4);
     LinearLayout items=row();items.setGravity(Gravity.CENTER);bar.addView(items,new LinearLayout.LayoutParams(-1,dp(62)));
     String[][] destinations={{"home","Home","home"},{"discover","Discover","compass"},{"schedule","Schedule","calendar"},{"livescore","LiveScore","activity"}};
     for(String[] item:destinations){boolean selectedTab=item[0].equals(active);LinearLayout cell=col();cell.setGravity(Gravity.CENTER);
-     cell.setBackground(ripple(selectedTab?0x28ffffff:Color.TRANSPARENT,24));pad(cell,dp(2),dp(2),dp(2),dp(1));
+     cell.setBackground(ripple(selectedTab?0x36ffffff:Color.TRANSPARENT,24));pad(cell,dp(2),dp(2),dp(2),dp(1));if(selectedTab){cell.setAlpha(.72f);cell.setScaleX(.94f);cell.setScaleY(.94f);cell.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(240L).setInterpolator(new android.view.animation.PathInterpolator(.2f,0f,0f,1f)).start();}
      if("livescore".equals(item[0])){ImageView liveMark=new ImageView(this);liveMark.setScaleType(ImageView.ScaleType.FIT_CENTER);cell.addView(liveMark,new LinearLayout.LayoutParams(dp(21),dp(21)));loadLiveScoreMark(liveMark);}
      else{NativeIcon glyph=new NativeIcon(this,item[2],selectedTab?Color.WHITE:0xffa6a6a6);glyph.setClickable(false);cell.addView(glyph,new LinearLayout.LayoutParams(dp(21),dp(21)));}
      if(selectedTab){TextView label=txt(item[1],9,Color.WHITE,true);label.setGravity(Gravity.CENTER);label.setMaxLines(1);label.setIncludeFontPadding(false);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(3);cell.addView(label,lp);}
@@ -464,7 +464,7 @@ public class MainActivity extends FragmentActivity {
  }
  private void renderProfilePage(FrameLayout page){
   LinearLayout wrap=col();pad(wrap,18,4,18,18);
-  ScrollView profileScroll=new ScrollView(this);profileScroll.setFillViewport(true);profileScroll.setVerticalScrollBarEnabled(false);profileScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);safeScrollAdd(profileScroll,wrap);page.addView(profileScroll,new FrameLayout.LayoutParams(-1,-1));
+  ScrollView profileScroll=new ScrollView(this);profileScroll.setFillViewport(true);profileScroll.setVerticalScrollBarEnabled(false);profileScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);profileScroll.setClipToPadding(false);profileScroll.setPadding(0,0,0,dp(96)+systemBottomInset);safeScrollAdd(profileScroll,wrap);page.addView(profileScroll,new FrameLayout.LayoutParams(-1,-1));
   LinearLayout identity=row();identity.setBackground(shape(0xff1c1713,24));pad(identity,18,18,18,18);wrap.addView(identity);
   identity.addView(new Ball(this),new LinearLayout.LayoutParams(dp(48),dp(48)));LinearLayout idWords=col();LinearLayout.LayoutParams idp=new LinearLayout.LayoutParams(0,-2,1);idp.leftMargin=dp(14);identity.addView(idWords,idp);idWords.addView(txt("ZEKIFY TV",18,Color.WHITE,true));
   TextView section=txt("PREFERENCES",10,Color.WHITE,true);LinearLayout.LayoutParams sectionP=new LinearLayout.LayoutParams(-1,-2);sectionP.topMargin=dp(22);sectionP.bottomMargin=dp(8);wrap.addView(section,sectionP);
@@ -478,6 +478,7 @@ public class MainActivity extends FragmentActivity {
   wrap.addView(profileAction("Bug reports","View and share saved error reports","bug",this::showBugReports));
   wrap.addView(profileAction("Share Zekify TV","Share the installed Zekify TV app APK","share",this::shareInstalledApk));
   wrap.addView(profileAction("Update Logs","Browse every published Zekify TV version","activity",()->startActivity(new Intent(this,UpdateHistoryActivity.class))));
+  wrap.addView(profileAction("Telegram Bot","@laczeksports_live_bot","telegram",()->openExternal("https://t.me/laczeksports_live_bot")));
   wrap.addView(profileAction("Check for updates","Check for the latest Zekify TV version","refresh",()->checkForUpdates(true)));
   TextView connect=txt("CONNECT",10,Color.WHITE,true);LinearLayout.LayoutParams connectP=new LinearLayout.LayoutParams(-1,-2);connectP.topMargin=dp(22);connectP.bottomMargin=dp(8);wrap.addView(connect,connectP);
   wrap.addView(profileAction("Website","Visit zekify.cc.cd","globe",()->openExternal("https://zekify.cc.cd")));
@@ -761,7 +762,7 @@ public class MainActivity extends FragmentActivity {
    card.addView(event);
   }
   LinearLayout timerRow=row();timerRow.setGravity(Gravity.CENTER);LinearLayout.LayoutParams timerRowP=new LinearLayout.LayoutParams(-1,-2);timerRowP.topMargin=dp(2);card.addView(timerRow,timerRowP);
-  TextView timer=txt(finished?"Match finished":live?matchElapsed(m):"Match starting in "+timerText(m.optLong("date",0),false),8,live?0xffffaaa5:finished?MUTED:Color.WHITE,true);
+  TextView timer=txt(finished?"Match finished":live?matchElapsed(m):"Match starting in "+timerText(m.optLong("date",0),false),8,finished?MUTED:Color.WHITE,true);
   timer.setGravity(Gravity.CENTER);timer.setBackground(shape(0xff090d16,18));pad(timer,9,4,9,4);timerRow.addView(timer);bindCompactStatus(timer,m,live,finished);
   card.setOnClickListener(v->{if(setting("haptics",true))v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);pendingMotionOrigin=card;pendingMotionKind="container";selectMatch(m);});
   if(!setting("reduce_motion",false)){card.setAlpha(0f);card.setScaleY(.985f);card.animate().alpha(1f).scaleY(1f).setDuration(160L).start();}
@@ -1401,6 +1402,7 @@ public class MainActivity extends FragmentActivity {
   void setIconColor(int color){paint.setColor(color);invalidate();} void setName(String value){name=value;invalidate();}
   @Override protected void onDraw(Canvas canvas){super.onDraw(canvas);float side=Math.min(getWidth(),getHeight());canvas.save();canvas.translate((getWidth()-side)/2f,(getHeight()-side)/2f);canvas.scale(side/24f,side/24f);paint.setStyle(Paint.Style.STROKE);Path p=new Path();
    switch(name){
+    case "telegram":paint.setStyle(Paint.Style.FILL);paint.setColor(0xff229ED9);canvas.drawCircle(12,12,11,paint);paint.setColor(Color.WHITE);Path telegramPlane=new Path();telegramPlane.moveTo(4.2f,11.1f);telegramPlane.lineTo(19.8f,5.3f);telegramPlane.quadTo(20.8f,5f,20.2f,7f);telegramPlane.lineTo(17.5f,18.3f);telegramPlane.quadTo(17.1f,19.5f,16f,18.8f);telegramPlane.lineTo(11.9f,15.6f);telegramPlane.lineTo(9.7f,17.7f);telegramPlane.lineTo(9.8f,13.9f);telegramPlane.lineTo(17.1f,8.2f);telegramPlane.lineTo(8.3f,12.5f);telegramPlane.close();canvas.drawPath(telegramPlane,paint);break;
     case "broadcast":canvas.drawCircle(12,12,2,paint);canvas.drawArc(5,5,19,19,-55,110,false,paint);canvas.drawArc(5,5,19,19,125,110,false,paint);canvas.drawArc(1,1,23,23,-55,110,false,paint);canvas.drawArc(1,1,23,23,125,110,false,paint);break;
      case "heart":case "heart-filled":p.moveTo(12,21);p.cubicTo(10,19,3,13,3,8);p.cubicTo(3,3,9,2,12,7);p.cubicTo(15,2,21,3,21,8);p.cubicTo(21,13,14,19,12,21);p.close();if(name.equals("heart-filled")){paint.setStyle(Paint.Style.FILL);canvas.drawPath(p,paint);paint.setStyle(Paint.Style.STROKE);}else canvas.drawPath(p,paint);break;
     case "home":p.moveTo(3,11);p.lineTo(12,4);p.lineTo(21,11);p.moveTo(5,10);p.lineTo(5,20);p.lineTo(19,20);p.lineTo(19,10);p.moveTo(10,20);p.lineTo(10,14);p.lineTo(14,14);p.lineTo(14,20);canvas.drawPath(p,paint);break;
