@@ -30,6 +30,16 @@ jobs:
           yes | "$SDKMANAGER" --licenses
           "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - name: Restore latest transparent v3 brand PNG
+        run: |
+          curl --fail --location --retry 3 --retry-delay 2 "https://raw.githubusercontent.com/iamcz3k/zekify-ad-free-sports-world/main/public/zekify-icon-v3.png" --output assets/zekify-icon-v3.png
+          python3 - <<'PY'
+          from PIL import Image
+          image = Image.open("assets/zekify-icon-v3.png").convert("RGBA")
+          assert image.width == image.height and image.width >= 512, "Unexpected v3 transparent PNG dimensions"
+          assert image.getchannel("A").getextrema()[0] < 255, "Expected transparent alpha channel in v3 brand PNG"
+          print(f"Restored transparent v3 brand PNG: {image.width}x{image.height}")
+          PY
       - name: Restore original Zekify TV launcher artwork
         run: |
           python3 -m pip install --quiet Pillow
