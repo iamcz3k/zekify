@@ -84,6 +84,7 @@ public class PlayerActivity extends FragmentActivity {
     private PlayerView playerView;
     private WebView webView;
     private FrameLayout root;
+    private TextView watermarkView;
     private LinearLayout toolbar;
     private TextView status;
     private LinearLayout timelinePanel;
@@ -420,6 +421,7 @@ public class PlayerActivity extends FragmentActivity {
                     view.setOnTouchListener(new GestureSurface(false));
                     root.addView(view, new FrameLayout.LayoutParams(-1, -1));
                     customVideoView = view;
+                    ensureWatermark();
                     customViewCallback = callback;
                     fullscreenRequested = true;
                     webView.setVisibility(View.GONE);
@@ -663,6 +665,7 @@ public class PlayerActivity extends FragmentActivity {
         root.addView(playbackControls, playbackParams);
         buildGestureIndicator();
         buildUnlockControl();
+        ensureWatermark();
         if (handedOffFromMain) {
             controlsVisible = false;
             toolbar.setVisibility(View.GONE);
@@ -969,6 +972,31 @@ public class PlayerActivity extends FragmentActivity {
             applyMuteToWebView();
             updateMuteIcon();
         }
+    }
+
+    private void ensureWatermark() {
+        if (root == null) return;
+        if (watermarkView == null) {
+            watermarkView = new TextView(this);
+            watermarkView.setText("ZEKIFy");
+            watermarkView.setTextColor(0x999B9B9B);
+            watermarkView.setTextSize(10);
+            watermarkView.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+            watermarkView.setClickable(false);
+            watermarkView.setFocusable(false);
+            watermarkView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            watermarkView.setShadowLayer(dp(1), 0f, 0f, 0x33000000);
+        }
+        if (watermarkView.getParent() instanceof ViewGroup && watermarkView.getParent() != root) {
+            ((ViewGroup) watermarkView.getParent()).removeView(watermarkView);
+        }
+        if (watermarkView.getParent() == null) {
+            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.RIGHT);
+            params.rightMargin = dp(22);
+            params.bottomMargin = dp(58);
+            root.addView(watermarkView, params);
+        }
+        watermarkView.bringToFront();
     }
 
     private void buildGestureIndicator() {
