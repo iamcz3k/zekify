@@ -30,6 +30,39 @@ jobs:
           yes | "$SDKMANAGER" --licenses
           "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - name: Restore original Zekify TV launcher artwork
+        run: |
+          python3 -m pip install --quiet Pillow
+          curl --fail --location --retry 3 --retry-delay 2 "https://www.mediafire.com/file/rus1bgsrroeft88/file_00000000305481f4a668ccbfe0e5508e.png/file" --output /tmp/zekify-mediafire-page.html
+          python3 - <<'PY'
+          import html, re
+          from pathlib import Path
+          page = Path("/tmp/zekify-mediafire-page.html").read_text(errors="ignore")
+          links = re.findall(r"""href=["']((?:https?:)?//download[^"']+)["']""", page, re.I)
+          if not links:
+              links = re.findall(r"""(https?://download[^"'\\s<>]+)""", page, re.I)
+          if not links:
+              raise SystemExit("Could not resolve the original launcher icon download URL")
+          url = html.unescape(links[0]).replace("\\/", "/")
+          if url.startswith("//"):
+              url = "https:" + url
+          Path("/tmp/zekify-logo-url").write_text(url)
+          PY
+          curl --fail --location --retry 3 --retry-delay 2 "$(cat /tmp/zekify-logo-url)" --output /tmp/zekify-tv-logo-original
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          import shutil
+          data = Path("/tmp/zekify-tv-logo-original").read_bytes()
+          assert data.startswith(bytes.fromhex("89504e470d0a1a0a")) or (data[:4] == b"RIFF" and data[8:12] == b"WEBP"), "Invalid original launcher icon download"
+          source = Image.open("/tmp/zekify-tv-logo-original").convert("RGBA")
+          source.save("assets/zekify-tv-logo.webp", "WEBP", lossless=True, method=6)
+          Path("native-android/res/drawable-nodpi").mkdir(parents=True, exist_ok=True)
+          shutil.copyfile("assets/zekify-tv-logo.webp", "native-android/res/drawable-nodpi/zekify_tv_logo.webp")
+          check = Image.open("assets/zekify-tv-logo.webp")
+          assert check.format == "WEBP" and check.size == source.size
+          print(f"Restored original launcher artwork: {check.width}x{check.height}")
+          PY
       - name: Install Node dependencies
         env:
           SHARP_IGNORE_GLOBAL_LIBVIPS: "1"
