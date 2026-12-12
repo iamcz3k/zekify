@@ -3,6 +3,7 @@ import Hls from "hls.js";
 import { App as CapacitorApp } from "@capacitor/app";
 import { ArrowLeft, Expand, Menu, Pause, Play, RefreshCw, Sun, Volume2 } from "lucide-react";
 import { ScreenOrientation } from "@capacitor/screen-orientation";
+import zekifyLogo from "../assets/zekify-logo-v3.png";
 const API = (import.meta.env.VITE_STREAM_API_BASE || "https://laczekstream.qzz.io").replace(/\/$/, "");
 type Team = { name?: string; badge?: string };
 type Source = { id?: string; streamNo?: number; source?: string; language?: string; hd?: boolean; embedUrl?: string };
@@ -123,8 +124,8 @@ export default function App() {
  }
  const home=detail?.teams?.home??selected?.teams?.home,away=detail?.teams?.away??selected?.teams?.away;
  return <main className="app-shell" onContextMenu={e=>e.preventDefault()}>
-  {!playing&&<header className="topbar"><div className="brand"><Ball/><span>ZEKIFY</span></div><div className="header-actions"><span className="live-dot">FOOTBALL</span><button className="menu-btn" aria-label="Open menu" onClick={()=>setMenuOpen(true)}><Menu size={17}/> Menu</button></div></header>}
-  {menuOpen&&<div className="menu-overlay" onClick={()=>setMenuOpen(false)}><aside className="menu-drawer" onClick={e=>e.stopPropagation()}><div className="drawer-head"><div className="brand"><Ball/> ZEKIFY</div><button className="close-menu" aria-label="Close menu" onClick={()=>setMenuOpen(false)}>×</button></div><div className="owner-card"><span className="eyebrow">THE CREATOR</span><h2>Developed by<br/><em>TITUS LACZEK</em></h2><p>Made for the game. Built with passion.</p></div><div className="social-links"><a href="https://x.com/iam_czek" target="_blank" rel="noreferrer"><span><BrandIcon kind="x"/></span> X / Twitter <b>↗</b></a><a href="https://www.tiktok.com/@iamczek" target="_blank" rel="noreferrer"><span><BrandIcon kind="tiktok"/></span> TikTok <b>↗</b></a><a href="https://www.instagram.com/iamczek" target="_blank" rel="noreferrer"><span><BrandIcon kind="instagram"/></span> Instagram <b>↗</b></a><a href="mailto:laczekrsa@proton.me"><span><BrandIcon kind="mail"/></span> Email <b>↗</b></a></div><p className="drawer-foot">ZEKIFY · FOOTBALL EVERYWHERE</p></aside></div>}
+  {!playing&&<header className="topbar"><div className="brand"><img className="brand-logo" src={zekifyLogo} alt="Zekify" /><span>ZEKIFY</span></div><div className="header-actions"><span className="live-dot">FOOTBALL</span><button className="menu-btn" aria-label="Open menu" onClick={()=>setMenuOpen(true)}><Menu size={17}/> Menu</button></div></header>}
+  {menuOpen&&<div className="menu-overlay" onClick={()=>setMenuOpen(false)}><aside className="menu-drawer" onClick={e=>e.stopPropagation()}><div className="drawer-head"><div className="brand"><img className="brand-logo" src={zekifyLogo} alt="Zekify" /><span>ZEKIFY</span></div><button className="close-menu" aria-label="Close menu" onClick={()=>setMenuOpen(false)}>×</button></div><div className="owner-card"><span className="eyebrow">THE CREATOR</span><h2>Developed by<br/><em>TITUS LACZEK</em></h2><p>Made for the game. Built with passion.</p></div><div className="social-links"><a href="https://x.com/iam_czek" target="_blank" rel="noreferrer"><span><BrandIcon kind="x"/></span> X / Twitter <b>↗</b></a><a href="https://www.tiktok.com/@iamczek" target="_blank" rel="noreferrer"><span><BrandIcon kind="tiktok"/></span> TikTok <b>↗</b></a><a href="https://www.instagram.com/iamczek" target="_blank" rel="noreferrer"><span><BrandIcon kind="instagram"/></span> Instagram <b>↗</b></a><a href="mailto:laczekrsa@proton.me"><span><BrandIcon kind="mail"/></span> Email <b>↗</b></a></div><p className="drawer-foot">ZEKIFY · FOOTBALL EVERYWHERE</p></aside></div>}
   {selected&&!playing?<section className="detail-page">
    <button className="back" onClick={backToMatches}><ArrowLeft size={16}/> Back to matches</button>
    <div className="detail-hero"><span className="eyebrow">{detail?.league??selected.league??"FOOTBALL"}</span><div className="detail-teams"><div><TeamBadge team={home} size="large"/><strong>{home?.name??selected.title??"Home"}</strong></div><span className="detail-vs">VS</span><div><TeamBadge team={away} size="large"/><strong>{away?.name??"Away"}</strong></div></div><p>{localTime(detail?.date??selected.date)}</p><span className={selected.status==="live"?"detail-status live":"detail-status"}>{selected.status==="live"?"LIVE NOW":"UPCOMING FIXTURE"}</span></div>
@@ -148,6 +149,6 @@ export default function App() {
     </button>)}</div>}
    </section>
   </>}
-  {!playing&&<footer><Ball small/> ZEKIFY <span>·</span> MADE FOR THE GAME</footer>}
+  {!playing&&<footer><img className="footer-brand-logo" src={zekifyLogo} alt="" /> ZEKIFY <span>·</span> MADE FOR THE GAME</footer>}
  </main>;
 }
