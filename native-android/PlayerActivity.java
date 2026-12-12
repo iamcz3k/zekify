@@ -1036,7 +1036,7 @@ public class PlayerActivity extends FragmentActivity {
             meterPaint.setStrokeCap(Paint.Cap.ROUND);
             meterPaint.setColor(0xff454545);
             canvas.drawCircle(cx, cy, radius, meterPaint);
-            meterPaint.setColor(0xffff8a3d);
+            meterPaint.setColor(Color.WHITE);
             canvas.drawArc(cx-radius, cy-radius, cx+radius, cy+radius, -90f, 360f*level/100f, false, meterPaint);
 
             canvas.save();
