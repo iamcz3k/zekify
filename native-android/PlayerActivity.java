@@ -1584,6 +1584,7 @@ public class PlayerActivity extends FragmentActivity {
         if (timelinePanel != null && timelinePanel.getVisibility() == View.VISIBLE) timelinePanel.bringToFront();
         if (visible) { updatePlayPauseIcon(); if (player == null && webView != null && webView.getVisibility() == View.VISIBLE) { controlsHandler.removeCallbacks(webPlaybackStateTicker); controlsHandler.post(webPlaybackStateTicker); } scheduleControlsHide(); }
         else { controlsHandler.removeCallbacks(hideControlsTask); controlsHandler.removeCallbacks(webPlaybackStateTicker); }
+        ensureWatermark();
     }
 
     private void scheduleControlsHide() {
