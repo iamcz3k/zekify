@@ -33,25 +33,18 @@ jobs:
       - name: Restore latest transparent v3 brand PNG
         run: |
           python3 -m pip install --quiet Pillow
-          curl --fail --location --retry 3 --retry-delay 2 \
-            -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/iamcz3k/zekify-ad-free-sports-world/git/blobs/a1cb03894e4537afd460945c8a9caef2ff80ecfe" \
-            --output /tmp/zekify-v3-brand-blob.json
           python3 - <<'PY'
-          import base64, json, shutil
+          import base64, shutil
           from pathlib import Path
           from PIL import Image
-          blob = json.loads(Path("/tmp/zekify-v3-brand-blob.json").read_text())
-          expected_sha = "a1cb03894e4537afd460945c8a9caef2ff80ecfe"
-          assert blob.get("sha") == expected_sha, "GitHub returned an unexpected v3 brand asset"
-          assert blob.get("encoding") == "base64", "GitHub blob was not returned as base64"
-          raw = base64.b64decode(blob["content"], validate=False)
+          encoded = Path("assets/zekify-v3-brand.png.base64").read_text().strip()
+          raw = base64.b64decode(encoded, validate=True)
           Path("assets/zekify-icon-v3.png").write_bytes(raw)
           shutil.copyfile("assets/zekify-icon-v3.png", "assets/zekify-logo-v3.png")
           image = Image.open("assets/zekify-icon-v3.png").convert("RGBA")
           assert image.width == image.height and image.width >= 512, "Unexpected v3 transparent PNG dimensions"
           assert image.getchannel("A").getextrema()[0] < 255, "Expected transparent alpha channel in v3 brand PNG"
-          print(f"Restored verified transparent v3 brand PNG: {image.width}x{image.height}; source blob {expected_sha}")
+          print(f"Restored bundled verified transparent v3 PNG: {image.width}x{image.height}")
           PY
       - name: Restore original Zekify TV launcher artwork
         run: |
