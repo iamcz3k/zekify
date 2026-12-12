@@ -290,7 +290,7 @@ for (const icon of [
 const mainActivityPath = root + "/MainActivity.java";
 let mainActivity = await readFile(mainActivityPath, "utf8");
 mainActivity = mainActivity.replace("@Override public void onCreate(Bundle b){super.onCreate(b);appPrefs=", "@Override public void onCreate(Bundle b){super.onCreate(b);appPrefs=");
-mainActivity = mainActivity.replace('appPrefs=getSharedPreferences("zekify_cache",MODE_PRIVATE);', 'appPrefs=getSharedPreferences("zekify_cache",MODE_PRIVATE);appPrefs.edit().putLong("updater_last_auto_check",System.currentTimeMillis()).apply();checkForUpdates(false);');
+mainActivity = mainActivity.replace('appPrefs=getSharedPreferences("zekify_cache",MODE_PRIVATE);', 'appPrefs=getSharedPreferences("zekify_cache",MODE_PRIVATE);appPrefs.edit().putLong("updater_last_auto_check",System.currentTimeMillis()).apply();');
 if (!mainActivity.includes("if(!SecurityGuard.verify(this))")) { const gateAnchor = "super.onCreate(b);"; if (!mainActivity.includes(gateAnchor)) throw new Error("MainActivity onCreate security-gate anchor is missing"); mainActivity = mainActivity.replace(gateAnchor, gateAnchor + "if(!SecurityGuard.verify(this)){SecurityGuard.showBlocked(this);return;}"); }
 mainActivity = mainActivity.replace("@Override protected void onResume(){super.onResume();try{dataUsageIo.execute(()->DataUsageTracker.sample(MainActivity.this));}catch(java.util.concurrent.RejectedExecutionException ignored){}", "@Override protected void onResume(){super.onResume();if(!SecurityGuard.verify(this)){SecurityGuard.showBlocked(this);return;}try{dataUsageIo.execute(()->DataUsageTracker.sample(MainActivity.this));}catch(java.util.concurrent.RejectedExecutionException ignored){}");
 mainActivity = mainActivity.replace(
