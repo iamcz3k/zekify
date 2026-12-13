@@ -362,11 +362,11 @@ public class MainActivity extends FragmentActivity {
   LinearLayout.LayoutParams tabsP=new LinearLayout.LayoutParams(-1,dp(44));tabsP.topMargin=dp(8);tabsP.bottomMargin=dp(4);root.addView(tabs,tabsP);
   leagueRow=null;
   ScrollView sc=new ScrollView(this);matchesScroll=sc;sc.setFillViewport(true);sc.setVerticalScrollBarEnabled(false);
-  content=col();pad(content,18,5,18,100);safeScrollAdd(sc,content);sc.setOnScrollChangeListener((View v,int sx,int sy,int oldSx,int oldSy)->{loadVisibleBadges();scheduleLiquidGlassRefresh(homeNav);});
+  content=col();pad(content,18,5,18,100);safeScrollAdd(sc,content);
   sc.setClipToPadding(false);
   FrameLayout homeContentHost=new FrameLayout(this);root.addView(homeContentHost,new LinearLayout.LayoutParams(-1,0,1));
   homeContentHost.addView(sc,new FrameLayout.LayoutParams(-1,-1));
-  FrameLayout.LayoutParams navP=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);navP.setMargins(dp(14),dp(5),dp(14),dp(8)+systemBottomInset);FrameLayout homeNav=buildBottomNavigation("home");homeContentHost.addView(homeNav,navP);installLiquidGlassBackdrop(homeNav);
+  FrameLayout.LayoutParams navP=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);navP.setMargins(dp(14),dp(5),dp(14),dp(8)+systemBottomInset);FrameLayout homeNav=buildBottomNavigation("home");homeContentHost.addView(homeNav,navP);installLiquidGlassBackdrop(homeNav);sc.setOnScrollChangeListener((View v,int sx,int sy,int oldSx,int oldSy)->{loadVisibleBadges();scheduleLiquidGlassRefresh(homeNav);});
   setAnimatedScreen(root);
   renderLeagues();
  }
