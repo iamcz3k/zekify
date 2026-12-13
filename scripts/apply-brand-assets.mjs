@@ -5,7 +5,8 @@ import { dirname } from "node:path";
 const decode = async (source, target, expectedSha) => {
   const encoded = (await readFile(source, "utf8")).trim();
   const bytes = Buffer.from(encoded, "base64");
-  const sha = createHash("sha1").update(`blob ${bytes.length}\\0`).update(bytes).digest("hex");
+  const header = Buffer.concat([Buffer.from(`blob ${bytes.length}`), Buffer.from([0])]);
+  const sha = createHash("sha1").update(header).update(bytes).digest("hex");
   if (sha !== expectedSha) throw new Error(`Brand asset checksum mismatch for ${source}: ${sha}`);
   await mkdir(dirname(target), { recursive: true });
   await writeFile(target, bytes);
@@ -26,31 +27,46 @@ await writeFile("android/app/src/main/res/drawable/zekify_splash_background.xml"
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@android:color/black" />
     <item>
-        <bitmap
-            android:src="@drawable/zekify_splash_logo"
-            android:gravity="center"
-            android:antialias="true"
-            android:filter="true" />
+        <bitmap android:src="@drawable/zekify_splash_logo" android:gravity="center" android:antialias="true" android:filter="true" />
     </item>
 </layer-list>
 `);
 
 const stylesPath = "android/app/src/main/res/values/styles.xml";
 let styles = await readFile(stylesPath, "utf8");
-const launch = styles.match(/<style\\b[^>]*name=["'][^"']*Launch[^"']*["'][^>]*>[\\s\\S]*?<\\/style>/);
-if (!launch) throw new Error("Could not find the generated Android launch theme; refusing to leave the launcher icon as splash");
-let block = launch[0];
-const setItem = (name, value) => {
-  const escaped = name.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&");
-  const re = new RegExp(`<item\\\\s+name=["']${escaped}["'][^>]*>[\\s\\S]*?<\\/item>`);
-  const item = `<item name="${name}">${value}</item>`;
-  if (re.test(block)) block = block.replace(re, item);
-  else block = block.replace("</style>", `    ${item}\\n</style>`);
-};
-setItem("android:windowSplashScreenAnimatedIcon", "@drawable/zekify_splash_logo");
-setItem("android:windowSplashScreenBackground", "#000000");
-setItem("android:windowSplashScreenIconBackgroundColor", "@android:color/transparent");
-setItem("android:windowBackground", "@drawable/zekify_splash_background");
-styles = styles.replace(launch[0], block);
+let cursor = 0, launchStart = -1, launchEnd = -1;
+while ((cursor = styles.indexOf("<style", cursor)) !== -1) {
+  const openEnd = styles.indexOf(">", cursor);
+  if (openEnd === -1) break;
+  const opening = styles.slice(cursor, openEnd + 1);
+  const close = styles.indexOf("</style>", openEnd);
+  if (close === -1) break;
+  if (opening.includes("name=") && opening.includes("Launch")) {
+    launchStart = cursor;
+    launchEnd = close + "</style>".length;
+    break;
+  }
+  cursor = close + "</style>".length;
+}
+if (launchStart < 0) throw new Error("Could not find generated Android launch theme; refusing to leave the launcher icon as splash");
+let block = styles.slice(launchStart, launchEnd);
+const items = [
+  ["android:windowSplashScreenAnimatedIcon", "@drawable/zekify_splash_logo"],
+  ["android:windowSplashScreenBackground", "#000000"],
+  ["android:windowSplashScreenIconBackgroundColor", "@android:color/transparent"],
+  ["android:windowBackground", "@drawable/zekify_splash_background"]
+];
+for (const [name] of items) {
+  const marker = `name="${name}"`;
+  const at = block.indexOf(marker);
+  if (at >= 0) {
+    const start = block.lastIndexOf("<item", at);
+    const end = block.indexOf("</item>", at);
+    if (start >= 0 && end >= 0) block = block.slice(0, start) + block.slice(end + 7);
+  }
+}
+const additions = items.map(([name, value]) => `    <item name="${name}">${value}</item>`).join("\n");
+block = block.replace("</style>", additions + "\n</style>");
+styles = styles.slice(0, launchStart) + block + styles.slice(launchEnd);
 await writeFile(stylesPath, styles);
-console.log("Applied latest source-repo v3 logo to native splash; preserved original launcher icon.");
+console.log("Applied latest source-repo v3 splash/logo, favicon and touch icon. Original launcher icon remains separate.");
