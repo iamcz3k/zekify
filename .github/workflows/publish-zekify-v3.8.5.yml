@@ -45,14 +45,9 @@ jobs:
             echo "Release v3.8.5 already exists; refusing to overwrite it."
             exit 1
           fi
-          gh release create v3.8.5 Zekify-v3.8.5.apk Zekify-v3.8.5.apk.sha256 --repo iamcz3k/zekify --target ca57d7a24173299505d82054c73ab923c4e99f20 --title "Zekify TV 3.8.5" --notes "Build code: 389
-
-## Improved
-- Removed league tabs across sports.
-- Replaced the always-visible search field with a clean search icon while preserving existing search behavior.
-- Restored the bottom navigation and Live/Upcoming tab appearance from today's v3.8.4 test build, retaining the updated spacing.
-
-## Fixed
-- Preserved the original signing certificate and verified APK identity.
-- Fullscreen player implementation and behavior remain unchanged."
+          gh release create v3.8.5 Zekify-v3.8.5.apk Zekify-v3.8.5.apk.sha256 \
+            --repo iamcz3k/zekify \
+            --target ca57d7a24173299505d82054c73ab923c4e99f20 \
+            --title "Zekify TV 3.8.5" \
+            --notes "Build code: 389. Removed league tabs across sports; replaced the always-visible search field with a search icon while preserving search behavior; restored bottom navigation and Live/Upcoming tabs from today's v3.8.4 test build with updated spacing. Original signing certificate verified. Fullscreen player unchanged."
           gh release view v3.8.5 --repo iamcz3k/zekify
