@@ -12,8 +12,10 @@ const decode = async (source, target, expectedSha) => {
   await writeFile(target, bytes);
 };
 
-// The workflow restores the separate transparent logo before asset generation.
-// Do not decode zekify-v3-brand.png here: that file is the launcher icon artwork.
+// Use the current v3 Zekify TV brand artwork. This is the same orange TV mark
+// shown by the live website favicon, but the 512px source preserves sharp edges.
+// The launcher icon is restored separately by the workflow and remains untouched.
+await decode("assets/zekify-v3-brand.png.base64", "assets/zekify-icon-v3.png", "a1cb03894e4537afd460945c8a9caef2ff80ecfe");
 await decode("assets/zekify-touch-v3.png.base64", "assets/zekify-touch-v3.png", "993dfb2b4a69015e324f70342bf203063615e724");
 await decode("assets/zekify-favicon.png.base64", "assets/zekify-favicon.png", "be5116f7d957c52dc9940b135c5f59d1d08ccb57");
 
@@ -23,7 +25,7 @@ await copyFile("assets/zekify-touch-v3.png", "public/apple-touch-icon.png");
 
 const splashDir = "android/app/src/main/res/drawable-nodpi";
 await mkdir(splashDir, { recursive: true });
-await copyFile("assets/zekify-logo-v3.png", splashDir + "/zekify_splash_logo.png");
+await copyFile("assets/zekify-icon-v3.png", splashDir + "/zekify_splash_logo.png");
 await writeFile("android/app/src/main/res/drawable/zekify_splash_background.xml", `<?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@android:color/black" />
@@ -70,4 +72,4 @@ const additions = items.map(([name, value]) => `    <item name="${name}">${value
 block = block.replace("</style>", additions + "\n</style>");
 styles = styles.slice(0, launchStart) + block + styles.slice(launchEnd);
 await writeFile(stylesPath, styles);
-console.log("Applied latest source-repo v3 splash/logo, favicon and touch icon. Original launcher icon remains separate.");
+console.log("Applied current live-favicon-matched v3 Zekify TV brand artwork to splash and in-app logo. Original launcher icon remains separate.");
