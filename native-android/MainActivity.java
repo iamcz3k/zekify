@@ -355,8 +355,8 @@ public class MainActivity extends FragmentActivity {
   sportRow=row();LinearLayout.LayoutParams srp=new LinearLayout.LayoutParams(-1,dp(32));srp.topMargin=dp(1);sportsWrap.addView(sportsScroll,srp);sportsScroll.addView(sportRow);root.addView(sportsWrap);renderSports();
   LinearLayout tabs=row();tabs.setGravity(Gravity.CENTER_VERTICAL);tabs.setBackgroundColor(Color.TRANSPARENT);pad(tabs,dp(14),0,dp(14),0);
   LinearLayout live=buildMatchStatusTab("live","broadcast",tab.equals("live"));LinearLayout upcoming=buildMatchStatusTab("upcoming","calendar",tab.equals("upcoming"));
-  LinearLayout.LayoutParams liveP=new LinearLayout.LayoutParams(-2,dp(34));liveP.rightMargin=dp(10);tabs.addView(live,liveP);
-  LinearLayout.LayoutParams upcomingP=new LinearLayout.LayoutParams(-2,dp(34));upcomingP.leftMargin=dp(2);tabs.addView(upcoming,upcomingP);
+  LinearLayout.LayoutParams liveP=new LinearLayout.LayoutParams(0,dp(36),1);liveP.rightMargin=dp(10);tabs.addView(live,liveP);
+  LinearLayout.LayoutParams upcomingP=new LinearLayout.LayoutParams(0,dp(36),1);upcomingP.leftMargin=dp(2);tabs.addView(upcoming,upcomingP);
   live.setOnClickListener(v->{if(!tab.equals("live")){tab="live";home();render();}});upcoming.setOnClickListener(v->{if(!tab.equals("upcoming")){tab="upcoming";home();render();}});
   updateMatchTabCounts();
   LinearLayout.LayoutParams tabsP=new LinearLayout.LayoutParams(-1,dp(44));tabsP.topMargin=dp(8);tabsP.bottomMargin=dp(4);root.addView(tabs,tabsP);
@@ -385,20 +385,20 @@ public class MainActivity extends FragmentActivity {
   if(upcomingTabCount!=null)upcomingTabCount.setText(String.valueOf(upcoming));
  }
  private View buildBottomNavigation(String active){
-   LinearLayout bar=col();android.graphics.drawable.GradientDrawable glass=new android.graphics.drawable.GradientDrawable();
-   glass.setColor(0xdd171717);glass.setCornerRadius(dp(30));glass.setStroke(dp(1),0x42ffffff);
-   bar.setBackground(glass);bar.setElevation(dp(12));bar.setClipToOutline(true);pad(bar,5,4,5,4);
-   LinearLayout items=row();items.setGravity(Gravity.CENTER);bar.addView(items,new LinearLayout.LayoutParams(-1,dp(54)));
-   String[][] destinations={{"home","Home","home"},{"discover","Discover","compass"},{"schedule","Schedule","calendar"},{"livescore","LiveScore","activity"}};
-   for(String[] item:destinations){boolean selectedTab=item[0].equals(active);LinearLayout cell=row();cell.setGravity(Gravity.CENTER);
-    cell.setBackground(ripple(selectedTab?0x28ffffff:Color.TRANSPARENT,24));pad(cell,selectedTab?13:4,0,selectedTab?13:4,0);
-    if("livescore".equals(item[0])){ImageView liveMark=new ImageView(this);liveMark.setScaleType(ImageView.ScaleType.FIT_CENTER);cell.addView(liveMark,new LinearLayout.LayoutParams(dp(23),dp(23)));loadLiveScoreMark(liveMark);}
-    else{NativeIcon glyph=new NativeIcon(this,item[2],selectedTab?Color.WHITE:0xffa6a6a6);glyph.setClickable(false);cell.addView(glyph,new LinearLayout.LayoutParams(dp(22),dp(22)));}
-    if(selectedTab){TextView label=txt(item[1],11,Color.WHITE,true);label.setGravity(Gravity.CENTER);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.leftMargin=dp(7);cell.addView(label,lp);}
-    LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(48),1);cp.setMargins(dp(2),0,dp(2),0);items.addView(cell,cp);
-    cell.setOnClickListener(v->{if("livescore".equals(item[0]))startActivity(new Intent(this,LiveScoreActivity.class));else showDestination(item[0]);});
-   }return bar;
-  }
+    LinearLayout bar=col();bar.setTag("zekify-bottom-navigation");android.graphics.drawable.GradientDrawable glass=new android.graphics.drawable.GradientDrawable();
+    glass.setColors(new int[]{0xB82B2B2B,0xA0181818,0xC8101010});glass.setOrientation(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM);glass.setCornerRadius(dp(30));glass.setStroke(dp(1),0x66ffffff);
+    bar.setBackground(glass);bar.setElevation(dp(12));bar.setClipToOutline(true);pad(bar,5,4,5,4);
+    LinearLayout items=row();items.setGravity(Gravity.CENTER);bar.addView(items,new LinearLayout.LayoutParams(-1,dp(62)));
+    String[][] destinations={{"home","Home","home"},{"discover","Discover","compass"},{"schedule","Schedule","calendar"},{"livescore","LiveScore","activity"}};
+    for(String[] item:destinations){boolean selectedTab=item[0].equals(active);LinearLayout cell=col();cell.setGravity(Gravity.CENTER);
+     cell.setBackground(ripple(selectedTab?0x36ffffff:Color.TRANSPARENT,24));pad(cell,dp(2),dp(2),dp(2),dp(1));if(selectedTab){cell.setAlpha(.72f);cell.setScaleX(.94f);cell.setScaleY(.94f);cell.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(240L).setInterpolator(new android.view.animation.PathInterpolator(.2f,0f,0f,1f)).start();}
+     if("livescore".equals(item[0])){ImageView liveMark=new ImageView(this);liveMark.setScaleType(ImageView.ScaleType.FIT_CENTER);cell.addView(liveMark,new LinearLayout.LayoutParams(dp(21),dp(21)));loadLiveScoreMark(liveMark);}
+     else{NativeIcon glyph=new NativeIcon(this,item[2],selectedTab?Color.WHITE:0xffa6a6a6);glyph.setClickable(false);cell.addView(glyph,new LinearLayout.LayoutParams(dp(21),dp(21)));}
+     if(selectedTab){TextView label=txt(item[1],9,Color.WHITE,true);label.setGravity(Gravity.CENTER);label.setMaxLines(1);label.setIncludeFontPadding(false);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(3);cell.addView(label,lp);}
+     LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(56),1);cp.setMargins(dp(2),0,dp(2),0);items.addView(cell,cp);
+     cell.setOnClickListener(v->{if("livescore".equals(item[0]))startActivity(new Intent(this,LiveScoreActivity.class));else showDestination(item[0]);});
+    }return bar;
+   }
   private void loadLiveScoreMark(ImageView target){
   final String address="https://www.google.com/s2/favicons?domain=livescore.com&sz=128";target.setTag(address);
   imageIo.execute(()->{Bitmap bitmap=null;HttpURLConnection connection=null;try{connection=(HttpURLConnection)new URL(address).openConnection();connection.setConnectTimeout(5000);connection.setReadTimeout(7000);connection.setInstanceFollowRedirects(true);try(InputStream input=connection.getInputStream()){bitmap=BitmapFactory.decodeStream(input);}}catch(Exception ignored){}finally{if(connection!=null)connection.disconnect();}Bitmap result=bitmap;if(result!=null&&!isFinishing())runOnUiThread(()->{if(address.equals(target.getTag()))target.setImageBitmap(result);});});
