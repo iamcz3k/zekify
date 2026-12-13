@@ -1455,7 +1455,7 @@ public class MainActivity extends FragmentActivity {
  private static class Ball extends View{
   private static Bitmap originalLogo;
   private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
-  Ball(Context c){super(c);if(originalLogo==null)originalLogo=BitmapFactory.decodeResource(c.getResources(),R.drawable.zekify_tv_logo);float lift=3f*c.getResources().getDisplayMetrics().density;android.animation.ObjectAnimator bob=android.animation.ObjectAnimator.ofFloat(this,View.TRANSLATION_Y,0f,-lift,0f);bob.setDuration(1900L);bob.setRepeatCount(android.animation.ValueAnimator.INFINITE);bob.start();}
+  Ball(Context c){super(c);if(originalLogo==null)originalLogo=BitmapFactory.decodeResource(c.getResources(),R.drawable.zekify_splash_logo);float lift=3f*c.getResources().getDisplayMetrics().density;android.animation.ObjectAnimator bob=android.animation.ObjectAnimator.ofFloat(this,View.TRANSLATION_Y,0f,-lift,0f);bob.setDuration(1900L);bob.setRepeatCount(android.animation.ValueAnimator.INFINITE);bob.start();}
   @Override protected void onDraw(Canvas c){super.onDraw(c);if(originalLogo==null)return;float u=Math.min(getWidth(),getHeight());float left=(getWidth()-u)/2f,top=(getHeight()-u)/2f;c.drawBitmap(originalLogo,null,new RectF(left,top,left+u,top+u),p);}
  }
 }
