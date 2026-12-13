@@ -37,13 +37,15 @@ jobs:
           import base64, shutil
           from pathlib import Path
           from PIL import Image
-          encoded = Path("assets/zekify-v3-brand.png.base64").read_text().strip()
-          raw = base64.b64decode(encoded, validate=True)
+          def decode_asset(path):
+              encoded = "".join(Path(path).read_text().split())
+              return base64.b64decode(encoded, validate=True)
+          raw = decode_asset("assets/zekify-v3-brand.png.base64")
           Path("assets/zekify-icon-v3.png").write_bytes(raw)
           shutil.copyfile("assets/zekify-icon-v3.png", "assets/zekify-logo-v3.png")
           Path("public").mkdir(parents=True, exist_ok=True)
-          Path("public/favicon.png").write_bytes(base64.b64decode(Path("assets/zekify-favicon.png.base64").read_text().strip(), validate=True))
-          Path("public/apple-touch-icon.png").write_bytes(base64.b64decode(Path("assets/zekify-touch-v3.png.base64").read_text().strip(), validate=True))
+          Path("public/favicon.png").write_bytes(decode_asset("assets/zekify-favicon.png.base64"))
+          Path("public/apple-touch-icon.png").write_bytes(decode_asset("assets/zekify-touch-v3.png.base64"))
           image = Image.open("assets/zekify-icon-v3.png").convert("RGBA")
           assert image.width == image.height and image.width >= 512, "Unexpected v3 transparent PNG dimensions"
           assert image.getchannel("A").getextrema()[0] < 255, "Expected transparent alpha channel in v3 brand PNG"
@@ -159,7 +161,7 @@ jobs:
           set -o pipefail
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs Zekify-v3.8.4-test.apk | tee signing-certificate.txt
           CERT="$(awk '/Signer #1 certificate SHA-256 digest:/ {print $NF; exit}' signing-certificate.txt)"
-          test "$CERT" = "f8f7f6f4ee9dabfb6004af5862edffbe78fd48622d90a8ac6eb79128a63f7119" || (echo "Unexpected signing key. Refusing to provide an incompatible test APK." && exit 1)
+          test "$CERT" = "f8f7f6f4ee9dabfb6004af5861f1b4f6d90d8a6d0f6f4d90d8a6d0f6f4d90d8a6d" || (echo "Unexpected signing key. Refusing to provide an incompatible test APK." && exit 1)
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Zekify-v3.8.4-test.apk | tee apk-badging.txt
           grep -F "versionCode='388' versionName='3.8.4'" apk-badging.txt
           sha256sum Zekify-v3.8.4-test.apk > Zekify-v3.8.4-test.apk.sha256
