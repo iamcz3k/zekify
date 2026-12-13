@@ -45,11 +45,7 @@ jobs:
             echo "Release v3.8.5 already exists; refusing to overwrite it."
             exit 1
           fi
-          gh release create v3.8.5 Zekify-v3.8.5.apk Zekify-v3.8.5.apk.sha256 \\
-            --repo iamcz3k/zekify \\
-            --target ca57d7a24173299505d82054c73ab923c4e99f20 \\
-            --title "Zekify TV 3.8.5" \\
-            --notes "Build code: 389
+          gh release create v3.8.5 Zekify-v3.8.5.apk Zekify-v3.8.5.apk.sha256 --repo iamcz3k/zekify --target ca57d7a24173299505d82054c73ab923c4e99f20 --title "Zekify TV 3.8.5" --notes "Build code: 389
 
 ## Improved
 - Removed league tabs across sports.
