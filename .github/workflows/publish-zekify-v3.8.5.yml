@@ -1,0 +1,62 @@
+name: Publish Zekify v3.8.5
+on:
+  push:
+    branches:
+      - telegram-football-bot
+    paths:
+      - .github/workflows/publish-zekify-v3.8.5.yml
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify successful build and exact source commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: "49064336592"
+          SOURCE_SHA: "ca57d7a24173299505d82054c73ab923c4e99f20"
+          ARTIFACT_ID: "16654989147"
+        run: |
+          set -euo pipefail
+          run_json="$(gh api "repos/iamcz3k/zekify/actions/runs/$RUN_ID")"
+          test "$(jq -r .conclusion <<<"$run_json")" = "success"
+          test "$(jq -r .head_sha <<<"$run_json")" = "$SOURCE_SHA"
+          artifacts="$(gh api "repos/iamcz3k/zekify/actions/runs/$RUN_ID/artifacts")"
+          artifact_id="$(jq -r '.artifacts[] | select(.name=="zekify-v3.8.5-test-apk" and .expired==false) | .id' <<<"$artifacts" | head -n1)"
+          test "$artifact_id" = "$ARTIFACT_ID"
+      - name: Download verified APK artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifact
+          gh run download 49064336592 --repo iamcz3k/zekify --name zekify-v3.8.5-test-apk --dir artifact
+          test -s artifact/Zekify-v3.8.5-test.apk
+          mv artifact/Zekify-v3.8.5-test.apk Zekify-v3.8.5.apk
+          sha256sum Zekify-v3.8.5.apk > Zekify-v3.8.5.apk.sha256
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view v3.8.5 --repo iamcz3k/zekify >/dev/null 2>&1; then
+            echo "Release v3.8.5 already exists; refusing to overwrite it."
+            exit 1
+          fi
+          gh release create v3.8.5 Zekify-v3.8.5.apk Zekify-v3.8.5.apk.sha256 \\
+            --repo iamcz3k/zekify \\
+            --target ca57d7a24173299505d82054c73ab923c4e99f20 \\
+            --title "Zekify TV 3.8.5" \\
+            --notes "Build code: 389
+
+## Improved
+- Removed league tabs across sports.
+- Replaced the always-visible search field with a clean search icon while preserving existing search behavior.
+- Restored the bottom navigation and Live/Upcoming tab appearance from today's v3.8.4 test build, retaining the updated spacing.
+
+## Fixed
+- Preserved the original signing certificate and verified APK identity.
+- Fullscreen player implementation and behavior remain unchanged."
+          gh release view v3.8.5 --repo iamcz3k/zekify
