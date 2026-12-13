@@ -1422,20 +1422,20 @@ public class MainActivity extends FragmentActivity {
  @Override protected void onDestroy(){stopFreezeWatchdog();if(castContext!=null){try{castContext.getSessionManager().removeSessionManagerListener(castSessionListener,CastSession.class);}catch(Exception ignored){}}if(Build.VERSION.SDK_INT>=33&&predictiveBackCallback!=null){try{getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(predictiveBackCallback);}catch(Exception ignored){}}if(!FloatingPlayerService.isShowing())stopInlinePlayback(false);inlineNetworkHandler.removeCallbacksAndMessages(null);if(connectivityManager!=null&&networkCallback!=null){try{connectivityManager.unregisterNetworkCallback(networkCallback);}catch(RuntimeException ignored){}networkCallback=null;}apiIo.shutdownNow();imageIo.shutdownNow();shareIo.shutdownNow();dataUsageIo.shutdown();super.onDestroy();}
 
  private final Handler liquidGlassHandler=new Handler(Looper.getMainLooper());
- private final java.util.WeakHashMap<FrameLayout,Boolean> liquidGlassPending=new java.util.WeakHashMap<>();
- private void installLiquidGlassBackdrop(FrameLayout bar){
+ private final java.util.WeakHashMap<View,Boolean> liquidGlassPending=new java.util.WeakHashMap<>();
+ private void installLiquidGlassBackdrop(View bar){
   bar.setBackgroundColor(Color.TRANSPARENT);
   bar.setElevation(dp(10));
   bar.setClipToOutline(true);
   bar.setOutlineProvider(new ViewOutlineProvider(){@Override public void getOutline(View view,android.graphics.Outline outline){outline.setRoundRect(0,0,view.getWidth(),view.getHeight(),dp(25));}});
   scheduleLiquidGlassRefresh(bar);
  }
- private void scheduleLiquidGlassRefresh(FrameLayout bar){
+ private void scheduleLiquidGlassRefresh(View bar){
   if(bar==null||bar.getParent()==null||Boolean.TRUE.equals(liquidGlassPending.get(bar)))return;
   liquidGlassPending.put(bar,Boolean.TRUE);
   liquidGlassHandler.postDelayed(()->{liquidGlassPending.remove(bar);refreshLiquidGlassBackdrop(bar);},85L);
  }
- private void refreshLiquidGlassBackdrop(FrameLayout bar){
+ private void refreshLiquidGlassBackdrop(View bar){
   if(bar==null||bar.getParent()==null||bar.getWidth()<=0||bar.getHeight()<=0||isFinishing()||isDestroyed())return;
   View parent=(View)bar.getParent();if(parent.getWidth()<=0||parent.getHeight()<=0)return;
   Bitmap sample=null,small=null,soft=null;
