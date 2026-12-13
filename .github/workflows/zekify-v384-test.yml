@@ -30,7 +30,7 @@ jobs:
           yes | "$SDKMANAGER" --licenses
           "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-      - name: Restore latest transparent v3 brand PNG
+      - name: Restore current favicon-matched v3 brand PNG
         run: |
           python3 -m pip install --quiet Pillow
           python3 - <<'PY'
@@ -42,19 +42,18 @@ jobs:
               return base64.b64decode(encoded, validate=True)
           raw = decode_asset("assets/zekify-v3-brand.png.base64")
           Path("assets/zekify-icon-v3.png").write_bytes(raw)
+          # The live site's favicon is the current orange TV/play mark. Use its
+          # 512px source for the web header/footer and the native splash logo.
+          Path("assets/zekify-logo-v3.png").write_bytes(raw)
           Path("public").mkdir(parents=True, exist_ok=True)
           Path("public/zekify-logo-v3.png").write_bytes(raw)
-          logo_raw = decode_asset("assets/zekify-transparent-logo.png.base64")
-          Path("assets/zekify-logo-v3.png").write_bytes(logo_raw)
-          Path("public").mkdir(parents=True, exist_ok=True)
           Path("public/favicon.png").write_bytes(decode_asset("assets/zekify-favicon.png.base64"))
           Path("public/apple-touch-icon.png").write_bytes(decode_asset("assets/zekify-touch-v3.png.base64"))
           icon = Image.open("assets/zekify-icon-v3.png").convert("RGBA")
           logo = Image.open("assets/zekify-logo-v3.png").convert("RGBA")
-          assert icon.width == icon.height and icon.width >= 512, "Unexpected app icon dimensions"
-          assert logo.getchannel("A").getextrema()[0] < 255, "Separate logo PNG must retain transparent alpha"
-          assert Path("assets/zekify-logo-v3.png").read_bytes() != Path("assets/zekify-icon-v3.png").read_bytes(), "Logo asset must not be the app icon"
-          print(f"Restored separate transparent logo PNG: {logo.width}x{logo.height}; app icon remains {icon.width}x{icon.height}")
+          assert icon.width == icon.height and icon.width >= 512, "Unexpected current v3 brand dimensions"
+          assert logo.size == icon.size and Path("assets/zekify-logo-v3.png").read_bytes() == Path("assets/zekify-icon-v3.png").read_bytes(), "Web/native logo must match the current v3 brand artwork"
+          print(f"Restored current favicon-matched v3 Zekify TV artwork: {logo.width}x{logo.height}; launcher artwork remains separate")
           PY
       - name: Restore original Zekify TV launcher artwork
         run: |
