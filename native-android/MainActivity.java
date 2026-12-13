@@ -347,31 +347,31 @@ public class MainActivity extends FragmentActivity {
   LinearLayout.LayoutParams brandWordsP=new LinearLayout.LayoutParams(-2,-2);brandWordsP.leftMargin=dp(10);brand.addView(brandWords,brandWordsP);
   header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
 
-  NativeIcon searchAction=new NativeIcon(this,"search",Color.WHITE);searchAction.setContentDescription("Search matches");searchAction.setClickable(true);searchAction.setFocusable(true);searchAction.setBackground(ripple(0x22ffffff,14));LinearLayout.LayoutParams searchActionP=new LinearLayout.LayoutParams(dp(42),dp(42));searchActionP.leftMargin=dp(4);header.addView(searchAction,searchActionP);searchAction.setOnClickListener(v->showDestination("discover"));
+  NativeIcon searchAction=new NativeIcon(this,"search",Color.WHITE);searchAction.setContentDescription("Search matches");searchAction.setClickable(true);searchAction.setFocusable(true);searchAction.setBackgroundColor(Color.TRANSPARENT);LinearLayout.LayoutParams searchActionP=new LinearLayout.LayoutParams(dp(28),dp(28));searchActionP.leftMargin=dp(10);header.addView(searchAction,searchActionP);searchAction.setOnClickListener(v->showDestination("discover"));
   ImageView menuAction=new ImageView(this);int menuIcon=getResources().getIdentifier("zekify_ic_home_menu","drawable",getPackageName());if(menuIcon!=0)menuAction.setImageResource(menuIcon);menuAction.setColorFilter(Color.WHITE);menuAction.setScaleType(ImageView.ScaleType.CENTER_INSIDE);menuAction.setContentDescription("Open menu");menuAction.setClickable(true);menuAction.setFocusable(true);menuAction.setBackground(ripple(0x22ffffff,14));LinearLayout.LayoutParams menuP=new LinearLayout.LayoutParams(dp(42),dp(42));menuP.leftMargin=dp(3);header.addView(menuAction,menuP);menuAction.setOnClickListener(v->showDestination("profile"));
   root.addView(header);
   LinearLayout sportsWrap=col();pad(sportsWrap,14,1,14,1);
   HorizontalScrollView sportsScroll=new HorizontalScrollView(this);sportsScroll.setHorizontalScrollBarEnabled(false);sportsScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
   sportRow=row();LinearLayout.LayoutParams srp=new LinearLayout.LayoutParams(-1,dp(32));srp.topMargin=dp(1);sportsWrap.addView(sportsScroll,srp);sportsScroll.addView(sportRow);root.addView(sportsWrap);renderSports();
-  LinearLayout tabs=row();tabs.setGravity(Gravity.CENTER_VERTICAL);tabs.setBackgroundColor(Color.TRANSPARENT);pad(tabs,0,0,0,0);
+  LinearLayout tabs=row();tabs.setGravity(Gravity.CENTER_VERTICAL);tabs.setBackgroundColor(Color.TRANSPARENT);pad(tabs,dp(14),0,dp(14),0);
   LinearLayout live=buildMatchStatusTab("live","broadcast",tab.equals("live"));LinearLayout upcoming=buildMatchStatusTab("upcoming","calendar",tab.equals("upcoming"));
-  LinearLayout.LayoutParams liveP=new LinearLayout.LayoutParams(0,dp(36),1);liveP.rightMargin=dp(4);tabs.addView(live,liveP);
-  LinearLayout.LayoutParams upcomingP=new LinearLayout.LayoutParams(0,dp(36),1);upcomingP.leftMargin=dp(4);tabs.addView(upcoming,upcomingP);
+  LinearLayout.LayoutParams liveP=new LinearLayout.LayoutParams(-2,dp(34));liveP.rightMargin=dp(10);tabs.addView(live,liveP);
+  LinearLayout.LayoutParams upcomingP=new LinearLayout.LayoutParams(-2,dp(34));upcomingP.leftMargin=dp(2);tabs.addView(upcoming,upcomingP);
   live.setOnClickListener(v->{if(!tab.equals("live")){tab="live";home();render();}});upcoming.setOnClickListener(v->{if(!tab.equals("upcoming")){tab="upcoming";home();render();}});
   updateMatchTabCounts();
-  LinearLayout.LayoutParams tabsP=new LinearLayout.LayoutParams(-1,dp(32));tabsP.setMargins(dp(14),0,dp(14),dp(7));root.addView(tabs,tabsP);
+  LinearLayout.LayoutParams tabsP=new LinearLayout.LayoutParams(-1,dp(44));tabsP.topMargin=dp(8);tabsP.bottomMargin=dp(4);root.addView(tabs,tabsP);
   leagueRow=null;
   ScrollView sc=new ScrollView(this);matchesScroll=sc;sc.setFillViewport(true);sc.setVerticalScrollBarEnabled(false);
-  content=col();pad(content,18,5,18,100);safeScrollAdd(sc,content);sc.setOnScrollChangeListener((View v,int sx,int sy,int oldSx,int oldSy)->loadVisibleBadges());
+  content=col();pad(content,18,5,18,100);safeScrollAdd(sc,content);sc.setOnScrollChangeListener((View v,int sx,int sy,int oldSx,int oldSy)->{loadVisibleBadges();scheduleLiquidGlassRefresh(homeNav);});
   sc.setClipToPadding(false);
   FrameLayout homeContentHost=new FrameLayout(this);root.addView(homeContentHost,new LinearLayout.LayoutParams(-1,0,1));
   homeContentHost.addView(sc,new FrameLayout.LayoutParams(-1,-1));
-  FrameLayout.LayoutParams navP=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);navP.setMargins(dp(14),dp(5),dp(14),dp(8)+systemBottomInset);homeContentHost.addView(buildBottomNavigation("home"),navP);
+  FrameLayout.LayoutParams navP=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);navP.setMargins(dp(14),dp(5),dp(14),dp(8)+systemBottomInset);FrameLayout homeNav=buildBottomNavigation("home");homeContentHost.addView(homeNav,navP);installLiquidGlassBackdrop(homeNav);
   setAnimatedScreen(root);
   renderLeagues();
  }
  private LinearLayout buildMatchStatusTab(String status,String icon,boolean active){
-  LinearLayout tabView=row();tabView.setGravity(Gravity.CENTER);tabView.setBackground(shape(active?0xff352014:0xff121212,22));pad(tabView,8,0,8,0);
+  LinearLayout tabView=row();tabView.setGravity(Gravity.CENTER);tabView.setBackground(shape(active?0xff352014:0xff121212,12));pad(tabView,11,0,12,0);
   NativeIcon glyph=new NativeIcon(this,icon,active?Color.WHITE:0xffa8a8a8);glyph.setClickable(false);tabView.addView(glyph,new LinearLayout.LayoutParams(dp(16),dp(16)));
   TextView label=txt("live".equals(status)?"Live":"Upcoming",11,active?Color.WHITE:0xffa8a8a8,true);LinearLayout.LayoutParams labelP=new LinearLayout.LayoutParams(-2,-2);labelP.leftMargin=dp(6);tabView.addView(label,labelP);
   TextView count=txt("0",10,active?Color.WHITE:0xffbdbdbd,true);count.setGravity(Gravity.CENTER);count.setBackground(shape(active?0xff5a321e:0xff252525,12));pad(count,7,3,7,3);LinearLayout.LayoutParams countP=new LinearLayout.LayoutParams(-2,dp(22));countP.leftMargin=dp(7);tabView.addView(count,countP);
@@ -390,25 +390,15 @@ public class MainActivity extends FragmentActivity {
     glass.setColors(new int[]{0xE51C2027,0xE011141A,0xE51A1D24});
     glass.setOrientation(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM);
     glass.setCornerRadius(dp(26));glass.setStroke(dp(1),0x55ffffff);
-    bar.setBackground(glass);bar.setElevation(dp(16));bar.setClipToOutline(true);
+    bar.setBackground(glass);bar.setElevation(dp(10));bar.setClipToOutline(true);
     LinearLayout items=row();items.setGravity(Gravity.CENTER);items.setBackgroundColor(Color.TRANSPARENT);
     FrameLayout.LayoutParams itemsP=new FrameLayout.LayoutParams(-1,dp(62),Gravity.CENTER);
     bar.addView(items,itemsP);
-    View topSheen=new View(this);
-    android.graphics.drawable.GradientDrawable sheen=new android.graphics.drawable.GradientDrawable(
-      android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-      new int[]{0x00ffffff,0x55ffffff,0x00ffffff});
-    sheen.setCornerRadius(dp(2));topSheen.setBackground(sheen);
-    FrameLayout.LayoutParams sheenP=new FrameLayout.LayoutParams(-1,dp(1),Gravity.TOP);
-    sheenP.setMargins(dp(22),dp(1),dp(22),0);bar.addView(topSheen,sheenP);
     String[][] destinations={{"home","Home","home"},{"discover","Discover","compass"},{"schedule","Schedule","calendar"},{"livescore","LiveScore","activity"}};
     for(String[] item:destinations){
       boolean selectedTab=item[0].equals(active);
       LinearLayout cell=col();cell.setGravity(Gravity.CENTER);
-      android.graphics.drawable.GradientDrawable selectedGlass=new android.graphics.drawable.GradientDrawable();
-      selectedGlass.setColor(0x2EFFFFFF);selectedGlass.setCornerRadius(dp(18));
-      selectedGlass.setStroke(dp(1),0x24ffffff);
-      cell.setBackground(selectedTab?selectedGlass:ripple(0x16ffffff,18));
+      cell.setBackgroundColor(Color.TRANSPARENT);
       pad(cell,dp(2),dp(2),dp(2),dp(1));
       if("livescore".equals(item[0])){
         ImageView liveMark=new ImageView(this);liveMark.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -456,7 +446,7 @@ public class MainActivity extends FragmentActivity {
   root.addView(header);
   FrameLayout destinationContentHost=new FrameLayout(this);root.addView(destinationContentHost,new LinearLayout.LayoutParams(-1,0,1));
   FrameLayout page=new FrameLayout(this);destinationContentHost.addView(page,new FrameLayout.LayoutParams(-1,-1));
-  FrameLayout.LayoutParams navP=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);navP.setMargins(dp(14),dp(5),dp(14),dp(8)+systemBottomInset);destinationContentHost.addView(buildBottomNavigation("settings".equals(target)?"profile":target),navP);
+  FrameLayout.LayoutParams navP=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);navP.setMargins(dp(14),dp(5),dp(14),dp(8)+systemBottomInset);FrameLayout destinationNav=buildBottomNavigation("settings".equals(target)?"profile":target);destinationContentHost.addView(destinationNav,navP);installLiquidGlassBackdrop(destinationNav);
   setAnimatedScreen(root);
   if("discover".equals(target))renderDiscoverPage(page);
   else if("schedule".equals(target))renderSchedulePage(page);
@@ -1431,6 +1421,70 @@ public class MainActivity extends FragmentActivity {
  @Override protected void onPause(){try{dataUsageIo.execute(()->DataUsageTracker.sample(MainActivity.this));}catch(java.util.concurrent.RejectedExecutionException ignored){}inlineNetworkHandler.removeCallbacks(appDataUsageTicker);appForeground=false;boolean inPip=Build.VERSION.SDK_INT>=24&&isInPictureInPictureMode();boolean floating=FloatingPlayerService.isShowing();if(!inPip&&!floating&&inlinePlayer!=null)inlinePlayer.pause();if(!inPip&&!floating&&inlineWebView!=null)inlineWebView.onPause();super.onPause();}
  @Override protected void onDestroy(){stopFreezeWatchdog();if(castContext!=null){try{castContext.getSessionManager().removeSessionManagerListener(castSessionListener,CastSession.class);}catch(Exception ignored){}}if(Build.VERSION.SDK_INT>=33&&predictiveBackCallback!=null){try{getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(predictiveBackCallback);}catch(Exception ignored){}}if(!FloatingPlayerService.isShowing())stopInlinePlayback(false);inlineNetworkHandler.removeCallbacksAndMessages(null);if(connectivityManager!=null&&networkCallback!=null){try{connectivityManager.unregisterNetworkCallback(networkCallback);}catch(RuntimeException ignored){}networkCallback=null;}apiIo.shutdownNow();imageIo.shutdownNow();shareIo.shutdownNow();dataUsageIo.shutdown();super.onDestroy();}
 
+ private final Handler liquidGlassHandler=new Handler(Looper.getMainLooper());
+ private final java.util.WeakHashMap<FrameLayout,Boolean> liquidGlassPending=new java.util.WeakHashMap<>();
+ private void installLiquidGlassBackdrop(FrameLayout bar){
+  bar.setBackgroundColor(Color.TRANSPARENT);
+  bar.setElevation(dp(10));
+  bar.setClipToOutline(true);
+  bar.setOutlineProvider(new ViewOutlineProvider(){@Override public void getOutline(View view,android.graphics.Outline outline){outline.setRoundRect(0,0,view.getWidth(),view.getHeight(),dp(25));}});
+  scheduleLiquidGlassRefresh(bar);
+ }
+ private void scheduleLiquidGlassRefresh(FrameLayout bar){
+  if(bar==null||bar.getParent()==null||Boolean.TRUE.equals(liquidGlassPending.get(bar)))return;
+  liquidGlassPending.put(bar,Boolean.TRUE);
+  liquidGlassHandler.postDelayed(()->{liquidGlassPending.remove(bar);refreshLiquidGlassBackdrop(bar);},85L);
+ }
+ private void refreshLiquidGlassBackdrop(FrameLayout bar){
+  if(bar==null||bar.getParent()==null||bar.getWidth()<=0||bar.getHeight()<=0||isFinishing()||isDestroyed())return;
+  View parent=(View)bar.getParent();if(parent.getWidth()<=0||parent.getHeight()<=0)return;
+  Bitmap sample=null,small=null,soft=null;
+  int oldVisibility=bar.getVisibility();
+  try{
+   sample=Bitmap.createBitmap(bar.getWidth(),bar.getHeight(),Bitmap.Config.ARGB_8888);
+   Canvas canvas=new Canvas(sample);canvas.translate(-bar.getLeft(),-bar.getTop());
+   bar.setVisibility(View.INVISIBLE);parent.draw(canvas);bar.setVisibility(oldVisibility);
+   int sw=Math.max(1,bar.getWidth()/7),sh=Math.max(1,bar.getHeight()/7);
+   small=Bitmap.createBitmap(sw,sh,Bitmap.Config.ARGB_8888);
+   Canvas down=new Canvas(small);Paint filter=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);
+   down.drawBitmap(sample,null,new Rect(0,0,sw,sh),filter);
+   soft=Bitmap.createBitmap(bar.getWidth(),bar.getHeight(),Bitmap.Config.ARGB_8888);
+   Canvas up=new Canvas(soft);up.drawBitmap(small,null,new Rect(0,0,bar.getWidth(),bar.getHeight()),filter);
+   Drawable old=bar.getBackground();if(old instanceof LiquidGlassDrawable)((LiquidGlassDrawable)old).release();
+   bar.setBackground(new LiquidGlassDrawable(soft));soft=null;
+  }catch(OutOfMemoryError|RuntimeException ignored){bar.setVisibility(oldVisibility);}
+  finally{if(sample!=null&&!sample.isRecycled())sample.recycle();if(small!=null&&!small.isRecycled())small.recycle();if(soft!=null&&!soft.isRecycled())soft.recycle();}
+ }
+ private static final class LiquidGlassDrawable extends Drawable{
+  private Bitmap backdrop;private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);private final Paint overlay=new Paint(Paint.ANTI_ALIAS_FLAG);private final Path edge=new Path();private int alpha=255;private ColorFilter colorFilter;
+  LiquidGlassDrawable(Bitmap bitmap){backdrop=bitmap;}
+  void release(){if(backdrop!=null&&!backdrop.isRecycled())backdrop.recycle();backdrop=null;}
+  @Override public void draw(Canvas canvas){
+   Rect b=getBounds();float w=b.width(),h=b.height();if(w<=0||h<=0)return;
+   canvas.save();canvas.translate(b.left,b.top);float radius=Math.min(h*.38f,28f);
+   if(backdrop!=null&&!backdrop.isRecycled()){
+    int columns=18,rows=4;float[] mesh=new float[(columns+1)*(rows+1)*2];
+    for(int y=0;y<=rows;y++){float ny=(float)y/rows;for(int x=0;x<=columns;x++){
+     float nx=(float)x/columns;float edgeX=(float)Math.max(Math.exp(-nx*8),Math.exp(-(1-nx)*8));float edgeY=(float)Math.max(Math.exp(-ny*8),Math.exp(-(1-ny)*8));float influence=Math.max(edgeX,edgeY);
+     float px=nx*w+(float)Math.sin(ny*Math.PI*2.0)*influence*3.0f;
+     float py=ny*h+(float)Math.sin(nx*Math.PI*2.0)*influence*1.8f;
+     int at=(y*(columns+1)+x)*2;mesh[at]=px;mesh[at+1]=py;
+    }}
+    canvas.drawBitmapMesh(backdrop,columns,rows,mesh,0,null,0,paint);
+    Paint warm=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);warm.setAlpha(18);warm.setColorFilter(new PorterDuffColorFilter(Color.rgb(255,130,92),PorterDuff.Mode.SCREEN));canvas.drawBitmap(backdrop,-.7f,0,warm);
+    Paint cool=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);cool.setAlpha(14);cool.setColorFilter(new PorterDuffColorFilter(Color.rgb(115,180,255),PorterDuff.Mode.SCREEN));canvas.drawBitmap(backdrop,.7f,0,cool);
+   }
+   overlay.setShader(new LinearGradient(0,0,0,h,new int[]{0x46ffffff,0x18c9d9eb,0x4a080d14},null,Shader.TileMode.CLAMP));canvas.drawRoundRect(0,0,w,h,radius,radius,overlay);overlay.setShader(null);
+   overlay.setStyle(Paint.Style.STROKE);overlay.setStrokeWidth(1f);overlay.setColor(0x65ffffff);canvas.drawRoundRect(.5f,.5f,w-.5f,h-.5f,radius,radius,overlay);
+   overlay.setStrokeWidth(.7f);overlay.setColor(0x22ffffff);canvas.drawRoundRect(1.5f,1.5f,w-1.5f,h-1.5f,radius-1,radius-1,overlay);overlay.setStyle(Paint.Style.FILL);
+   overlay.setShader(new LinearGradient(0,0,w,0,new int[]{0x20ffb99b,0x00ffffff,0x1a9bcaff},null,Shader.TileMode.CLAMP));canvas.drawRoundRect(0,0,w,h,radius,radius,overlay);overlay.setShader(null);
+   canvas.restore();
+  }
+  @Override public void setAlpha(int value){alpha=value;paint.setAlpha(value);invalidateSelf();}
+  @Override public void setColorFilter(ColorFilter filter){colorFilter=filter;paint.setColorFilter(filter);invalidateSelf();}
+  @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
+  @Override public void getOutline(android.graphics.Outline outline){Rect b=getBounds();outline.setRoundRect(b,Math.min(b.height()*.38f,28f));}
+ }
  private static class NativeIcon extends View {
   private String name; private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
   NativeIcon(Context c,String name,int color){super(c);this.name=name;paint.setColor(color);paint.setStrokeWidth(2f);paint.setStrokeCap(Paint.Cap.ROUND);paint.setStrokeJoin(Paint.Join.ROUND);setClickable(true);setFocusable(true);setOnTouchListener((v,e)->{if(e.getAction()==MotionEvent.ACTION_DOWN){v.animate().cancel();v.animate().scaleX(.88f).scaleY(.88f).alpha(.78f).setDuration(90L).start();}else if(e.getAction()==MotionEvent.ACTION_UP||e.getAction()==MotionEvent.ACTION_CANCEL){v.animate().cancel();v.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(150L).setInterpolator(new android.view.animation.OvershootInterpolator(1.1f)).start();}return false;});}
