@@ -92,6 +92,7 @@ jobs:
           npx cap add android
           npm run assets:generate
           npx cap sync android
+          node scripts/apply-brand-assets.mjs
       - name: Apply native Android screens and player
         run: node scripts/patch-native-android.mjs
       - name: Validate player loading safeguards
