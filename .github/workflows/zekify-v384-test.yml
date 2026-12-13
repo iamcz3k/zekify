@@ -167,7 +167,7 @@ jobs:
           CERT="$(awk '/Signer #1 certificate SHA-256 digest:/ {print $NF; exit}' signing-certificate.txt)"
           test "$CERT" = "f8f7f6f4ee9dabfb6004af5862edffbe78fd48622d90a8ac6eb79128a63f7119" || (echo "Unexpected signing key. Refusing to provide an incompatible test APK." && exit 1)
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Zekify-v3.8.5-test.apk | tee apk-badging.txt
-          grep -F "versionCode='388' versionName='3.8.4'" apk-badging.txt
+          grep -F "versionCode='389' versionName='3.8.5'" apk-badging.txt
           sha256sum Zekify-v3.8.5-test.apk > Zekify-v3.8.5-test.apk.sha256
       - uses: actions/upload-artifact@v4
         with:
