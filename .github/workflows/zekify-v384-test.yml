@@ -161,7 +161,7 @@ jobs:
           set -o pipefail
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs Zekify-v3.8.4-test.apk | tee signing-certificate.txt
           CERT="$(awk '/Signer #1 certificate SHA-256 digest:/ {print $NF; exit}' signing-certificate.txt)"
-          test "$CERT" = "f8f7f6f4ee9dabfb6004af5861f1b4f6d90d8a6d0f6f4d90d8a6d0f6f4d90d8a6d" || (echo "Unexpected signing key. Refusing to provide an incompatible test APK." && exit 1)
+          test "$CERT" = "f8f7f6f4ee9dabfb6004af5862edffbe78fd48622d90a8ac6eb79128a63f7119" || (echo "Unexpected signing key. Refusing to provide an incompatible test APK." && exit 1)
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Zekify-v3.8.4-test.apk | tee apk-badging.txt
           grep -F "versionCode='388' versionName='3.8.4'" apk-badging.txt
           sha256sum Zekify-v3.8.4-test.apk > Zekify-v3.8.4-test.apk.sha256
