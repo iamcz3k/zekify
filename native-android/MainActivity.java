@@ -347,17 +347,12 @@ public class MainActivity extends FragmentActivity {
   LinearLayout.LayoutParams brandWordsP=new LinearLayout.LayoutParams(-2,-2);brandWordsP.leftMargin=dp(10);brand.addView(brandWords,brandWordsP);
   header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
 
-  ImageView menuAction=new ImageView(this);int menuIcon=getResources().getIdentifier("zekify_ic_home_menu","drawable",getPackageName());if(menuIcon!=0)menuAction.setImageResource(menuIcon);menuAction.setColorFilter(Color.WHITE);menuAction.setScaleType(ImageView.ScaleType.CENTER_INSIDE);menuAction.setContentDescription("Open menu");menuAction.setClickable(true);menuAction.setFocusable(true);menuAction.setBackground(ripple(0x22ffffff,14));LinearLayout.LayoutParams menuP=new LinearLayout.LayoutParams(dp(42),dp(42));menuP.leftMargin=dp(5);header.addView(menuAction,menuP);menuAction.setOnClickListener(v->showDestination("profile"));
+  NativeIcon searchAction=new NativeIcon(this,"search",Color.WHITE);searchAction.setContentDescription("Search matches");searchAction.setClickable(true);searchAction.setFocusable(true);searchAction.setBackground(ripple(0x22ffffff,14));LinearLayout.LayoutParams searchActionP=new LinearLayout.LayoutParams(dp(42),dp(42));searchActionP.leftMargin=dp(4);header.addView(searchAction,searchActionP);searchAction.setOnClickListener(v->showDestination("discover"));
+  ImageView menuAction=new ImageView(this);int menuIcon=getResources().getIdentifier("zekify_ic_home_menu","drawable",getPackageName());if(menuIcon!=0)menuAction.setImageResource(menuIcon);menuAction.setColorFilter(Color.WHITE);menuAction.setScaleType(ImageView.ScaleType.CENTER_INSIDE);menuAction.setContentDescription("Open menu");menuAction.setClickable(true);menuAction.setFocusable(true);menuAction.setBackground(ripple(0x22ffffff,14));LinearLayout.LayoutParams menuP=new LinearLayout.LayoutParams(dp(42),dp(42));menuP.leftMargin=dp(3);header.addView(menuAction,menuP);menuAction.setOnClickListener(v->showDestination("profile"));
   root.addView(header);
   LinearLayout sportsWrap=col();pad(sportsWrap,14,1,14,1);
   HorizontalScrollView sportsScroll=new HorizontalScrollView(this);sportsScroll.setHorizontalScrollBarEnabled(false);sportsScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
   sportRow=row();LinearLayout.LayoutParams srp=new LinearLayout.LayoutParams(-1,dp(32));srp.topMargin=dp(1);sportsWrap.addView(sportsScroll,srp);sportsScroll.addView(sportRow);root.addView(sportsWrap);renderSports();
-  LinearLayout searchBox=row();searchBox.setGravity(Gravity.CENTER_VERTICAL);searchBox.setBackground(shape(0xff121212,15));pad(searchBox,13,0,12,0);
-  searchBox.addView(new NativeIcon(this,"search",0xffa0a0a0),new LinearLayout.LayoutParams(dp(18),dp(18)));
-  TextView searchHint=txt(query.isEmpty()?"Search teams, matches or leagues":query,12,query.isEmpty()?0xff929292:Color.WHITE,false);
-  LinearLayout.LayoutParams searchHintP=new LinearLayout.LayoutParams(0,-2,1);searchHintP.leftMargin=dp(10);searchBox.addView(searchHint,searchHintP);
-  NativeIcon searchNext=new NativeIcon(this,"next",0xff777777);searchBox.addView(searchNext,new LinearLayout.LayoutParams(dp(18),dp(18)));
-  LinearLayout.LayoutParams searchP=new LinearLayout.LayoutParams(-1,dp(42));searchP.setMargins(dp(14),dp(5),dp(14),dp(8));root.addView(searchBox,searchP);searchBox.setOnClickListener(v->showDestination("discover"));
   LinearLayout tabs=row();tabs.setGravity(Gravity.CENTER_VERTICAL);tabs.setBackgroundColor(Color.TRANSPARENT);pad(tabs,0,0,0,0);
   LinearLayout live=buildMatchStatusTab("live","broadcast",tab.equals("live"));LinearLayout upcoming=buildMatchStatusTab("upcoming","calendar",tab.equals("upcoming"));
   LinearLayout.LayoutParams liveP=new LinearLayout.LayoutParams(0,dp(36),1);liveP.rightMargin=dp(4);tabs.addView(live,liveP);
@@ -365,8 +360,7 @@ public class MainActivity extends FragmentActivity {
   live.setOnClickListener(v->{if(!tab.equals("live")){tab="live";home();render();}});upcoming.setOnClickListener(v->{if(!tab.equals("upcoming")){tab="upcoming";home();render();}});
   updateMatchTabCounts();
   LinearLayout.LayoutParams tabsP=new LinearLayout.LayoutParams(-1,dp(32));tabsP.setMargins(dp(14),0,dp(14),dp(7));root.addView(tabs,tabsP);
-  HorizontalScrollView hs=new HorizontalScrollView(this);hs.setHorizontalScrollBarEnabled(false);hs.setOverScrollMode(View.OVER_SCROLL_NEVER);
-  leagueRow=row();pad(leagueRow,14,1,14,5);hs.addView(leagueRow);root.addView(hs,new LinearLayout.LayoutParams(-1,dp(32)));
+  leagueRow=null;
   ScrollView sc=new ScrollView(this);matchesScroll=sc;sc.setFillViewport(true);sc.setVerticalScrollBarEnabled(false);
   content=col();pad(content,18,5,18,100);safeScrollAdd(sc,content);sc.setOnScrollChangeListener((View v,int sx,int sy,int oldSx,int oldSy)->loadVisibleBadges());
   sc.setClipToPadding(false);
@@ -391,20 +385,54 @@ public class MainActivity extends FragmentActivity {
   if(upcomingTabCount!=null)upcomingTabCount.setText(String.valueOf(upcoming));
  }
  private View buildBottomNavigation(String active){
-    LinearLayout bar=col();bar.setTag("zekify-bottom-navigation");android.graphics.drawable.GradientDrawable glass=new android.graphics.drawable.GradientDrawable();
-    glass.setColors(new int[]{0xB82B2B2B,0xA0181818,0xC8101010});glass.setOrientation(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM);glass.setCornerRadius(dp(30));glass.setStroke(dp(1),0x66ffffff);
-    bar.setBackground(glass);bar.setElevation(dp(12));bar.setClipToOutline(true);pad(bar,5,4,5,4);
-    LinearLayout items=row();items.setGravity(Gravity.CENTER);bar.addView(items,new LinearLayout.LayoutParams(-1,dp(62)));
+    FrameLayout bar=new FrameLayout(this);bar.setTag("zekify-bottom-navigation");
+    android.graphics.drawable.GradientDrawable glass=new android.graphics.drawable.GradientDrawable();
+    glass.setColors(new int[]{0xE51C2027,0xE011141A,0xE51A1D24});
+    glass.setOrientation(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM);
+    glass.setCornerRadius(dp(26));glass.setStroke(dp(1),0x55ffffff);
+    bar.setBackground(glass);bar.setElevation(dp(16));bar.setClipToOutline(true);
+    LinearLayout items=row();items.setGravity(Gravity.CENTER);items.setBackgroundColor(Color.TRANSPARENT);
+    FrameLayout.LayoutParams itemsP=new FrameLayout.LayoutParams(-1,dp(62),Gravity.CENTER);
+    bar.addView(items,itemsP);
+    View topSheen=new View(this);
+    android.graphics.drawable.GradientDrawable sheen=new android.graphics.drawable.GradientDrawable(
+      android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+      new int[]{0x00ffffff,0x55ffffff,0x00ffffff});
+    sheen.setCornerRadius(dp(2));topSheen.setBackground(sheen);
+    FrameLayout.LayoutParams sheenP=new FrameLayout.LayoutParams(-1,dp(1),Gravity.TOP);
+    sheenP.setMargins(dp(22),dp(1),dp(22),0);bar.addView(topSheen,sheenP);
     String[][] destinations={{"home","Home","home"},{"discover","Discover","compass"},{"schedule","Schedule","calendar"},{"livescore","LiveScore","activity"}};
-    for(String[] item:destinations){boolean selectedTab=item[0].equals(active);LinearLayout cell=col();cell.setGravity(Gravity.CENTER);
-     cell.setBackground(ripple(selectedTab?0x36ffffff:Color.TRANSPARENT,24));pad(cell,dp(2),dp(2),dp(2),dp(1));if(selectedTab){cell.setAlpha(.72f);cell.setScaleX(.94f);cell.setScaleY(.94f);cell.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(240L).setInterpolator(new android.view.animation.PathInterpolator(.2f,0f,0f,1f)).start();}
-     if("livescore".equals(item[0])){ImageView liveMark=new ImageView(this);liveMark.setScaleType(ImageView.ScaleType.FIT_CENTER);cell.addView(liveMark,new LinearLayout.LayoutParams(dp(21),dp(21)));loadLiveScoreMark(liveMark);}
-     else{NativeIcon glyph=new NativeIcon(this,item[2],selectedTab?Color.WHITE:0xffa6a6a6);glyph.setClickable(false);cell.addView(glyph,new LinearLayout.LayoutParams(dp(21),dp(21)));}
-     if(selectedTab){TextView label=txt(item[1],9,Color.WHITE,true);label.setGravity(Gravity.CENTER);label.setMaxLines(1);label.setIncludeFontPadding(false);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(3);cell.addView(label,lp);}
-     LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(56),1);cp.setMargins(dp(2),0,dp(2),0);items.addView(cell,cp);
-     cell.setOnClickListener(v->{if("livescore".equals(item[0]))startActivity(new Intent(this,LiveScoreActivity.class));else showDestination(item[0]);});
-    }return bar;
-   }
+    for(String[] item:destinations){
+      boolean selectedTab=item[0].equals(active);
+      LinearLayout cell=col();cell.setGravity(Gravity.CENTER);
+      android.graphics.drawable.GradientDrawable selectedGlass=new android.graphics.drawable.GradientDrawable();
+      selectedGlass.setColor(0x2EFFFFFF);selectedGlass.setCornerRadius(dp(18));
+      selectedGlass.setStroke(dp(1),0x24ffffff);
+      cell.setBackground(selectedTab?selectedGlass:ripple(0x16ffffff,18));
+      pad(cell,dp(2),dp(2),dp(2),dp(1));
+      if("livescore".equals(item[0])){
+        ImageView liveMark=new ImageView(this);liveMark.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        cell.addView(liveMark,new LinearLayout.LayoutParams(dp(22),dp(22)));loadLiveScoreMark(liveMark);
+      }else{
+        NativeIcon glyph=new NativeIcon(this,item[2],selectedTab?Color.WHITE:0xffb7bdc7);
+        glyph.setClickable(false);cell.addView(glyph,new LinearLayout.LayoutParams(dp(22),dp(22)));
+      }
+      if(selectedTab){
+        TextView label=txt(item[1],9,Color.WHITE,true);label.setGravity(Gravity.CENTER);
+        label.setMaxLines(1);label.setIncludeFontPadding(false);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(3);cell.addView(label,lp);
+      }
+      LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(56),1);
+      cp.setMargins(dp(3),0,dp(3),0);items.addView(cell,cp);
+      cell.setOnClickListener(v->{
+        v.animate().scaleX(.96f).scaleY(.96f).setDuration(75L)
+          .withEndAction(()->v.animate().scaleX(1f).scaleY(1f).setDuration(140L).start()).start();
+        if("livescore".equals(item[0]))startActivity(new Intent(this,LiveScoreActivity.class));
+        else showDestination(item[0]);
+      });
+    }
+    return bar;
+  }
   private void loadLiveScoreMark(ImageView target){
   final String address="https://www.google.com/s2/favicons?domain=livescore.com&sz=128";target.setTag(address);
   imageIo.execute(()->{Bitmap bitmap=null;HttpURLConnection connection=null;try{connection=(HttpURLConnection)new URL(address).openConnection();connection.setConnectTimeout(5000);connection.setReadTimeout(7000);connection.setInstanceFollowRedirects(true);try(InputStream input=connection.getInputStream()){bitmap=BitmapFactory.decodeStream(input);}}catch(Exception ignored){}finally{if(connection!=null)connection.disconnect();}Bitmap result=bitmap;if(result!=null&&!isFinishing())runOnUiThread(()->{if(address.equals(target.getTag()))target.setImageBitmap(result);});});
