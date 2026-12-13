@@ -20,6 +20,7 @@ await decode("assets/zekify-touch-v3.png.base64", "assets/zekify-touch-v3.png", 
 await decode("assets/zekify-favicon.png.base64", "assets/zekify-favicon.png", "be5116f7d957c52dc9940b135c5f59d1d08ccb57");
 
 await mkdir("public", { recursive: true });
+await copyFile("assets/zekify-icon-v3.png", "public/zekify-logo-v3.png");
 await copyFile("assets/zekify-favicon.png", "public/favicon.png");
 await copyFile("assets/zekify-touch-v3.png", "public/apple-touch-icon.png");
 
