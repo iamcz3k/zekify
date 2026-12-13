@@ -366,7 +366,7 @@ public class MainActivity extends FragmentActivity {
   sc.setClipToPadding(false);
   FrameLayout homeContentHost=new FrameLayout(this);root.addView(homeContentHost,new LinearLayout.LayoutParams(-1,0,1));
   homeContentHost.addView(sc,new FrameLayout.LayoutParams(-1,-1));
-  FrameLayout.LayoutParams navP=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);navP.setMargins(dp(14),dp(5),dp(14),dp(8)+systemBottomInset);FrameLayout homeNav=buildBottomNavigation("home");homeContentHost.addView(homeNav,navP);installLiquidGlassBackdrop(homeNav);sc.setOnScrollChangeListener((View v,int sx,int sy,int oldSx,int oldSy)->{loadVisibleBadges();scheduleLiquidGlassRefresh(homeNav);});
+  FrameLayout.LayoutParams navP=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);navP.setMargins(dp(14),dp(5),dp(14),dp(8)+systemBottomInset);View homeNav=buildBottomNavigation("home");homeContentHost.addView(homeNav,navP);installLiquidGlassBackdrop(homeNav);sc.setOnScrollChangeListener((View v,int sx,int sy,int oldSx,int oldSy)->loadVisibleBadges());
   setAnimatedScreen(root);
   renderLeagues();
  }
@@ -446,7 +446,7 @@ public class MainActivity extends FragmentActivity {
   root.addView(header);
   FrameLayout destinationContentHost=new FrameLayout(this);root.addView(destinationContentHost,new LinearLayout.LayoutParams(-1,0,1));
   FrameLayout page=new FrameLayout(this);destinationContentHost.addView(page,new FrameLayout.LayoutParams(-1,-1));
-  FrameLayout.LayoutParams navP=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);navP.setMargins(dp(14),dp(5),dp(14),dp(8)+systemBottomInset);FrameLayout destinationNav=buildBottomNavigation("settings".equals(target)?"profile":target);destinationContentHost.addView(destinationNav,navP);installLiquidGlassBackdrop(destinationNav);
+  FrameLayout.LayoutParams navP=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);navP.setMargins(dp(14),dp(5),dp(14),dp(8)+systemBottomInset);View destinationNav=buildBottomNavigation("settings".equals(target)?"profile":target);destinationContentHost.addView(destinationNav,navP);installLiquidGlassBackdrop(destinationNav);
   setAnimatedScreen(root);
   if("discover".equals(target))renderDiscoverPage(page);
   else if("schedule".equals(target))renderSchedulePage(page);
