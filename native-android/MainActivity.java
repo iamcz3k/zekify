@@ -568,15 +568,20 @@ public class MainActivity extends FragmentActivity {
    HttpURLConnection connection=null;
    try{
     connection=(HttpURLConnection)new URL(API+path).openConnection();
-    connection.setConnectTimeout(8000);connection.setReadTimeout(12000);connection.setUseCaches(false);
+    connection.setConnectTimeout(10000);connection.setReadTimeout(20000);connection.setUseCaches(false);
     connection.setRequestProperty("Accept","application/json");
     int code=connection.getResponseCode();
     InputStream stream=code>=400?connection.getErrorStream():connection.getInputStream();
     ByteArrayOutputStream output=new ByteArrayOutputStream();
     if(stream!=null){try(InputStream in=stream){byte[] buffer=new byte[8192];int count;while((count=in.read(buffer))!=-1)output.write(buffer,0,count);}}
-    if(code>=500||code==429){last=new IOException("Temporary service error "+code);if(attempt==0){try{Thread.sleep(350);}catch(InterruptedException interrupted){Thread.currentThread().interrupt();throw interrupted;}continue;}throw last;}
-    if(code>=400)throw new IOException("Service error "+code);
-    return new JSONObject(output.toString("UTF-8"));
+    String responseBody=output.toString("UTF-8");
+    String detail="";
+    try{detail=firstNonEmpty(new JSONObject(responseBody),"message","error","detail");}catch(Exception ignored){}
+    if(detail.length()>180)detail=detail.substring(0,177)+"...";
+    String statusMessage="HTTP "+code+(detail.isEmpty()?"":": "+detail);
+    if(code>=500||code==429){last=new IOException("Temporary service error "+statusMessage);if(attempt==0){try{Thread.sleep(350);}catch(InterruptedException interrupted){Thread.currentThread().interrupt();throw interrupted;}continue;}throw last;}
+    if(code>=400)throw new IOException("Service error "+statusMessage);
+    return new JSONObject(responseBody);
    }catch(IOException e){last=e;if(e instanceof UnknownHostException){throw e;}if(attempt==0&&!(e.getMessage()!=null&&e.getMessage().startsWith("Service error "))){try{Thread.sleep(350);}catch(InterruptedException interrupted){Thread.currentThread().interrupt();throw interrupted;}}else throw e;}
    finally{if(connection!=null)connection.disconnect();}
   }
@@ -597,7 +602,7 @@ public class MainActivity extends FragmentActivity {
    }catch(Exception e){
     recordBug("MATCH_LOAD_"+sport,e,null);String failure=e.getMessage()==null?"Network request failed":e.getMessage();String cached=appPrefs.getString("matches_json_"+sport,"");ArrayList<JSONObject> fallback=new ArrayList<>();
     try{JSONArray a=new JSONArray(cached);for(int i=0;i<a.length();i++)fallback.add(a.getJSONObject(i));}catch(Exception ignored){}
-    runOnUiThread(()->{if(generation!=matchesGeneration)return;matchesLoading.set(false);matchesError=fallback.isEmpty()?failure:"";startupMatchesReady=true;maybeFinishStartupSync();if(!fallback.isEmpty()){matches.clear();matches.addAll(fallback);selectDefaultTabForMatches();renderLeagues();if("discover".equals(destination))refreshDiscoverResults();else render();openPendingMatchIfAvailable();Toast.makeText(this,"Showing saved "+sport+" matches. Refresh when connected.",Toast.LENGTH_SHORT).show();}else if("discover".equals(destination)){refreshDiscoverResults();}else if(content!=null){content.removeAllViews();TextView err=txt("Unable to load "+sport+" matches. Tap to retry.",14,Color.WHITE,false);pad(err,12,25,12,25);err.setOnClickListener(v->load());content.addView(err);}});
+    runOnUiThread(()->{if(generation!=matchesGeneration)return;matchesLoading.set(false);matchesError=fallback.isEmpty()?failure:"";startupMatchesReady=true;maybeFinishStartupSync();if(!fallback.isEmpty()){matches.clear();matches.addAll(fallback);selectDefaultTabForMatches();renderLeagues();if("discover".equals(destination))refreshDiscoverResults();else render();openPendingMatchIfAvailable();Toast.makeText(this,"Showing saved "+sport+" matches. Refresh when connected.",Toast.LENGTH_SHORT).show();}else if("discover".equals(destination)){refreshDiscoverResults();}else if(content!=null){content.removeAllViews();String safeFailure=failure.length()>160?failure.substring(0,157)+"...":failure;TextView err=txt("Unable to load "+sport+" matches.\\n"+safeFailure+"\\nTap to retry.",13,Color.WHITE,false);pad(err,12,25,12,25);err.setOnClickListener(v->load());content.addView(err);}});
     if(backgroundSyncAttempts<3&&appForeground&&hasInternetConnection()){int retryDelay=15000*(++backgroundSyncAttempts);inlineNetworkHandler.postDelayed(()->{if(!isFinishing()&&!isDestroyed()&&appForeground&&hasInternetConnection())load();},retryDelay);}
    }
   });
