@@ -41,6 +41,9 @@ jobs:
           raw = base64.b64decode(encoded, validate=True)
           Path("assets/zekify-icon-v3.png").write_bytes(raw)
           shutil.copyfile("assets/zekify-icon-v3.png", "assets/zekify-logo-v3.png")
+          Path("public").mkdir(parents=True, exist_ok=True)
+          Path("public/favicon.png").write_bytes(base64.b64decode(Path("assets/zekify-favicon.png.base64").read_text().strip(), validate=True))
+          Path("public/apple-touch-icon.png").write_bytes(base64.b64decode(Path("assets/zekify-touch-v3.png.base64").read_text().strip(), validate=True))
           image = Image.open("assets/zekify-icon-v3.png").convert("RGBA")
           assert image.width == image.height and image.width >= 512, "Unexpected v3 transparent PNG dimensions"
           assert image.getchannel("A").getextrema()[0] < 255, "Expected transparent alpha channel in v3 brand PNG"
