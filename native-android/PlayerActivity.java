@@ -979,21 +979,21 @@ public class PlayerActivity extends FragmentActivity {
         if (watermarkView == null) {
             watermarkView = new TextView(this);
             watermarkView.setText("ZEKIFy");
-            watermarkView.setTextColor(0x999B9B9B);
-            watermarkView.setTextSize(10);
+            watermarkView.setTextColor(0xB3E0E0E0);
+            watermarkView.setTextSize(12);
             watermarkView.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
             watermarkView.setClickable(false);
             watermarkView.setFocusable(false);
             watermarkView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            watermarkView.setShadowLayer(dp(1), 0f, 0f, 0x33000000);
+            watermarkView.setShadowLayer(dp(2), 0f, 0f, 0x99000000);
         }
         if (watermarkView.getParent() instanceof ViewGroup && watermarkView.getParent() != root) {
             ((ViewGroup) watermarkView.getParent()).removeView(watermarkView);
         }
         if (watermarkView.getParent() == null) {
             FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.RIGHT);
-            params.rightMargin = dp(22);
-            params.bottomMargin = dp(58);
+            params.rightMargin = dp(12);
+            params.bottomMargin = dp(12);
             root.addView(watermarkView, params);
         }
         watermarkView.bringToFront();
