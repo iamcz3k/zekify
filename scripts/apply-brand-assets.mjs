@@ -12,7 +12,8 @@ const decode = async (source, target, expectedSha) => {
   await writeFile(target, bytes);
 };
 
-await decode("assets/zekify-v3-brand.png.base64", "assets/zekify-logo-v3.png", "a1cb03894e4537afd460945c8a9caef2ff80ecfe");
+// The workflow restores the separate transparent logo before asset generation.
+// Do not decode zekify-v3-brand.png here: that file is the launcher icon artwork.
 await decode("assets/zekify-touch-v3.png.base64", "assets/zekify-touch-v3.png", "993dfb2b4a69015e324f70342bf203063615e724");
 await decode("assets/zekify-favicon.png.base64", "assets/zekify-favicon.png", "be5116f7d957c52dc9940b135c5f59d1d08ccb57");
 
