@@ -175,6 +175,7 @@ jobs:
         run: |
           gh release view v3.8.5 --repo "${GITHUB_REPOSITORY}"
           gh release upload v3.8.5 Zekify-v3.8.5.apk Zekify-v3.8.5.apk.sha256 --clobber --repo "${GITHUB_REPOSITORY}"
+          gh release edit v3.8.5 --repo "${GITHUB_REPOSITORY}" --notes "Build code: 390. Removed league tabs across sports; replaced the always-visible search field with a search icon while preserving search behavior; restored bottom navigation and Live/Upcoming tabs from today's v3.8.4 test build with updated spacing. Original signing certificate verified. Fullscreen player unchanged."
       - uses: actions/upload-artifact@v4
         with:
           name: zekify-v3.8.5-match-api-fix
