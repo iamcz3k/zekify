@@ -1,0 +1,109 @@
+name: Verify Solar Ember v3.8.5 on latest source
+on:
+  pull_request:
+    branches:
+      - test/solar-ember-v385-ci-base
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Android SDK packages
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          test -n "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - name: Install Node dependencies
+        run: npm install --include=optional --no-audit --no-fund
+      - name: Build Android host assets
+        run: npm run build
+      - name: Generate and sync Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+      - name: Apply current native Android source and branding
+        run: |
+          node scripts/apply-brand-assets.mjs
+          node scripts/patch-native-android.mjs
+          cp android/app/src/main/res/drawable-nodpi/zekify_tv_logo.webp android/app/src/main/res/drawable-nodpi/zekify_splash_logo.webp
+      - name: Preserve current v3.8.5 identity
+        run: |
+          sed -i 's/versionCode 1/versionCode 390/' android/app/build.gradle
+          sed -i 's/versionName "1.0"/versionName "3.8.5"/' android/app/build.gradle
+          grep -E 'versionCode|versionName' android/app/build.gradle
+      - name: Configure existing release signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || (echo "Missing KEYSTORE_BASE64 secret" && exit 1)
+          test -n "$KEYSTORE_PASSWORD" || (echo "Missing KEYSTORE_PASSWORD secret" && exit 1)
+          test -n "$KEY_ALIAS" || (echo "Missing KEY_ALIAS secret" && exit 1)
+          test -n "$KEY_PASSWORD" || (echo "Missing KEY_PASSWORD secret" && exit 1)
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/zekify-release.jks
+          test -s android/zekify-release.jks
+          cat >> android/app/build.gradle <<'GRADLE'
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file("../zekify-release.jks")
+                      storePassword System.getenv("KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("KEY_ALIAS")
+                      keyPassword System.getenv("KEY_PASSWORD")
+                  }
+              }
+              buildTypes {
+                  release {
+                      minifyEnabled true
+                      shrinkResources false
+                      proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+                      signingConfig signingConfigs.release
+                  }
+              }
+          }
+          GRADLE
+      - name: Build signed test APK (no release publishing)
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk ../Zekify-v3.8.5-solar-ember-test.apk
+          cd ..
+          rm -f android/zekify-release.jks
+          test -s Zekify-v3.8.5-solar-ember-test.apk
+      - name: Verify package, version and original signing certificate
+        run: |
+          set -o pipefail
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs Zekify-v3.8.5-solar-ember-test.apk | tee signing-certificate.txt
+          CERT="$(awk '/Signer #1 certificate SHA-256 digest:/ {print $NF; exit}' signing-certificate.txt)"
+          test "$CERT" = "f8f7f6f4ee9dabfb6004af5862edffbe78fd48622d90a8ac6eb79128a63f7119" || (echo "Unexpected signing key" && exit 1)
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Zekify-v3.8.5-solar-ember-test.apk | tee apk-badging.txt
+          grep -F "package: name='com.v3x.zekify' versionCode='390' versionName='3.8.5'" apk-badging.txt
+          sha256sum Zekify-v3.8.5-solar-ember-test.apk > Zekify-v3.8.5-solar-ember-test.apk.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zekify-solar-ember-v385-signed-test-apk
+          path: |
+            Zekify-v3.8.5-solar-ember-test.apk
+            Zekify-v3.8.5-solar-ember-test.apk.sha256
+          if-no-files-found: error
+          retention-days: 7
