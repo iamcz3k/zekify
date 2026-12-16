@@ -301,8 +301,37 @@ public class MainActivity extends FragmentActivity {
  private Drawable ripple(int c,int r){return new RippleDrawable(android.content.res.ColorStateList.valueOf(0x26ffffff),shape(c,r),null);}
  private GradientDrawable solarEmber(int radius){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{Color.rgb(255,94,0),Color.rgb(255,145,0)});d.setCornerRadius(dp(radius));return d;}
   private Drawable headerSurface(){return new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff12151e,BG});}
- private GradientDrawable chipSurface(boolean active){if(active)return solarEmber(18);GradientDrawable d=new GradientDrawable();d.setColor(0xff14171f);d.setCornerRadius(dp(18));d.setStroke(dp(1),0x1a2d3240);return d;}
- private Drawable matchCardSurface(boolean live){GradientDrawable base=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff191c24,0xff111318});base.setCornerRadius(dp(16));base.setStroke(dp(1),0x662d3240);if(!live)return base;GradientDrawable glow=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0x0dff7a1a,0x00ff7a1a});glow.setGradientType(GradientDrawable.RADIAL_GRADIENT);glow.setGradientRadius(dp(190));glow.setGradientCenter(.08f,.18f);glow.setCornerRadius(dp(16));return new android.graphics.drawable.LayerDrawable(new Drawable[]{base,glow});}
+ private GradientDrawable chipSurface(boolean active){
+  GradientDrawable d;
+  if(active){
+   d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xffff7a24,0xffd94d12});
+   d.setStroke(dp(1),0x66ffb27a);
+  }else{
+   d=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff202532,0xff12151d});
+   d.setStroke(dp(1),0x1affffff);
+  }
+  d.setCornerRadius(dp(18));return d;
+ }
+ private Drawable statusTabSurface(boolean active){
+  GradientDrawable d=active
+   ?new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xffff8736,0xffd94d12})
+   :new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff20242e,0xff12151b});
+  d.setCornerRadius(dp(22));d.setStroke(dp(1),active?0x66ffb27a:0x22ffffff);return d;
+ }
+ private Drawable badgeWellSurface(){
+  GradientDrawable base=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0x1affffff,0x08ffffff});
+  base.setCornerRadius(dp(12));base.setStroke(dp(1),0x14ffffff);
+  GradientDrawable halo=new GradientDrawable();halo.setColor(0x0aff8736);halo.setGradientType(GradientDrawable.RADIAL_GRADIENT);halo.setGradientRadius(dp(28));halo.setGradientCenter(.5f,.32f);halo.setCornerRadius(dp(12));
+  GradientDrawable rim=new GradientDrawable();rim.setColor(Color.TRANSPARENT);rim.setCornerRadius(dp(12));rim.setStroke(dp(1),0x14ffffff);
+  return new android.graphics.drawable.LayerDrawable(new Drawable[]{base,halo,rim});
+ }
+ private Drawable matchCardSurface(boolean live){
+  GradientDrawable base=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff202632,0xff11151c});
+  base.setCornerRadius(dp(16));base.setStroke(dp(1),0x332d3544);
+  GradientDrawable glow=new GradientDrawable();glow.setColor(0x00ff8736);glow.setGradientType(GradientDrawable.RADIAL_GRADIENT);glow.setGradientRadius(dp(210));glow.setGradientCenter(.12f,.08f);glow.setCornerRadius(dp(16));
+  GradientDrawable rim=new GradientDrawable();rim.setColor(Color.TRANSPARENT);rim.setCornerRadius(dp(16));rim.setStroke(dp(1),live?0x26ff8736:0x12ffffff);
+  return new android.graphics.drawable.LayerDrawable(new Drawable[]{base,glow,rim});
+ }
  private GradientDrawable sheetSurface(int radius){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff1a1e29,0xff161922});d.setCornerRadius(dp(radius));d.setStroke(dp(1),0x332d3240);return d;}
  private GradientDrawable subtleSurface(int radius){GradientDrawable d=new GradientDrawable();d.setColor(0xff14171f);d.setCornerRadius(dp(radius));d.setStroke(dp(1),0x1a2d3240);return d;}
  private TextView txt(String s,int z,int c,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(c);t.setTypeface(Typeface.create("sans-serif",bold?Typeface.BOLD:Typeface.NORMAL));t.setIncludeFontPadding(true);t.setTextIsSelectable(false);return t;}
@@ -353,7 +382,7 @@ public class MainActivity extends FragmentActivity {
 
   NativeIcon searchAction=new NativeIcon(this,"search",Color.WHITE);searchAction.setContentDescription("Search matches");searchAction.setClickable(true);searchAction.setFocusable(true);searchAction.setBackgroundColor(Color.TRANSPARENT);LinearLayout.LayoutParams searchActionP=new LinearLayout.LayoutParams(dp(28),dp(28));searchActionP.leftMargin=dp(10);header.addView(searchAction,searchActionP);searchAction.setOnClickListener(v->showDestination("discover"));
   ImageView menuAction=new ImageView(this);int menuIcon=getResources().getIdentifier("zekify_ic_home_menu","drawable",getPackageName());if(menuIcon!=0)menuAction.setImageResource(menuIcon);menuAction.setColorFilter(Color.WHITE);menuAction.setScaleType(ImageView.ScaleType.CENTER_INSIDE);menuAction.setContentDescription("Open menu");menuAction.setClickable(true);menuAction.setFocusable(true);menuAction.setBackground(ripple(0xff14171f,14));LinearLayout.LayoutParams menuP=new LinearLayout.LayoutParams(dp(42),dp(42));menuP.leftMargin=dp(3);header.addView(menuAction,menuP);menuAction.setOnClickListener(v->showDestination("profile"));
-  root.addView(header);View headerDivider=new View(this);headerDivider.setBackgroundColor(0x0fffffff);root.addView(headerDivider,new LinearLayout.LayoutParams(-1,dp(1)));
+  root.addView(header);View headerDivider=new View(this);headerDivider.setBackgroundColor(0x0affffff);root.addView(headerDivider,new LinearLayout.LayoutParams(-1,dp(1)));
   LinearLayout sportsWrap=col();pad(sportsWrap,14,1,14,1);
   HorizontalScrollView sportsScroll=new HorizontalScrollView(this);sportsScroll.setHorizontalScrollBarEnabled(false);sportsScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
   sportRow=row();LinearLayout.LayoutParams srp=new LinearLayout.LayoutParams(-1,dp(32));srp.topMargin=dp(1);sportsWrap.addView(sportsScroll,srp);sportsScroll.addView(sportRow);root.addView(sportsWrap);renderSports();
@@ -375,10 +404,10 @@ public class MainActivity extends FragmentActivity {
   renderLeagues();
  }
  private LinearLayout buildMatchStatusTab(String status,String icon,boolean active){
-  LinearLayout tabView=row();tabView.setGravity(Gravity.CENTER);tabView.setBackground(active?solarEmber(22):subtleSurface(22));pad(tabView,8,0,8,0);
-  NativeIcon glyph=new NativeIcon(this,icon,active?Color.WHITE:0xffa8a8a8);glyph.setClickable(false);tabView.addView(glyph,new LinearLayout.LayoutParams(dp(16),dp(16)));
-  TextView label=txt("live".equals(status)?"Live":"Upcoming",11,active?Color.WHITE:0xffa8a8a8,true);LinearLayout.LayoutParams labelP=new LinearLayout.LayoutParams(-2,-2);labelP.leftMargin=dp(6);tabView.addView(label,labelP);
-  TextView count=txt("0",10,active?Color.WHITE:0xffbdbdbd,true);count.setGravity(Gravity.CENTER);count.setBackground(shape(active?0x33ffffff:0x22141822,12));pad(count,7,3,7,3);LinearLayout.LayoutParams countP=new LinearLayout.LayoutParams(-2,dp(22));countP.leftMargin=dp(7);tabView.addView(count,countP);
+  LinearLayout tabView=row();tabView.setGravity(Gravity.CENTER);tabView.setBackground(statusTabSurface(active));pad(tabView,8,0,8,0);
+  NativeIcon glyph=new NativeIcon(this,icon,active?Color.WHITE:0xffc0c6d2);glyph.setClickable(false);tabView.addView(glyph,new LinearLayout.LayoutParams(dp(16),dp(16)));
+  TextView label=txt("live".equals(status)?"Live":"Upcoming",11,active?Color.WHITE:0xffc0c6d2,true);LinearLayout.LayoutParams labelP=new LinearLayout.LayoutParams(-2,-2);labelP.leftMargin=dp(6);tabView.addView(label,labelP);
+  TextView count=txt("0",10,active?Color.WHITE:0xffd0d5df,true);count.setGravity(Gravity.CENTER);count.setBackground(shape(active?0x2effffff:0x181c2633,12));pad(count,7,3,7,3);LinearLayout.LayoutParams countP=new LinearLayout.LayoutParams(-2,dp(22));countP.leftMargin=dp(7);tabView.addView(count,countP);
   if("live".equals(status))liveTabCount=count;else upcomingTabCount=count;
   return tabView;
  }
@@ -640,11 +669,18 @@ public class MainActivity extends FragmentActivity {
   case "fight":return "🥊";case "cycling":return "🚴";case "handball":return "🤾";default:return "🏆";
  }}
  private void renderSports(){
-   if(sportRow==null)return;sportRow.removeAllViews();
-   for(String[] sport:SPORTS){final String key=sport[0],label=sport[1];boolean active=key.equals(selectedSport);LinearLayout chip=row();chip.setGravity(Gravity.CENTER_VERTICAL);chip.setBackground(shape(active?0xff352014:0xff121212,12));pad(chip,9,0,10,0);
-    LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,dp(32));p.rightMargin=dp(6);sportRow.addView(chip,p);FrameLayout iconFrame=new FrameLayout(this);chip.addView(iconFrame,new LinearLayout.LayoutParams(dp(18),dp(18)));ImageView sportImage=new ImageView(this);sportImage.setScaleType(ImageView.ScaleType.FIT_CENTER);iconFrame.addView(sportImage,new FrameLayout.LayoutParams(-1,-1));loadSportIcon(sportImage,key);
-    TextView title=txt(label,11,active?Color.WHITE:0xffa8a8a8,active);LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-2,-2);tp.leftMargin=dp(6);chip.addView(title,tp);chip.setContentDescription(label);chip.setOnClickListener(v->{v.animate().scaleX(.96f).scaleY(.96f).setDuration(70).withEndAction(()->v.animate().scaleX(1f).scaleY(1f).setDuration(120).start()).start();selectSport(key);});}
+  if(sportRow==null)return;sportRow.removeAllViews();
+  for(String[] sport:SPORTS){
+   final String key=sport[0],label=sport[1];boolean active=key.equals(selectedSport);
+   LinearLayout chip=row();chip.setGravity(Gravity.CENTER_VERTICAL);chip.setBackground(chipSurface(active));pad(chip,10,0,11,0);
+   LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,dp(34));p.rightMargin=dp(7);sportRow.addView(chip,p);
+   FrameLayout iconFrame=new FrameLayout(this);iconFrame.setBackground(badgeWellSurface());iconFrame.setClipToOutline(true);pad(iconFrame,2,2,2,2);
+   chip.addView(iconFrame,new LinearLayout.LayoutParams(dp(20),dp(20)));
+   ImageView sportImage=new ImageView(this);sportImage.setScaleType(ImageView.ScaleType.FIT_CENTER);iconFrame.addView(sportImage,new FrameLayout.LayoutParams(-1,-1));loadSportIcon(sportImage,key);
+   TextView title=txt(label,11,active?Color.WHITE:0xffc0c6d2,active);LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-2,-2);tp.leftMargin=dp(7);chip.addView(title,tp);
+   chip.setContentDescription(label);chip.setOnClickListener(v->{v.animate().scaleX(.97f).scaleY(.97f).setDuration(75).withEndAction(()->v.animate().scaleX(1f).scaleY(1f).setDuration(130).start()).start();selectSport(key);});
   }
+ }
   private void selectSport(String sport){
   if(sport==null||sport.equals(selectedSport))return;
   selectedSport=sport;matchesGeneration++;matchesLoading.set(false);matchesError="";query="";league="All";selected=null;detail=null;selectedSources=null;
@@ -814,7 +850,7 @@ public class MainActivity extends FragmentActivity {
  }
 
  private FrameLayout eventBadge(JSONObject m){
-  FrameLayout frame=new FrameLayout(this);frame.setBackgroundColor(Color.TRANSPARENT);frame.setClipToOutline(false);
+  FrameLayout frame=new FrameLayout(this);frame.setBackground(badgeWellSurface());frame.setClipToOutline(true);
   TextView fallback=txt(sportGlyph(m.optString("category",selectedSport)),22,Color.WHITE,true);fallback.setGravity(Gravity.CENTER);frame.addView(fallback,new FrameLayout.LayoutParams(-1,-1));
   JSONObject competition=m==null?null:m.optJSONObject("competition");if(competition==null&&m!=null)competition=m.optJSONObject("leagueData");if(competition==null&&m!=null)competition=m.optJSONObject("tournament");
   String competitionName=firstNonEmpty(competition,"name","title","displayName","league");if(competitionName.isEmpty())competitionName=m==null?"":leagueName(m);
@@ -822,7 +858,7 @@ public class MainActivity extends FragmentActivity {
   String url=eventBadgeUrl(m);if(url.isEmpty())url=TeamBadgeCatalog.resolveBundledCompetitionBadge(this,competition);if(url.isEmpty()||!setting("show_badges",true))return frame;frame.setTag(url);Bitmap cached;synchronized(badgeCache){cached=badgeCache.get(url);}if(cached!=null)showBadge(frame,cached,url);return frame;
  }
  private View teamBadge(JSONObject m,String side){
-  FrameLayout frame=new FrameLayout(this);frame.setBackgroundColor(Color.TRANSPARENT);frame.setClipToOutline(false);frame.setElevation(0f);
+  FrameLayout frame=new FrameLayout(this);frame.setBackground(badgeWellSurface());frame.setClipToOutline(true);frame.setElevation(0f);
   String name=team(m,side);TextView fallback=txt(name.isEmpty()?"•":name.substring(0,1).toUpperCase(Locale.ROOT),10,Color.WHITE,true);fallback.setGravity(Gravity.CENTER);frame.addView(fallback,new FrameLayout.LayoutParams(-1,-1));
   JSONObject teams=m.optJSONObject("teams"),teamData=teams==null?null:teams.optJSONObject(side);if(teamData==null)teamData=m.optJSONObject(side);if(teamData==null)teamData=m.optJSONObject(side+"Team");if(teamData==null)teamData=m.optJSONObject(side.toLowerCase(Locale.ROOT)+"_team");String url=TeamBadgeCatalog.resolveBundledTeamBadge(this,teamData);if(url.isEmpty())url=badgeFromObject(teamData,"badge","badgeUrl","badge_url","logo","logoUrl","logo_url","image","imageUrl","image_url","crest","crestUrl","crest_url","teamBadge","team_badge","teamLogo","team_logo","icon","thumbnail","flag");if(url.isEmpty()&&teamData!=null){for(String nestedKey:new String[]{"team","club","participant","competitor","country","area","home","away"}){url=badgeFromObject(teamData.optJSONObject(nestedKey),"badge","badgeUrl","logo","logoUrl","image","imageUrl","crest","crestUrl","flag","flagUrl","icon","thumbnail");if(!url.isEmpty())break;}}if(url.isEmpty()){JSONObject event=m.optJSONObject("event");if(event!=null){JSONObject participants=event.optJSONObject("participants");JSONObject providerSide=participants==null?null:participants.optJSONObject(side);url=badgeFromObject(providerSide,"badge","logo","image","crest","flag","thumbnail");}}
   frame.setContentDescription(name.isEmpty()?"Team badge":name);frame.setClickable(false);frame.setFocusable(false);
@@ -911,8 +947,8 @@ public class MainActivity extends FragmentActivity {
  }
  private void showBadge(FrameLayout frame,Bitmap bitmap,String expectedUrl){
   if(bitmap==null||frame==null||!expectedUrl.equals(frame.getTag()))return;
-  frame.removeAllViews();ImageView image=new ImageView(this);image.setImageBitmap(bitmap);image.setScaleType(ImageView.ScaleType.FIT_CENTER);image.setAdjustViewBounds(true);image.setBackgroundColor(Color.TRANSPARENT);
-  frame.addView(image,new FrameLayout.LayoutParams(-1,-1));frame.setClipToOutline(true);
+  frame.removeAllViews();ImageView image=new ImageView(this);image.setImageBitmap(bitmap);image.setScaleType(ImageView.ScaleType.FIT_CENTER);image.setAdjustViewBounds(true);image.setBackgroundColor(Color.TRANSPARENT);image.setAlpha(0f);
+  frame.addView(image,new FrameLayout.LayoutParams(-1,-1));frame.setClipToOutline(true);image.animate().alpha(1f).setDuration(140L).start();
  }
  private String date(long v){if(v<=0)return "Kickoff TBC";return new java.text.SimpleDateFormat("EEE, d MMM · HH:mm",Locale.getDefault()).format(new Date(v));}
  private String timerText(long kickoff,boolean live){long now=System.currentTimeMillis();long diff=live?Math.max(0,now-kickoff):Math.max(0,kickoff-now);long sec=diff/1000;long days=sec/86400;long hours=(sec%86400)/3600;long mins=(sec%3600)/60;long seconds=sec%60;String value=String.format(Locale.getDefault(),"%02d:%02d:%02d",hours,mins,seconds);return live?"LIVE · "+(days>0?days+"d ":"")+value:(days>0?days+"d ":"")+value;}
