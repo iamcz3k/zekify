@@ -698,12 +698,13 @@ public class MainActivity extends FragmentActivity {
   matches.clear();restoreCachedMatches(sport);
   if(sportTitle!=null)sportTitle.setText(sportLabel());renderSports();renderLeagues();if("discover".equals(destination))refreshDiscoverResults();else render();
   if(!setting("reduce_motion",false)&&content!=null){content.setAlpha(.65f);content.animate().alpha(1f).setDuration(150).start();}
-  load();
+  if(matches.isEmpty()||fixtureCacheIsStale(sport))load();
  }
  private boolean restoreCachedMatches(String sport){
   if(appPrefs==null||sport==null||sport.trim().isEmpty())return false;
   try{String raw=appPrefs.getString("matches_json_"+sport.toLowerCase(Locale.ROOT),null);if(raw==null||raw.isEmpty())return false;JSONArray saved=new JSONArray(raw);if(saved.length()==0)return false;matches.clear();for(int i=0;i<saved.length();i++){JSONObject item=saved.optJSONObject(i);if(item!=null)matches.add(item);}return !matches.isEmpty();}catch(Exception error){android.util.Log.w("Zekify TV","Could not restore cached fixtures for "+sport,error);return false;}
  }
+ private boolean fixtureCacheIsStale(String sport){long saved=appPrefs==null?0L:appPrefs.getLong("matches_cached_at_"+sport,0L);return saved<=0L||System.currentTimeMillis()-saved>120000L;}
  private String firstNonEmpty(JSONObject source,String... keys){if(source==null)return "";for(String key:keys){String value=source.optString(key,"").trim();if(!value.isEmpty()&&!"null".equalsIgnoreCase(value))return value;}return "";}
  private String team(JSONObject m,String side){if(m==null)return "";JSONObject teams=m.optJSONObject("teams"),t=teams==null?null:teams.optJSONObject(side);if(t==null)t=m.optJSONObject(side);if(t==null)t=m.optJSONObject(side+"Team");if(t==null)t=m.optJSONObject(side.toLowerCase(Locale.ROOT)+"_team");String name=t==null?"":firstNonEmpty(t,"name","teamName","team_name","displayName");return name.equalsIgnoreCase("null")?"":name;}
  private boolean hasTeamPair(JSONObject m){return !team(m,"home").isEmpty()&&!team(m,"away").isEmpty();}
