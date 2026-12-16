@@ -26,18 +26,77 @@ jobs:
           test -n "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses
           "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - name: Restore current favicon-matched v3 brand PNG
+        run: |
+          python3 -m pip install --quiet Pillow
+          python3 - <<'PY'
+          import base64, shutil
+          from pathlib import Path
+          from PIL import Image
+          def decode_asset(path):
+              encoded = "".join(Path(path).read_text().split())
+              return base64.b64decode(encoded, validate=True)
+          raw = decode_asset("assets/zekify-v3-brand.png.base64")
+          Path("assets/zekify-icon-v3.png").write_bytes(raw)
+          Path("assets/zekify-logo-v3.png").write_bytes(raw)
+          Path("public").mkdir(parents=True, exist_ok=True)
+          Path("public/zekify-logo-v3.png").write_bytes(raw)
+          Path("public/favicon.png").write_bytes(decode_asset("assets/zekify-favicon.png.base64"))
+          Path("public/apple-touch-icon.png").write_bytes(decode_asset("assets/zekify-touch-v3.png.base64"))
+          icon = Image.open("assets/zekify-icon-v3.png").convert("RGBA")
+          logo = Image.open("assets/zekify-logo-v3.png").convert("RGBA")
+          assert icon.width == icon.height and icon.width >= 512, "Unexpected current v3 brand dimensions"
+          assert logo.size == icon.size and Path("assets/zekify-logo-v3.png").read_bytes() == Path("assets/zekify-icon-v3.png").read_bytes(), "Web/native logo must match the current v3 brand artwork"
+          print(f"Restored current favicon-matched v3 Zekify TV artwork: {logo.width}x{logo.height}; launcher artwork remains separate")
+          PY
+      - name: Restore original Zekify TV launcher artwork
+        run: |
+          python3 -m pip install --quiet Pillow
+          curl --fail --location --retry 3 --retry-delay 2 "https://www.mediafire.com/file/rus1bgsrroeft88/file_00000000305481f4a668ccbfe0e5508e.png/file" --output /tmp/zekify-mediafire-page.html
+          python3 - <<'PY'
+          import html, re
+          from pathlib import Path
+          page = Path("/tmp/zekify-mediafire-page.html").read_text(errors="ignore")
+          links = re.findall(r"""href=["']((?:https?:)?//download[^"']+)["']""", page, re.I)
+          if not links:
+              links = re.findall(r"""(https?://download[^"'\s<>]+)""", page, re.I)
+          if not links:
+              raise SystemExit("Could not resolve the original launcher icon download URL")
+          url = html.unescape(links[0]).replace("\\/", "/")
+          if url.startswith("//"):
+              url = "https:" + url
+          Path("/tmp/zekify-logo-url").write_text(url)
+          PY
+          curl --fail --location --retry 3 --retry-delay 2 "$(cat /tmp/zekify-logo-url)" --output /tmp/zekify-tv-logo-original
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          data = Path("/tmp/zekify-tv-logo-original").read_bytes()
+          assert data.startswith(bytes.fromhex("89504e470d0a1a0a")) or (data[:4] == b"RIFF" and data[8:12] == b"WEBP"), "Invalid original launcher icon download"
+          source = Image.open("/tmp/zekify-tv-logo-original").convert("RGBA")
+          source.save("assets/zekify-tv-logo.webp", "WEBP", lossless=True, method=6)
+          check = Image.open("assets/zekify-tv-logo.webp")
+          assert check.format == "WEBP" and check.size == source.size
+          print(f"Restored original launcher artwork: {check.width}x{check.height}")
+          PY
       - name: Install Node dependencies
+        env:
+          SHARP_IGNORE_GLOBAL_LIBVIPS: "1"
+          npm_config_fetch_retries: "3"
+          npm_config_fetch_timeout: "120000"
         run: npm install --include=optional --no-audit --no-fund
-      - name: Build Android host assets
+      - name: Build web assets
         run: npm run build
-      - name: Generate and sync Android project
+      - name: Generate Android project and assets
         run: |
           npx cap add android
+          npm run assets:generate
           npx cap sync android
-      - name: Apply current native Android source and branding
-        run: |
           node scripts/apply-brand-assets.mjs
+      - name: Apply current native Android source and baseline player safeguards
+        run: |
           node scripts/patch-native-android.mjs
+          node scripts/fix-player-playback-state.mjs
       - name: Preserve current v3.8.5 identity
         run: |
           sed -i 's/versionCode 1/versionCode 390/' android/app/build.gradle
@@ -89,6 +148,9 @@ jobs:
           cd ..
           rm -f android/zekify-release.jks
           test -s Zekify-v3.8.5-solar-ember-test.apk
+          APK_BYTES="$(stat -c%s Zekify-v3.8.5-solar-ember-test.apk)"
+          echo "Test APK size: ${APK_BYTES} bytes"
+          test "$APK_BYTES" -ge 9000000 || (echo "APK is smaller than the verified 11.24 MB production baseline; refusing to upload." && exit 1)
       - name: Verify package, version and original signing certificate
         run: |
           set -o pipefail
