@@ -605,11 +605,20 @@ public class MainActivity extends FragmentActivity {
   throw last==null?new IOException("Request failed"):last;
  }
  private void load(){
-  if(!hasInternetConnection()){internetReachable=false;matchesLoading.set(false);matchesError="";startupMatchesReady=true;maybeFinishStartupSync();showOfflineGate();return;}
+  final String sport=selectedSport;
+  if(!hasInternetConnection()){
+   internetReachable=false;matchesLoading.set(false);matchesError="";
+   if(matches.isEmpty())restoreCachedMatches(sport);
+   startupMatchesReady=true;maybeFinishStartupSync();
+   if(matches.isEmpty())showOfflineGate();
+   else{selectDefaultTabForMatches();renderLeagues();if("discover".equals(destination))refreshDiscoverResults();else render();}
+   return;
+  }
   internetReachable=true;
-  final int generation=++matchesGeneration;final String sport=selectedSport;
+  final int generation=++matchesGeneration;
+  if(matches.isEmpty())restoreCachedMatches(sport);
   matchesLoading.set(true);matchesError="";
-  if("home".equals(destination)&&matches.isEmpty())render();else if("discover".equals(destination)&&matches.isEmpty())refreshDiscoverResults();
+  if("home".equals(destination))render();else if("discover".equals(destination))refreshDiscoverResults();
   apiIo.execute(()->{
    try{
     JSONObject p=request("/api/public/football-streams?mode=matches&sport="+URLEncoder.encode(sport,"UTF-8"));
@@ -618,30 +627,41 @@ public class MainActivity extends FragmentActivity {
      JSONObject nested=p.optJSONObject("data");
      if(nested!=null){a=nested.optJSONArray("matches");if(a==null)a=nested.optJSONArray("events");if(a==null)a=nested.optJSONArray("fixtures");if(a==null)a=nested.optJSONArray("results");}
      if(a==null)a=p.optJSONArray("matches");if(a==null)a=p.optJSONArray("events");if(a==null)a=p.optJSONArray("fixtures");if(a==null)a=p.optJSONArray("results");
-     if(a==null){JSONObject payload=p.optJSONObject("payload");if(payload!=null){a=payload.optJSONArray("matches");if(a==null)a=payload.optJSONArray("events");if(a==null)a=payload.optJSONArray("fixtures");}}
+     if(a==null){JSONObject payload=p.optJSONObject("payload");if(payload!=null){a=payload.optJSONArray("matches");if(a==null)a=payload.optJSONArray("events");if(a==null)a=payload.optJSONArray("fixtures");if(a==null)a=payload.optJSONArray("results");}}
     }
-    if(a==null)throw new IOException(firstNonEmpty(p,"message","error","detail").isEmpty()?"No fresh match list was returned for "+sport:firstNonEmpty(p,"message","error","detail"));
-    if(p.has("success")&&!p.optBoolean("success")&&!p.optBoolean("ok"))throw new IOException(firstNonEmpty(p,"message","error","detail").isEmpty()?"The sports feed did not return a successful response":firstNonEmpty(p,"message","error","detail"));
-    ArrayList<JSONObject> fresh=new ArrayList<>();for(int i=0;i<a.length();i++){JSONObject item=a.optJSONObject(i);if(item!=null)fresh.add(item);}
+    if(a==null)throw new IOException(firstNonEmpty(p,"message","error","detail").isEmpty()?"No match list was returned for "+sport:firstNonEmpty(p,"message","error","detail"));
+    if(p.has("success")&&!p.optBoolean("success")&&!p.optBoolean("ok"))throw new IOException(firstNonEmpty(p,"message","error","detail").isEmpty()?"The sports feed returned an unsuccessful response":firstNonEmpty(p,"message","error","detail"));
+    ArrayList<JSONObject> fresh=new ArrayList<>();
+    for(int i=0;i<a.length();i++){JSONObject item=a.optJSONObject(i);if(item!=null)fresh.add(item);}
+    if(fresh.isEmpty())throw new IOException("The sports feed returned an empty fixture list; keeping the saved matches.");
+    JSONArray persisted=new JSONArray();for(JSONObject item:fresh)persisted.put(item);
+    appPrefs.edit().putString("matches_json_"+sport.toLowerCase(Locale.ROOT),persisted.toString()).putLong("matches_cached_at_"+sport,System.currentTimeMillis()).apply();
     backgroundSyncAttempts=0;
     runOnUiThread(()->{
-     if(generation!=matchesGeneration||isFinishing()||isDestroyed())return;
-     matchesLoading.set(false);matchesError="";matches.clear();matches.addAll(fresh);
-     JSONArray persisted=new JSONArray();for(JSONObject item:fresh)persisted.put(item);appPrefs.edit().putString("matches_json_"+sport.toLowerCase(Locale.ROOT),persisted.toString()).putLong("matches_cached_at_"+sport,System.currentTimeMillis()).apply();
+     if(generation!=matchesGeneration||!sport.equals(selectedSport)||isFinishing()||isDestroyed())return;
+     matchesLoading.set(false);matchesError="";internetReachable=true;
+     matches.clear();matches.addAll(fresh);
      selectDefaultTabForMatches();renderLeagues();
      if("discover".equals(destination))refreshDiscoverResults();else render();
      startupMatchesReady=true;maybeFinishStartupSync();if(!startupSyncActive)openPendingMatchIfAvailable();
     });
-   }catch(Exception e){
-    recordBug("MATCH_LOAD_"+sport,e,null);
-    String failure=e.getMessage()==null?"The latest matches could not be loaded":e.getMessage();
+   }catch(Exception error){
+    recordBug("MATCH_LOAD_"+sport,error,null);
+    String failure=error.getMessage()==null?"The latest matches could not be loaded":error.getMessage();
     runOnUiThread(()->{
-     if(generation!=matchesGeneration||isFinishing()||isDestroyed())return;
-     matchesLoading.set(false);matchesError=failure;
+     if(generation!=matchesGeneration||!sport.equals(selectedSport)||isFinishing()||isDestroyed())return;
+     matchesLoading.set(false);
      if(matches.isEmpty())restoreCachedMatches(sport);
-     startupMatchesReady=true;maybeFinishStartupSync();internetReachable=false;
+     matchesError=matches.isEmpty()?failure:"";
+     internetReachable=hasInternetConnection();
+     startupMatchesReady=true;maybeFinishStartupSync();
      if("discover".equals(destination))refreshDiscoverResults();else render();
-     showOfflineGate();
+     if(matches.isEmpty())showOfflineGate();
+     else if(appForeground)Toast.makeText(this,"Showing saved "+sport+" matches while refreshing.",Toast.LENGTH_SHORT).show();
+     if(backgroundSyncAttempts<3&&appForeground&&hasInternetConnection()){
+      int retryDelay=15000*(++backgroundSyncAttempts);
+      inlineNetworkHandler.postDelayed(()->{if(!isFinishing()&&!isDestroyed()&&appForeground&&sport.equals(selectedSport)&&hasInternetConnection())load();},retryDelay);
+     }
     });
    }
   });
@@ -880,7 +900,7 @@ public class MainActivity extends FragmentActivity {
   image.setAdjustViewBounds(true);
   image.setPadding(dp(4),dp(4),dp(4),dp(4));
   image.setBackgroundColor(Color.TRANSPARENT);
-  int logoId=getResources().getIdentifier("zekify_tv_logo","drawable",getPackageName());
+  int logoId=R.drawable.zekify_splash_logo;
   if(logoId!=0){try{image.setImageResource(logoId);return;}catch(Exception ignored){}}
   try(InputStream input=getAssets().open("zekify_tv_logo.webp")){
    Bitmap logo=BitmapFactory.decodeStream(input);
@@ -892,7 +912,7 @@ public class MainActivity extends FragmentActivity {
   GradientDrawable circle=new GradientDrawable();circle.setShape(GradientDrawable.OVAL);circle.setColor(0xff151515);circle.setStroke(dp(1),0x26ffffff);return circle;
  }
  private View teamBadge(JSONObject m,String side){
-  FrameLayout frame=new FrameLayout(this);frame.setBackgroundColor(Color.TRANSPARENT);frame.setClipToOutline(false);frame.setElevation(0f);
+  FrameLayout frame=new FrameLayout(this);frame.setBackground(teamBadgeCircleSurface());frame.setClipToOutline(true);frame.setElevation(0f);
   String name=team(m,side);ImageView fallback=new ImageView(this);setZekifyBadgeFallback(fallback);fallback.setContentDescription("Zekify TV logo placeholder");frame.addView(fallback,new FrameLayout.LayoutParams(-1,-1));
   JSONObject teams=m.optJSONObject("teams"),teamData=teams==null?null:teams.optJSONObject(side);if(teamData==null)teamData=m.optJSONObject(side);if(teamData==null)teamData=m.optJSONObject(side+"Team");if(teamData==null)teamData=m.optJSONObject(side.toLowerCase(Locale.ROOT)+"_team");String url=TeamBadgeCatalog.resolveBundledTeamBadge(this,teamData);if(url.isEmpty())url=badgeFromObject(teamData,"badge","badgeUrl","badge_url","logo","logoUrl","logo_url","image","imageUrl","image_url","crest","crestUrl","crest_url","teamBadge","team_badge","teamLogo","team_logo","icon","thumbnail","flag");if(url.isEmpty()&&teamData!=null){for(String nestedKey:new String[]{"team","club","participant","competitor","country","area","home","away"}){url=badgeFromObject(teamData.optJSONObject(nestedKey),"badge","badgeUrl","logo","logoUrl","image","imageUrl","crest","crestUrl","flag","flagUrl","icon","thumbnail");if(!url.isEmpty())break;}}if(url.isEmpty()){JSONObject event=m.optJSONObject("event");if(event!=null){JSONObject participants=event.optJSONObject("participants");JSONObject providerSide=participants==null?null:participants.optJSONObject(side);url=badgeFromObject(providerSide,"badge","logo","image","crest","flag","thumbnail");}}
   frame.setContentDescription(name.isEmpty()?"Team badge":name);frame.setClickable(false);frame.setFocusable(false);
@@ -982,7 +1002,7 @@ public class MainActivity extends FragmentActivity {
  private void showBadge(FrameLayout frame,Bitmap bitmap,String expectedUrl){
   if(bitmap==null||frame==null||!expectedUrl.equals(frame.getTag()))return;
   ImageView image=new ImageView(this);image.setImageBitmap(bitmap);image.setScaleType(ImageView.ScaleType.FIT_CENTER);image.setAdjustViewBounds(true);image.setPadding(dp(3),dp(3),dp(3),dp(3));image.setBackgroundColor(Color.TRANSPARENT);image.setAlpha(0f);
-  View placeholder=frame.getChildCount()>0?frame.getChildAt(0):null;frame.addView(image,new FrameLayout.LayoutParams(-1,-1));frame.setClipToOutline(frame.getBackground()!=null);image.animate().alpha(1f).setDuration(180L).withEndAction(()->{if(placeholder!=null&&placeholder.getParent()==frame)frame.removeView(placeholder);}).start();
+  View placeholder=frame.getChildCount()>0?frame.getChildAt(0):null;frame.addView(image,new FrameLayout.LayoutParams(-1,-1));frame.setBackgroundColor(Color.TRANSPARENT);frame.setClipToOutline(false);image.animate().alpha(1f).setDuration(180L).withEndAction(()->{if(placeholder!=null&&placeholder.getParent()==frame)frame.removeView(placeholder);}).start();
  }
  private String date(long v){if(v<=0)return "Kickoff TBC";return new java.text.SimpleDateFormat("EEE, d MMM · HH:mm",Locale.getDefault()).format(new Date(v));}
  private String timerText(long kickoff,boolean live){long now=System.currentTimeMillis();long diff=live?Math.max(0,now-kickoff):Math.max(0,kickoff-now);long sec=diff/1000;long days=sec/86400;long hours=(sec%86400)/3600;long mins=(sec%3600)/60;long seconds=sec%60;String value=String.format(Locale.getDefault(),"%02d:%02d:%02d",hours,mins,seconds);return live?"LIVE · "+(days>0?days+"d ":"")+value:(days>0?days+"d ":"")+value;}
