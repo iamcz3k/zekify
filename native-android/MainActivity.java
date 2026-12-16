@@ -55,7 +55,7 @@ public class MainActivity extends FragmentActivity {
  private final java.util.concurrent.atomic.AtomicBoolean internetProbeInFlight=new java.util.concurrent.atomic.AtomicBoolean(false);
  private boolean appForeground=false;
  private Dialog offlineDialog;
- private final java.util.concurrent.ConcurrentHashMap<String,Long> lastKnownElapsed=new java.util.concurrent.ConcurrentHashMap<>();
+ private final java.util.concurrent.ConcurrentHashMap<String,Long> lastKnownElapsed=new java.util.concurrent.ConcurrentHashMap<>(); private final java.util.concurrent.ConcurrentHashMap<String,Long> lastKnownElapsedAt=new java.util.concurrent.ConcurrentHashMap<>();
  private ConnectivityManager.NetworkCallback networkCallback;
  private final java.util.concurrent.atomic.AtomicBoolean matchesLoading=new java.util.concurrent.atomic.AtomicBoolean(false); private int backgroundSyncAttempts=0; private boolean startupSyncActive=false,startupMatchesReady=false,startupUpdateReady=false; private final Handler startupTimeoutHandler=new Handler(Looper.getMainLooper()); private Runnable startupTimeoutTask;
  private int logoTapCount=0; private long lastLogoTap=0;
@@ -877,9 +877,10 @@ public class MainActivity extends FragmentActivity {
    }return 0L;
   }
   private String matchElapsed(JSONObject m){
-   String id=m.optString("id",String.valueOf(m.optLong("date",0)));long sec;
-   if(!hasInternetConnection()||!appForeground){Long frozen=lastKnownElapsed.get(id);if(frozen==null)return "Live";sec=frozen;}
-   else{sec=liveElapsedSeconds(m);if(sec<=0L){Long frozen=lastKnownElapsed.get(id);if(frozen!=null)sec=frozen;}if(sec<=0L)return "Live";lastKnownElapsed.put(id,sec);}
+   String id=m.optString("id",String.valueOf(m.optLong("date",0)));long now=System.currentTimeMillis();long reported=liveElapsedSeconds(m);Long previous=lastKnownElapsed.get(id),previousAt=lastKnownElapsedAt.get(id);long sec;
+   if(reported>0L){if(previous!=null&&previousAt!=null&&reported<=previous){long delta=Math.max(1L,(now-previousAt)/1000L);sec=previous+delta;}else sec=reported;lastKnownElapsed.put(id,sec);lastKnownElapsedAt.put(id,now);}
+   else if(previous!=null){sec=previous;if(previousAt!=null&&now>previousAt)sec+=Math.max(1L,(now-previousAt)/1000L);lastKnownElapsed.put(id,sec);lastKnownElapsedAt.put(id,now);}
+   else return "Live";
    long hours=sec/3600,minutes=(sec%3600)/60,seconds=sec%60;
    return hours>0?String.format(Locale.getDefault(),"%d:%02d:%02d",hours,minutes,seconds):String.format(Locale.getDefault(),"%02d:%02d",minutes,seconds);
   }
