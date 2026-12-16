@@ -1096,7 +1096,7 @@ public class MainActivity extends FragmentActivity {
   if(startupSyncActive||!startupMatchesReady||(offlineDialog!=null&&offlineDialog.isShowing()))return;
   if(m==null)return;if(selected!=null&&selected.optString("id").equals(m.optString("id")))return;
   if(selected==null)matchReturnDestination=destination;if(pendingMotionOrigin==null)pendingMotionKind="shared-x";
-  stopInlinePlayback(true);selected=m;detail=null;selectedSources=null;selectedSourceIndex=0;detailTab="overview";String cachedSourceJson=appPrefs.getString(sourceCacheKey(selectedSport,m.optString("id")),null);try{if(cachedSourceJson!=null)selectedSources=new JSONArray(cachedSourceJson);}catch(Exception ignored){selectedSources=null;}inlineLoading=selectedSources==null||selectedSources.length()==0;sourceChoicePending=false;render();
+  stopInlinePlayback(true);selected=m;detail=null;selectedSources=null;selectedSourceIndex=0;detailTab="overview";String cachedSourceJson=appPrefs.getString(sourceCacheKey(selectedSport,m.optString("id")),null);try{if(cachedSourceJson!=null)selectedSources=new JSONArray(cachedSourceJson);}catch(Exception ignored){selectedSources=null;}inlineLoading=selectedSources==null||selectedSources.length()==0;sourceChoicePending=true;render();
   refreshMatchSourcesQuietly(m,selectedSport,true);
  }
  private void retrySelectedMatch(){JSONObject current=selected;if(current==null){load();return;}selected=null;selectMatch(current);}
