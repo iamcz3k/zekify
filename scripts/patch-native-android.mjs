@@ -146,8 +146,20 @@ await cp(footballBadgesSource,footballBadgesTarget,{recursive:true,filter:(sourc
  return !name.includes(".")||/\.(webp|png|svg|json|md|txt)$/i.test(name);
 }});
 
+const launcherDrawableDir="android/app/src/main/res/drawable";
+await mkdir(launcherDrawableDir,{recursive:true});
+await writeFile(launcherDrawableDir+"/zekify_tv_launcher.xml",`<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FF6A00" android:pathData="M0,0h108v108h-108z"/>
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M24,35h60a7,7 0,0 1,7 7v28a7,7 0,0 1,-7 7h-60a7,7 0,0 1,-7 -7v-28a7,7 0,0 1,7 -7z"/>
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M42,35l-11,-11M66,35l11,-11"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M46,44l0,24l21,-12z"/>
+</vector>
+`);
 const manifestPath="android/app/src/main/AndroidManifest.xml";
 let manifest=await readFile(manifestPath,"utf8");
+manifest=manifest.replace(/<application\\b/, '<application android:icon="@drawable/zekify_tv_launcher" android:roundIcon="@drawable/zekify_tv_launcher"');
+
 if(manifest.includes('android:name=".MainActivity"')&&!manifest.match(/<activity[^>]*android:name=".MainActivity"[^>]*android:launchMode=/)){manifest=manifest.replace(/(<activity[^>]*android:name=".MainActivity"[^>]*)(>)/,'$1 android:launchMode="singleTop"$2');}
 if(!manifest.includes('android:name=".MatchReminderReceiver"')) manifest=manifest.replace("</application>",'    <receiver android:name=".MatchReminderReceiver" android:enabled="true" android:exported="false" />\n    </application>');
 if(!manifest.includes('android:name=".MatchReminderBootReceiver"')) manifest=manifest.replace("</application>",'    <receiver android:name=".MatchReminderBootReceiver" android:enabled="true" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter></receiver>\n    </application>');
