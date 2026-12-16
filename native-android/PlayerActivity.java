@@ -256,11 +256,6 @@ public class PlayerActivity extends FragmentActivity {
         return bg;
     }
 
-    private GradientDrawable sourceChipBackground(boolean active) {
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, active ? new int[]{0xff2e160d,0xff2e160d} : new int[]{0xe6242424,0xe6242424});
-        bg.setCornerRadius(dp(22));bg.setStroke(dp(1),active?0xffff6a00:0x33ffffff);return bg;
-    }
-
     private Button button(String label) {
         Button b = new Button(this);
         b.setText(label);
@@ -276,7 +271,7 @@ public class PlayerActivity extends FragmentActivity {
 
     private void build() {
         root = new FrameLayout(this);
-        root.setBackgroundColor(0xff090a0d);
+        root.setBackgroundColor(Color.BLACK);
         // The status overlay is used by every playback path, including transferred WebViews.
         // It must exist before any WebView callback or onCreate branch calls setText().
         status = new TextView(this);
@@ -303,12 +298,12 @@ public class PlayerActivity extends FragmentActivity {
         if (bufferingIndicator instanceof ProgressBar && Build.VERSION.SDK_INT >= 21) {
             ((ProgressBar) bufferingIndicator).setIndeterminateTintList(android.content.res.ColorStateList.valueOf(0xffff8a3d));
         }
-        playerView.setShutterBackgroundColor(0xff090a0d);
+        playerView.setShutterBackgroundColor(Color.BLACK);
         playerView.setOnTouchListener(new GestureSurface(true));
         root.addView(playerView, playerParams);
 
         webView = new WebView(this);
-        webView.setBackgroundColor(0xff090a0d);
+        webView.setBackgroundColor(Color.BLACK);
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         webView.setVerticalScrollBarEnabled(false);
         webView.setHorizontalScrollBarEnabled(false);
@@ -507,7 +502,7 @@ public class PlayerActivity extends FragmentActivity {
         timelinePanel = new LinearLayout(this);
         timelinePanel.setOrientation(LinearLayout.VERTICAL);
         timelinePanel.setPadding(0, 0, 0, 0);
-        timelinePanel.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,new int[]{0xc9090a0d,0x00090a0d}));
+        timelinePanel.setBackgroundColor(Color.TRANSPARENT);
         timelinePanel.setElevation(0f);
         LinearLayout timelineLabels = new LinearLayout(this);
         timelineLabels.setOrientation(LinearLayout.HORIZONTAL);
@@ -573,7 +568,7 @@ public class PlayerActivity extends FragmentActivity {
         toolbar.setOrientation(LinearLayout.HORIZONTAL);
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
         toolbar.setPadding(0, 0, 0, 0);
-        toolbar.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xd9090a0d,0x00090a0d}));
+        toolbar.setBackgroundColor(Color.TRANSPARENT);
         toolbar.setElevation(0);
         View back = iconButton("back");
         back.setContentDescription("Back to match");
@@ -596,13 +591,13 @@ public class PlayerActivity extends FragmentActivity {
                 final int index = i;
                 TextView chip = new TextView(this);
                 chip.setText(currentSourceNameFor(source, i) + (source.optBoolean("hd") ? " · HD" : ""));
-                chip.setTextColor(i == sourceIndex ? 0xffff9100 : Color.WHITE);
+                chip.setTextColor(i == sourceIndex ? Color.BLACK : Color.WHITE);
                 chip.setTextSize(11);
                 chip.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
                 chip.setGravity(Gravity.CENTER);
                 chip.setPadding(dp(13), 0, dp(13), 0);
                 chip.setMinHeight(dp(38));
-                chip.setBackground(sourceChipBackground(i == sourceIndex));
+                chip.setBackground(panel(i == sourceIndex ? 0xffff8a3d : 0xe6242424, 22));
                 LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(-2, dp(38));
                 chipParams.rightMargin = dp(7);
                 sourceItems.addView(chip, chipParams);
@@ -613,8 +608,8 @@ public class PlayerActivity extends FragmentActivity {
                     for (int j = 0; j < sourceItems.getChildCount(); j++) {
                         View child = sourceItems.getChildAt(j);
                         if (child instanceof TextView) {
-                            ((TextView) child).setTextColor(j == sourceIndex ? 0xffff9100 : Color.WHITE);
-                            child.setBackground(sourceChipBackground(j == sourceIndex));
+                            ((TextView) child).setTextColor(j == sourceIndex ? Color.BLACK : Color.WHITE);
+                            child.setBackground(panel(j == sourceIndex ? 0xffff8a3d : 0xe6242424, 22));
                         }
                     }
                     scheduleControlsHide();
@@ -641,7 +636,7 @@ public class PlayerActivity extends FragmentActivity {
         playbackControls.setOrientation(LinearLayout.HORIZONTAL);
         playbackControls.setGravity(Gravity.CENTER);
         playbackControls.setPadding(dp(4), dp(4), dp(4), dp(4));
-        playbackControls.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,new int[]{0xd9090a0d,0x00090a0d}));
+        playbackControls.setBackgroundColor(Color.TRANSPARENT);
         muteButton = playerIconButton("volume_up", "Mute sound");
         playbackControls.addView(muteButton, new LinearLayout.LayoutParams(dp(38), dp(44)));
         muteButton.setOnClickListener(v -> toggleMute());
@@ -775,8 +770,8 @@ public class PlayerActivity extends FragmentActivity {
             for(int j=0;j<strip.getChildCount();j++) {
                 View chip=strip.getChildAt(j);
                 if(chip instanceof TextView) {
-                    ((TextView)chip).setTextColor(j==sourceIndex?0xffff9100:Color.WHITE);
-                    chip.setBackground(sourceChipBackground(j==sourceIndex));
+                    ((TextView)chip).setTextColor(j==sourceIndex?Color.BLACK:Color.WHITE);
+                    chip.setBackground(panel(j==sourceIndex?0xffff8a3d:0xe6242424,22));
                     if(j==sourceIndex) ((HorizontalScrollView)child).smoothScrollTo(chip.getLeft(),0);
                 }
             }
