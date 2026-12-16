@@ -610,7 +610,7 @@ public class MainActivity extends FragmentActivity {
   final String sport=selectedSport;
   if(!hasInternetConnection()){
    internetReachable=false;matchesLoading.set(false);matchesError="";
-   if(matches.isEmpty())restoreCachedMatches(sport);
+   if(startupSyncActive){matches.clear();}else if(matches.isEmpty())restoreCachedMatches(sport);
    startupMatchesReady=true;maybeFinishStartupSync();
    if(matches.isEmpty())showOfflineGate();
    else{selectDefaultTabForMatches();renderLeagues();if("discover".equals(destination))refreshDiscoverResults();else render();}
