@@ -107,7 +107,7 @@ public class MainActivity extends FragmentActivity {
   ZekifyDndController.recoverAfterProcessDeath(this);
   try{castContext=CastContext.getSharedInstance(this);castContext.getSessionManager().addSessionManagerListener(castSessionListener,CastSession.class);castSession=castContext.getSessionManager().getCurrentCastSession();}catch(Exception ignored){castContext=null;}
   if(Build.VERSION.SDK_INT>=33){predictiveBackCallback=this::handleBackNavigation;getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,predictiveBackCallback);}
-  appPrefs=getSharedPreferences("zekify_cache",MODE_PRIVATE);restoreCachedMatches(selectedSport);if(!appPrefs.getBoolean("follows_removed_v381",false)){getSharedPreferences("zekify_favourites",MODE_PRIVATE).edit().clear().apply();appPrefs.edit().remove("followed_match_ids").putBoolean("follows_removed_v381",true).apply();}installCrashRecorder();startFreezeWatchdog();dataUsageIo.execute(this::recordPreviousAnrIfPresent);pendingMatchId=getIntent().getStringExtra("matchId")==null?"":getIntent().getStringExtra("matchId");configureTransparentSystemNavigation();createReminderChannel();LiveSourcePrefetch.schedule(this);home();applySettings();showStartupSplash();registerNetworkRecovery();verifyInternetAccess();
+  appPrefs=getSharedPreferences("zekify_cache",MODE_PRIVATE);restoreCachedMatches(selectedSport);selectDefaultTabForMatches();if(!appPrefs.getBoolean("follows_removed_v381",false)){getSharedPreferences("zekify_favourites",MODE_PRIVATE).edit().clear().apply();appPrefs.edit().remove("followed_match_ids").putBoolean("follows_removed_v381",true).apply();}installCrashRecorder();startFreezeWatchdog();dataUsageIo.execute(this::recordPreviousAnrIfPresent);pendingMatchId=getIntent().getStringExtra("matchId")==null?"":getIntent().getStringExtra("matchId");configureTransparentSystemNavigation();createReminderChannel();LiveSourcePrefetch.schedule(this);home();applySettings();showStartupSplash();registerNetworkRecovery();verifyInternetAccess();
  }
  private void configureTransparentSystemNavigation(){
   Window window=getWindow();
@@ -717,7 +717,7 @@ public class MainActivity extends FragmentActivity {
   private void selectSport(String sport){
   if(sport==null||sport.equals(selectedSport))return;
   selectedSport=sport;matchesGeneration++;matchesLoading.set(false);matchesError="";query="";league="All";selected=null;detail=null;selectedSources=null;
-  matches.clear();restoreCachedMatches(sport);
+  matches.clear();restoreCachedMatches(sport);selectDefaultTabForMatches();
   if(sportTitle!=null)sportTitle.setText(sportLabel());renderSports();renderLeagues();if("discover".equals(destination))refreshDiscoverResults();else render();
   if(!setting("reduce_motion",false)&&content!=null){content.setAlpha(.65f);content.animate().alpha(1f).setDuration(150).start();}
   if(matches.isEmpty()||fixtureCacheIsStale(sport))load();
