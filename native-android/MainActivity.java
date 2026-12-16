@@ -73,7 +73,7 @@ public class MainActivity extends FragmentActivity {
  private final ArrayList<JSONObject> matches=new ArrayList<>();
 
  private LinearLayout root,content,leagueRow;
- private int systemBottomInset=0;
+ private int systemBottomInset=0,systemTopInset=0;
  private FrameLayout motionHost;
  private ScrollView matchesScroll;
  private EditText search;
@@ -118,10 +118,11 @@ public class MainActivity extends FragmentActivity {
   if(Build.VERSION.SDK_INT>=29){window.setNavigationBarContrastEnforced(false);window.setStatusBarContrastEnforced(false);}
   if(Build.VERSION.SDK_INT>=28)window.setNavigationBarDividerColor(Color.TRANSPARENT);
   View decor=window.getDecorView();
-  decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+  decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
   androidx.core.view.WindowInsetsControllerCompat controller=androidx.core.view.WindowCompat.getInsetsController(window,decor);
-  if(controller!=null)controller.setAppearanceLightNavigationBars(false);
+  if(controller!=null){controller.setAppearanceLightStatusBars(false);controller.setAppearanceLightNavigationBars(false);}
  }
+ private void applyStatusBarInset(View screen,int topDelta){if(screen==null||topDelta==0||!(screen instanceof ViewGroup))return;ViewGroup group=(ViewGroup)screen;if(group.getChildCount()==0)return;View header=group.getChildAt(0);header.setPadding(header.getPaddingLeft(),Math.max(0,header.getPaddingTop()+topDelta),header.getPaddingRight(),header.getPaddingBottom());}
  private void updateBottomNavigationInsets(View parent){
   if(parent==null)return;
   if("zekify-bottom-navigation".equals(parent.getTag())&&parent.getLayoutParams() instanceof FrameLayout.LayoutParams){
@@ -353,7 +354,7 @@ public class MainActivity extends FragmentActivity {
    motionHost=new FrameLayout(this);motionHost.setBackgroundColor(BG);motionHost.setClipChildren(true);motionHost.setClipToPadding(true);
    if(first!=null){contentRoot.removeView(first);if(first.getParent() instanceof ViewGroup)((ViewGroup)first.getParent()).removeView(first);motionHost.addView(first,new FrameLayout.LayoutParams(-1,-1));}
    setContentView(motionHost);
-   androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(motionHost,(v,insets)->{androidx.core.graphics.Insets status=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars());androidx.core.graphics.Insets navigation=insets.getInsetsIgnoringVisibility(androidx.core.view.WindowInsetsCompat.Type.navigationBars());systemBottomInset=navigation.bottom;v.setPadding(v.getPaddingLeft(),status.top,v.getPaddingRight(),0);updateBottomNavigationInsets(v);return insets;});
+   androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(motionHost,(v,insets)->{androidx.core.graphics.Insets status=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars());androidx.core.graphics.Insets navigation=insets.getInsetsIgnoringVisibility(androidx.core.view.WindowInsetsCompat.Type.navigationBars());int topDelta=status.top-systemTopInset;systemTopInset=status.top;systemBottomInset=navigation.bottom;if(topDelta!=0&&v instanceof ViewGroup&&((ViewGroup)v).getChildCount()>0)applyStatusBarInset(((ViewGroup)v).getChildAt(((ViewGroup)v).getChildCount()-1),topDelta);v.setPadding(v.getPaddingLeft(),0,v.getPaddingRight(),0);updateBottomNavigationInsets(v);return insets;});
    androidx.core.view.ViewCompat.requestApplyInsets(motionHost);
   }
   for(int i=motionHost.getChildCount()-2;i>=0;i--){View stale=motionHost.getChildAt(i);stale.animate().setListener(null);stale.animate().cancel();motionHost.removeViewAt(i);}
@@ -361,7 +362,7 @@ public class MainActivity extends FragmentActivity {
   if(outgoing==screen)return;
   if(outgoing!=null){outgoing.animate().setListener(null);outgoing.animate().cancel();outgoing.setAlpha(1f);outgoing.setTranslationX(0f);outgoing.setTranslationY(0f);outgoing.setScaleX(1f);outgoing.setScaleY(1f);}
   if(screen.getParent() instanceof ViewGroup)((ViewGroup)screen.getParent()).removeView(screen);
-  screen.setBackgroundColor(BG);
+  screen.setBackgroundColor(BG);applyStatusBarInset(screen,systemTopInset);
   boolean matchOpen="match-open".equals(motion),matchBack="match-back".equals(motion);long duration=reduce?120L:(matchOpen||matchBack?260L:220L);
   screen.setAlpha(outgoing==null?1f:0f);screen.setTranslationX(outgoing==null||reduce||matchOpen||matchBack?0f:dp(12));screen.setTranslationY(outgoing==null||reduce?0f:(matchOpen?dp(16):matchBack?dp(12):dp(8)));screen.setScaleX(outgoing==null||reduce?1f:.98f);screen.setScaleY(outgoing==null||reduce?1f:.98f);
   motionHost.addView(screen,new FrameLayout.LayoutParams(-1,-1));androidx.core.view.ViewCompat.requestApplyInsets(motionHost);updateBottomNavigationInsets(motionHost);if(outgoing==null)return;
@@ -422,14 +423,14 @@ public class MainActivity extends FragmentActivity {
     glass.setColors(new int[]{0xE014171F,0xE014171F,0xE014171F});glass.setOrientation(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM);glass.setCornerRadius(dp(30));glass.setStroke(dp(1),0x1fffffff);
     bar.setBackground(glass);bar.setElevation(dp(12));bar.setClipToOutline(true);pad(bar,5,4,5,4);
     LinearLayout items=row();items.setGravity(Gravity.CENTER);bar.addView(items,new LinearLayout.LayoutParams(-1,dp(62)));
-    String[][] destinations={{"home","Home","home"},{"discover","Discover","compass"},{"categories","Categories","broadcast"},{"schedule","Schedule","calendar"},{"livescore","LiveScore","activity"}};
+    String[][] destinations={{"home","Home","home"},{"discover","Discover","compass"},{"schedule","Schedule","calendar"},{"livescore","LiveScore","activity"}};
     for(String[] item:destinations){boolean selectedTab=item[0].equals(active);LinearLayout cell=col();cell.setGravity(Gravity.CENTER);
      cell.setBackground(ripple(selectedTab?0x1fff7a1a:Color.TRANSPARENT,24));pad(cell,dp(2),dp(2),dp(2),dp(1));if(selectedTab){cell.setAlpha(.72f);cell.setScaleX(.94f);cell.setScaleY(.94f);cell.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(240L).setInterpolator(new android.view.animation.PathInterpolator(.2f,0f,0f,1f)).start();}
      if("livescore".equals(item[0])){ImageView liveMark=new ImageView(this);liveMark.setScaleType(ImageView.ScaleType.FIT_CENTER);cell.addView(liveMark,new LinearLayout.LayoutParams(dp(21),dp(21)));loadLiveScoreMark(liveMark);}
      else{NativeIcon glyph=new NativeIcon(this,item[2],selectedTab?ORANGE:TEXT_SECONDARY);glyph.setClickable(false);cell.addView(glyph,new LinearLayout.LayoutParams(dp(21),dp(21)));}
      if(selectedTab){TextView label=txt(item[1],9,Color.WHITE,true);label.setGravity(Gravity.CENTER);label.setMaxLines(1);label.setIncludeFontPadding(false);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(3);cell.addView(label,lp);}
      LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(56),1);cp.setMargins(dp(2),0,dp(2),0);items.addView(cell,cp);
-     cell.setOnClickListener(v->{if("livescore".equals(item[0]))startActivity(new Intent(this,LiveScoreActivity.class));else if("categories".equals(item[0]))startActivity(new Intent(this,IPTVActivity.class));else showDestination(item[0]);});
+     cell.setOnClickListener(v->{if("livescore".equals(item[0]))startActivity(new Intent(this,LiveScoreActivity.class));else showDestination(item[0]);});
     }return bar;
    }
   private void loadLiveScoreMark(ImageView target){
