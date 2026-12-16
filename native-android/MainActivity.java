@@ -195,15 +195,15 @@ public class MainActivity extends FragmentActivity {
   if(isFinishing()||isDestroyed()||(offlineDialog!=null&&offlineDialog.isShowing()))return;
   if(startupDialog!=null&&startupDialog.isShowing()){startupDialog.dismiss();startupDialog=null;}
   offlineDialog=new Dialog(this);offlineDialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-  FrameLayout page=new FrameLayout(this);page.setBackgroundColor(Color.BLACK);
-  LinearLayout body=col();body.setGravity(Gravity.CENTER);pad(body,28,24,28,24);
+  FrameLayout page=new FrameLayout(this);GradientDrawable offlineBackdrop=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff25202b,0xff111722,0xff080a0f});offlineBackdrop.setGradientType(GradientDrawable.RADIAL_GRADIENT);offlineBackdrop.setGradientCenter(.5f,.35f);offlineBackdrop.setGradientRadius(dp(620));page.setBackground(offlineBackdrop);View offlineGlow=new View(this);GradientDrawable offlineGlowDrawable=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0x35ff7a24,0x00ff7a24});offlineGlowDrawable.setGradientType(GradientDrawable.RADIAL_GRADIENT);offlineGlowDrawable.setGradientCenter(.5f,.5f);offlineGlowDrawable.setGradientRadius(dp(210));FrameLayout.LayoutParams glowP=new FrameLayout.LayoutParams(dp(360),dp(360),Gravity.TOP|Gravity.CENTER_HORIZONTAL);glowP.topMargin=dp(45);page.addView(offlineGlow,glowP);
+  LinearLayout body=col();body.setGravity(Gravity.CENTER);pad(body,24,26,24,26);GradientDrawable offlinePanel=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xee202632,0xf20f131b});offlinePanel.setCornerRadius(dp(26));offlinePanel.setStroke(dp(1),0x33ffffff);body.setBackground(offlinePanel);
   FrameLayout.LayoutParams bp=new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER);page.addView(body,bp);
   ImageView offlineArt=new ImageView(this);int offlineArtId=getResources().getIdentifier("zekify_illustration_offline","drawable",getPackageName());if(offlineArtId!=0)offlineArt.setImageResource(offlineArtId);else offlineArt.setImageDrawable(null);offlineArt.setScaleType(ImageView.ScaleType.FIT_CENTER);body.addView(offlineArt,new LinearLayout.LayoutParams(dp(144),dp(144)));android.animation.ObjectAnimator pulse=android.animation.ObjectAnimator.ofFloat(offlineArt,"scaleX",.97f,1.03f);android.animation.ObjectAnimator pulseY=android.animation.ObjectAnimator.ofFloat(offlineArt,"scaleY",.97f,1.03f);android.animation.AnimatorSet offlineMotion=new android.animation.AnimatorSet();offlineMotion.playTogether(pulse,pulseY);offlineMotion.setDuration(1700L);offlineMotion.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());pulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);pulse.setRepeatMode(android.animation.ValueAnimator.REVERSE);pulseY.setRepeatCount(android.animation.ValueAnimator.INFINITE);pulseY.setRepeatMode(android.animation.ValueAnimator.REVERSE);offlineMotion.start();
   TextView brand=txt("ZEKIFY TV",20,Color.WHITE,true);brand.setLetterSpacing(.18f);brand.setGravity(Gravity.CENTER);LinearLayout.LayoutParams brandP=new LinearLayout.LayoutParams(-1,-2);brandP.topMargin=dp(17);body.addView(brand,brandP);
   TextView title=txt("You're offline",19,Color.WHITE,true);title.setGravity(Gravity.CENTER);LinearLayout.LayoutParams titleP=new LinearLayout.LayoutParams(-1,-2);titleP.topMargin=dp(34);body.addView(title,titleP);
   TextView note=txt("Connect to Wi-Fi or mobile data to continue. Zekify TV will unlock automatically once your connection is back.",12,MUTED,false);note.setGravity(Gravity.CENTER);LinearLayout.LayoutParams noteP=new LinearLayout.LayoutParams(-1,-2);noteP.topMargin=dp(9);body.addView(note,noteP);
-  TextView refresh=txt("Refresh connection",13,Color.WHITE,true);refresh.setGravity(Gravity.CENTER);refresh.setBackground(ripple(ORANGE,14));LinearLayout.LayoutParams refreshP=new LinearLayout.LayoutParams(-1,dp(50));refreshP.topMargin=dp(26);body.addView(refresh,refreshP);refresh.setOnClickListener(v->{if(hasInternetConnection()){offlineDialog.dismiss();offlineDialog=null;internetReachable=true;load();}else Toast.makeText(this,"Still offline. Check your connection.",Toast.LENGTH_SHORT).show();});
-  TextView wifi=txt("Open Wi-Fi settings",12,Color.WHITE,true);wifi.setGravity(Gravity.CENTER);wifi.setBackground(ripple(PANEL,14));LinearLayout.LayoutParams wifiP=new LinearLayout.LayoutParams(-1,dp(46));wifiP.topMargin=dp(9);body.addView(wifi,wifiP);wifi.setOnClickListener(v->{try{startActivity(new Intent(android.provider.Settings.ACTION_WIFI_SETTINGS));}catch(Exception e){startActivity(new Intent(android.provider.Settings.ACTION_WIRELESS_SETTINGS));}});
+  TextView refresh=txt("Refresh connection",13,Color.WHITE,true);refresh.setGravity(Gravity.CENTER);refresh.setBackground(solarEmber(14));LinearLayout.LayoutParams refreshP=new LinearLayout.LayoutParams(-1,dp(50));refreshP.topMargin=dp(26);body.addView(refresh,refreshP);refresh.setOnClickListener(v->{if(hasInternetConnection()){offlineDialog.dismiss();offlineDialog=null;internetReachable=true;load();}else Toast.makeText(this,"Still offline. Check your connection.",Toast.LENGTH_SHORT).show();});
+  TextView wifi=txt("Open Wi-Fi settings",12,Color.WHITE,true);wifi.setGravity(Gravity.CENTER);GradientDrawable wifiSurface=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff242a36,0xff151a23});wifiSurface.setCornerRadius(dp(14));wifiSurface.setStroke(dp(1),0x26ffffff);wifi.setBackground(wifiSurface);LinearLayout.LayoutParams wifiP=new LinearLayout.LayoutParams(-1,dp(46));wifiP.topMargin=dp(9);body.addView(wifi,wifiP);wifi.setOnClickListener(v->{try{startActivity(new Intent(android.provider.Settings.ACTION_WIFI_SETTINGS));}catch(Exception e){startActivity(new Intent(android.provider.Settings.ACTION_WIRELESS_SETTINGS));}});
   TextView data=txt("Open mobile data settings",12,Color.WHITE,true);data.setGravity(Gravity.CENTER);data.setBackground(ripple(PANEL,14));LinearLayout.LayoutParams dataP=new LinearLayout.LayoutParams(-1,dp(46));dataP.topMargin=dp(8);body.addView(data,dataP);data.setOnClickListener(v->openMobileDataSettings());
   offlineDialog.setContentView(page);offlineDialog.setCancelable(false);offlineDialog.setOnDismissListener(dialog->offlineMotion.cancel());offlineDialog.show();Window w=offlineDialog.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setLayout(-1,-1);w.setStatusBarColor(BG);w.setNavigationBarColor(BG);}
  }
@@ -423,14 +423,14 @@ public class MainActivity extends FragmentActivity {
     glass.setColors(new int[]{0xE014171F,0xE014171F,0xE014171F});glass.setOrientation(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM);glass.setCornerRadius(dp(30));glass.setStroke(dp(1),0x1fffffff);
     bar.setBackground(glass);bar.setElevation(dp(12));bar.setClipToOutline(true);pad(bar,5,4,5,4);
     LinearLayout items=row();items.setGravity(Gravity.CENTER);bar.addView(items,new LinearLayout.LayoutParams(-1,dp(62)));
-    String[][] destinations={{"home","Home","home"},{"discover","Discover","compass"},{"categories","Categories","broadcast"},{"schedule","Schedule","calendar"},{"livescore","LiveScore","activity"}};
+    String[][] destinations={{"home","Home","home"},{"discover","Discover","compass"},{"schedule","Schedule","calendar"},{"livescore","LiveScore","activity"}};
     for(String[] item:destinations){boolean selectedTab=item[0].equals(active);LinearLayout cell=col();cell.setGravity(Gravity.CENTER);
      cell.setBackground(ripple(selectedTab?0x1fff7a1a:Color.TRANSPARENT,24));pad(cell,dp(2),dp(2),dp(2),dp(1));if(selectedTab){cell.setAlpha(.72f);cell.setScaleX(.94f);cell.setScaleY(.94f);cell.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(240L).setInterpolator(new android.view.animation.PathInterpolator(.2f,0f,0f,1f)).start();}
      if("livescore".equals(item[0])){ImageView liveMark=new ImageView(this);liveMark.setScaleType(ImageView.ScaleType.FIT_CENTER);cell.addView(liveMark,new LinearLayout.LayoutParams(dp(21),dp(21)));loadLiveScoreMark(liveMark);}
      else{NativeIcon glyph=new NativeIcon(this,item[2],selectedTab?ORANGE:TEXT_SECONDARY);glyph.setClickable(false);cell.addView(glyph,new LinearLayout.LayoutParams(dp(21),dp(21)));}
      if(selectedTab){TextView label=txt(item[1],9,Color.WHITE,true);label.setGravity(Gravity.CENTER);label.setMaxLines(1);label.setIncludeFontPadding(false);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(3);cell.addView(label,lp);}
      LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(56),1);cp.setMargins(dp(2),0,dp(2),0);items.addView(cell,cp);
-     cell.setOnClickListener(v->{if("livescore".equals(item[0]))startActivity(new Intent(this,LiveScoreActivity.class));else if("categories".equals(item[0]))startActivity(new Intent(this,IPTVActivity.class));else showDestination(item[0]);});
+     cell.setOnClickListener(v->{if("livescore".equals(item[0]))startActivity(new Intent(this,LiveScoreActivity.class));else showDestination(item[0]);});
     }return bar;
    }
   private void loadLiveScoreMark(ImageView target){
@@ -617,22 +617,42 @@ public class MainActivity extends FragmentActivity {
   throw last==null?new IOException("Request failed"):last;
  }
  private void load(){
-  if(!hasInternetConnection()){internetReachable=false;showOfflineGate();return;}internetReachable=true;
-  final int generation=++matchesGeneration;final String sport=selectedSport;matchesLoading.set(true);matchesError="";if("home".equals(destination))render();else if("discover".equals(destination))refreshDiscoverResults();inlineNetworkHandler.postDelayed(()->{if(generation==matchesGeneration&&matchesLoading.get()&&!isFinishing()&&!isDestroyed()){startupMatchesReady=true;maybeFinishStartupSync();if(!matches.isEmpty())Toast.makeText(this,"Showing saved matches while syncing the latest fixtures…",Toast.LENGTH_SHORT).show();if("discover".equals(destination))refreshDiscoverResults();else render();}},6500L);
+  if(!hasInternetConnection()){internetReachable=false;matches.clear();matchesLoading.set(false);matchesError="";startupMatchesReady=true;maybeFinishStartupSync();showOfflineGate();return;}
+  internetReachable=true;
+  final int generation=++matchesGeneration;final String sport=selectedSport;
+  matches.clear();matchesLoading.set(true);matchesError="";
+  if("home".equals(destination))render();else if("discover".equals(destination))refreshDiscoverResults();
   apiIo.execute(()->{
    try{
-    String cached=appPrefs.getString("matches_json_"+sport,"");
-    if(!cached.isEmpty()){try{JSONArray cachedArray=new JSONArray(cached);ArrayList<JSONObject> cachedMatches=new ArrayList<>();for(int i=0;i<cachedArray.length();i++)cachedMatches.add(cachedArray.getJSONObject(i));runOnUiThread(()->{if(generation==matchesGeneration&&matches.isEmpty()){matches.clear();matches.addAll(cachedMatches);selectDefaultTabForMatches();renderLeagues();if("discover".equals(destination))refreshDiscoverResults();else render();}});}catch(Exception ignored){}}
     JSONObject p=request("/api/public/football-streams?mode=matches&sport="+URLEncoder.encode(sport,"UTF-8"));
-    JSONArray a=p.optJSONArray("data");if(a==null){JSONObject nested=p.optJSONObject("data");if(nested!=null){a=nested.optJSONArray("matches");if(a==null)a=nested.optJSONArray("events");if(a==null)a=nested.optJSONArray("fixtures");if(a==null)a=nested.optJSONArray("results");}if(a==null)a=p.optJSONArray("matches");if(a==null)a=p.optJSONArray("events");if(a==null)a=p.optJSONArray("fixtures");if(a==null)a=p.optJSONArray("results");if(a==null){JSONObject payload=p.optJSONObject("payload");if(payload!=null){a=payload.optJSONArray("matches");if(a==null)a=payload.optJSONArray("events");if(a==null)a=payload.optJSONArray("fixtures");}}}if(a==null)throw new Exception(firstNonEmpty(p,"message","error","detail").isEmpty()?"No match list was returned for "+sport:firstNonEmpty(p,"message","error","detail"));if(p.has("success")&&!p.optBoolean("success")&&!p.optBoolean("ok")&&a.length()==0)throw new Exception(firstNonEmpty(p,"message","error","detail").isEmpty()?"The sports feed returned no matches":firstNonEmpty(p,"message","error","detail"));
-    ArrayList<JSONObject> fresh=new ArrayList<>();for(int i=0;i<a.length();i++)fresh.add(a.getJSONObject(i));
-    appPrefs.edit().putString("matches_json_"+sport,a.toString()).putLong("matches_cached_at_"+sport,System.currentTimeMillis()).apply();
-    backgroundSyncAttempts=0;runOnUiThread(()->{if(generation!=matchesGeneration)return;matchesLoading.set(false);matchesError="";matches.clear();matches.addAll(fresh);selectDefaultTabForMatches();renderLeagues();if("discover".equals(destination))refreshDiscoverResults();else render();openPendingMatchIfAvailable();startupMatchesReady=true;maybeFinishStartupSync();});
+    JSONArray a=p.optJSONArray("data");
+    if(a==null){
+     JSONObject nested=p.optJSONObject("data");
+     if(nested!=null){a=nested.optJSONArray("matches");if(a==null)a=nested.optJSONArray("events");if(a==null)a=nested.optJSONArray("fixtures");if(a==null)a=nested.optJSONArray("results");}
+     if(a==null)a=p.optJSONArray("matches");if(a==null)a=p.optJSONArray("events");if(a==null)a=p.optJSONArray("fixtures");if(a==null)a=p.optJSONArray("results");
+     if(a==null){JSONObject payload=p.optJSONObject("payload");if(payload!=null){a=payload.optJSONArray("matches");if(a==null)a=payload.optJSONArray("events");if(a==null)a=payload.optJSONArray("fixtures");}}
+    }
+    if(a==null)throw new IOException(firstNonEmpty(p,"message","error","detail").isEmpty()?"No fresh match list was returned for "+sport:firstNonEmpty(p,"message","error","detail"));
+    if(p.has("success")&&!p.optBoolean("success")&&!p.optBoolean("ok"))throw new IOException(firstNonEmpty(p,"message","error","detail").isEmpty()?"The sports feed did not return a successful response":firstNonEmpty(p,"message","error","detail"));
+    ArrayList<JSONObject> fresh=new ArrayList<>();for(int i=0;i<a.length();i++){JSONObject item=a.optJSONObject(i);if(item!=null)fresh.add(item);}
+    backgroundSyncAttempts=0;
+    runOnUiThread(()->{
+     if(generation!=matchesGeneration||isFinishing()||isDestroyed())return;
+     matchesLoading.set(false);matchesError="";matches.clear();matches.addAll(fresh);
+     selectDefaultTabForMatches();renderLeagues();
+     if("discover".equals(destination))refreshDiscoverResults();else render();
+     startupMatchesReady=true;maybeFinishStartupSync();openPendingMatchIfAvailable();
+    });
    }catch(Exception e){
-    recordBug("MATCH_LOAD_"+sport,e,null);String failure=e.getMessage()==null?"Network request failed":e.getMessage();String cached=appPrefs.getString("matches_json_"+sport,"");ArrayList<JSONObject> fallback=new ArrayList<>();
-    try{JSONArray a=new JSONArray(cached);for(int i=0;i<a.length();i++)fallback.add(a.getJSONObject(i));}catch(Exception ignored){}
-    runOnUiThread(()->{if(generation!=matchesGeneration)return;matchesLoading.set(false);matchesError=fallback.isEmpty()?failure:"";startupMatchesReady=true;maybeFinishStartupSync();if(!fallback.isEmpty()){matches.clear();matches.addAll(fallback);selectDefaultTabForMatches();renderLeagues();if("discover".equals(destination))refreshDiscoverResults();else render();openPendingMatchIfAvailable();Toast.makeText(this,"Showing saved "+sport+" matches. Refresh when connected.",Toast.LENGTH_SHORT).show();}else if("discover".equals(destination)){refreshDiscoverResults();}else if(content!=null){content.removeAllViews();TextView err=txt("Unable to load "+sport+" matches. Tap to retry.",14,Color.WHITE,false);pad(err,12,25,12,25);err.setOnClickListener(v->load());content.addView(err);}});
-    if(backgroundSyncAttempts<3&&appForeground&&hasInternetConnection()){int retryDelay=15000*(++backgroundSyncAttempts);inlineNetworkHandler.postDelayed(()->{if(!isFinishing()&&!isDestroyed()&&appForeground&&hasInternetConnection())load();},retryDelay);}
+    recordBug("MATCH_LOAD_"+sport,e,null);
+    String failure=e.getMessage()==null?"The latest matches could not be loaded":e.getMessage();
+    runOnUiThread(()->{
+     if(generation!=matchesGeneration||isFinishing()||isDestroyed())return;
+     matchesLoading.set(false);matches.clear();matchesError=failure;
+     startupMatchesReady=true;maybeFinishStartupSync();internetReachable=false;
+     if("discover".equals(destination))refreshDiscoverResults();else render();
+     showOfflineGate();
+    });
    }
   });
  }
@@ -951,8 +971,8 @@ public class MainActivity extends FragmentActivity {
  }
  private void showBadge(FrameLayout frame,Bitmap bitmap,String expectedUrl){
   if(bitmap==null||frame==null||!expectedUrl.equals(frame.getTag()))return;
-  frame.removeAllViews();ImageView image=new ImageView(this);image.setImageBitmap(bitmap);image.setScaleType(ImageView.ScaleType.FIT_CENTER);image.setAdjustViewBounds(true);image.setPadding(dp(3),dp(3),dp(3),dp(3));image.setBackgroundColor(Color.TRANSPARENT);image.setAlpha(0f);
-  frame.addView(image,new FrameLayout.LayoutParams(-1,-1));frame.setClipToOutline(true);image.animate().alpha(1f).setDuration(140L).start();
+  ImageView image=new ImageView(this);image.setImageBitmap(bitmap);image.setScaleType(ImageView.ScaleType.FIT_CENTER);image.setAdjustViewBounds(true);image.setPadding(dp(3),dp(3),dp(3),dp(3));image.setBackgroundColor(Color.TRANSPARENT);image.setAlpha(0f);
+  View placeholder=frame.getChildCount()>0?frame.getChildAt(0):null;frame.addView(image,new FrameLayout.LayoutParams(-1,-1));frame.setClipToOutline(true);image.animate().alpha(1f).setDuration(180L).withEndAction(()->{if(placeholder!=null&&placeholder.getParent()==frame)frame.removeView(placeholder);}).start();
  }
  private String date(long v){if(v<=0)return "Kickoff TBC";return new java.text.SimpleDateFormat("EEE, d MMM · HH:mm",Locale.getDefault()).format(new Date(v));}
  private String timerText(long kickoff,boolean live){long now=System.currentTimeMillis();long diff=live?Math.max(0,now-kickoff):Math.max(0,kickoff-now);long sec=diff/1000;long days=sec/86400;long hours=(sec%86400)/3600;long mins=(sec%3600)/60;long seconds=sec%60;String value=String.format(Locale.getDefault(),"%02d:%02d:%02d",hours,mins,seconds);return live?"LIVE · "+(days>0?days+"d ":"")+value:(days>0?days+"d ":"")+value;}
@@ -992,14 +1012,12 @@ public class MainActivity extends FragmentActivity {
  private void renderAndStartInlineSource(int index){final JSONObject match=selected;final JSONArray sources=selectedSources;if(match==null||sources==null||index<0||index>=sources.length())return;sourceChoicePending=false;render();inlineNetworkHandler.postDelayed(()->{if(!isFinishing()&&!isDestroyed()&&selected==match&&selectedSources==sources)startInlineSource(index);},120L);}
  private void openSelectedMatchSources(){if(selectedSources==null||selectedSources.length()==0)return;selectedSourceIndex=preferredSourceIndex(selectedSources,selected);if(selectedSources.length()>1){sourceChoicePending=true;showMatchSourcePicker();}else{rememberSelectedSource(0);renderAndStartInlineSource(0);}}
  private void selectMatch(JSONObject m){
+  if(startupSyncActive||!startupMatchesReady||(offlineDialog!=null&&offlineDialog.isShowing()))return;
   if(m==null)return;if(selected!=null&&selected.optString("id").equals(m.optString("id")))return;
   if(selected==null)matchReturnDestination=destination;if(pendingMotionOrigin==null)pendingMotionKind="shared-x";
   stopInlinePlayback(true);selected=m;detail=null;selectedSources=null;selectedSourceIndex=0;detailTab="overview";
-  JSONObject cached=readCachedMatchDetail(selectedSport,m.optString("id"));JSONArray cachedSources=cached==null?null:cached.optJSONArray("sources");
-  boolean hasCached=cachedSources!=null&&cachedSources.length()>0;detail=cached;selectedSources=cachedSources;inlineLoading=!hasCached;sourceChoicePending=hasCached;
-  if(hasCached)openSelectedMatchSources();
-  else { sourceChoicePending=false; render(); }
-  refreshMatchSourcesQuietly(m,selectedSport,!hasCached);
+  inlineLoading=true;sourceChoicePending=false;render();
+  refreshMatchSourcesQuietly(m,selectedSport,true);
  }
  private void retrySelectedMatch(){JSONObject current=selected;if(current==null){load();return;}selected=null;selectMatch(current);}
  private View buildInlinePlayer(){
