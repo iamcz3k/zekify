@@ -1546,7 +1546,7 @@ public class MainActivity extends FragmentActivity {
     case "home":p.moveTo(3,11);p.lineTo(12,4);p.lineTo(21,11);p.moveTo(5,10);p.lineTo(5,20);p.lineTo(19,20);p.lineTo(19,10);p.moveTo(10,20);p.lineTo(10,14);p.lineTo(14,14);p.lineTo(14,20);canvas.drawPath(p,paint);break;
     case "compass":canvas.drawCircle(12,12,9,paint);p.moveTo(15.5f,8.5f);p.lineTo(13,13);p.lineTo(8.5f,15.5f);p.lineTo(11,11);p.close();canvas.drawPath(p,paint);break;
     case "activity":p.moveTo(2,13);p.lineTo(7,13);p.lineTo(10,6);p.lineTo(14,18);p.lineTo(17,11);p.lineTo(22,11);canvas.drawPath(p,paint);break;
-    case "user":canvas.drawCircle(12,8,4,paint);p.moveTo(4,21);p.cubicTo(4,14,20,14,20,21);canvas.drawPath(p,paint);break;
+    case "profile":case "user":canvas.drawCircle(12,8,4,paint);p.moveTo(4,21);p.cubicTo(4,14,20,14,20,21);canvas.drawPath(p,paint);break;
     case "menu":p.moveTo(4,6);p.lineTo(20,6);p.moveTo(4,12);p.lineTo(20,12);p.moveTo(4,18);p.lineTo(20,18);canvas.drawPath(p,paint);break;
     case "search":canvas.drawCircle(10.5f,10.5f,6.5f,paint);p.moveTo(15.5f,15.5f);p.lineTo(21,21);canvas.drawPath(p,paint);break;
     case "details":canvas.drawCircle(12,12,9,paint);canvas.drawLine(12,11,12,17,paint);paint.setStyle(Paint.Style.FILL);canvas.drawCircle(12,7,1.2f,paint);break;
