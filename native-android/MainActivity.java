@@ -315,7 +315,7 @@ public class MainActivity extends FragmentActivity {
  private void setAnimatedScreen(View screen){
   if(screen==null)return;
   pendingMotionOrigin=null;
-  pendingMotionKind="shared-x";
+  String motion=pendingMotionKind;pendingMotionKind="fade-through";
   boolean reduce=setting("reduce_motion",false);
   if(getWindow()!=null)getWindow().setBackgroundDrawable(new ColorDrawable(BG));
   if(motionHost==null){
@@ -333,16 +333,14 @@ public class MainActivity extends FragmentActivity {
   if(outgoing!=null){outgoing.animate().setListener(null);outgoing.animate().cancel();outgoing.setAlpha(1f);outgoing.setTranslationX(0f);outgoing.setTranslationY(0f);outgoing.setScaleX(1f);outgoing.setScaleY(1f);}
   if(screen.getParent() instanceof ViewGroup)((ViewGroup)screen.getParent()).removeView(screen);
   screen.setBackgroundColor(BG);
-  screen.setAlpha(outgoing==null||reduce?1f:0f);screen.setTranslationX(outgoing==null||reduce?0f:dp(24));screen.setTranslationY(0f);screen.setScaleX(outgoing==null||reduce?1f:.985f);screen.setScaleY(outgoing==null||reduce?1f:.985f);
-  motionHost.addView(screen,new FrameLayout.LayoutParams(-1,-1));androidx.core.view.ViewCompat.requestApplyInsets(motionHost);updateBottomNavigationInsets(motionHost);
-  if(outgoing==null||reduce){if(outgoing!=null)motionHost.removeView(outgoing);return;}
-  android.view.animation.Interpolator easing=new android.view.animation.PathInterpolator(.2f,0f,0f,1f);
-  screen.bringToFront();
-  outgoing.animate().alpha(0f).scaleX(.985f).scaleY(.985f).translationX(-dp(24)).setDuration(300L).setInterpolator(easing).withEndAction(()->{
-   if(outgoing.getParent()==motionHost)motionHost.removeView(outgoing);
-   outgoing.setAlpha(1f);outgoing.setScaleX(1f);outgoing.setScaleY(1f);outgoing.setTranslationX(0f);outgoing.animate().setListener(null);
-  }).start();
-  screen.animate().alpha(1f).scaleX(1f).scaleY(1f).translationX(0f).setDuration(300L).setInterpolator(easing).start();
+  boolean matchOpen="match-open".equals(motion),matchBack="match-back".equals(motion);long duration=reduce?120L:(matchOpen||matchBack?260L:220L);
+  screen.setAlpha(outgoing==null?1f:0f);screen.setTranslationX(outgoing==null||reduce||matchOpen||matchBack?0f:dp(12));screen.setTranslationY(outgoing==null||reduce?0f:(matchOpen?dp(16):matchBack?dp(12):dp(8)));screen.setScaleX(outgoing==null||reduce?1f:.98f);screen.setScaleY(outgoing==null||reduce?1f:.98f);
+  motionHost.addView(screen,new FrameLayout.LayoutParams(-1,-1));androidx.core.view.ViewCompat.requestApplyInsets(motionHost);updateBottomNavigationInsets(motionHost);if(outgoing==null)return;
+  android.view.animation.Interpolator easing=new android.view.animation.PathInterpolator(.2f,0f,0f,1f);screen.bringToFront();
+  if(reduce){outgoing.animate().alpha(0f).setDuration(120L).setInterpolator(easing).withEndAction(()->{if(outgoing.getParent()==motionHost)motionHost.removeView(outgoing);outgoing.setAlpha(1f);}).start();screen.animate().alpha(1f).setDuration(120L).setInterpolator(easing).start();return;}
+  float exitY=matchOpen?-dp(8):matchBack?-dp(10):0f;float exitX=matchOpen||matchBack?0f:-dp(12);
+  outgoing.animate().alpha(0f).scaleX(.985f).scaleY(.985f).translationX(exitX).translationY(exitY).setDuration(duration).setInterpolator(easing).withEndAction(()->{if(outgoing.getParent()==motionHost)motionHost.removeView(outgoing);outgoing.setAlpha(1f);outgoing.setScaleX(1f);outgoing.setScaleY(1f);outgoing.setTranslationX(0f);outgoing.setTranslationY(0f);outgoing.animate().setListener(null);}).start();
+  screen.animate().alpha(1f).scaleX(1f).scaleY(1f).translationX(0f).translationY(0f).setDuration(duration).setInterpolator(easing).start();
  }
  private void home(){
   destination="home";
@@ -701,7 +699,7 @@ public class MainActivity extends FragmentActivity {
    if(shown==0){if(matchesLoading.get()){addMatchSkeletons();}else{LinearLayout empty=col();empty.setGravity(Gravity.CENTER);empty.setBackground(shape(0xff151515,24));pad(empty,20,26,20,26);LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(-1,-2);ep.topMargin=dp(8);content.addView(empty,ep);TextView title=txt(tab.equals("live")?"No live matches right now":"No upcoming matches found",15,Color.WHITE,true);title.setGravity(Gravity.CENTER);empty.addView(title);TextView note=txt(tab.equals("live")?"When a match goes live, it will appear here.":"Try another competition or sport.",11,MUTED,false);note.setGravity(Gravity.CENTER);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2);np.topMargin=dp(6);empty.addView(note,np);}}
    if(matchesScroll!=null)matchesScroll.postDelayed(this::loadVisibleBadges,80L);
   }
-   private void renderMatchScreen(){
+   private void renderMatchScreen(){pendingMotionKind="match-open";
     LinearLayout screen=col();screen.setBackgroundColor(BG);
     View miniPlayer=buildInlinePlayer();screen.addView(miniPlayer,new LinearLayout.LayoutParams(-1,-2));
 
@@ -1376,7 +1374,7 @@ public class MainActivity extends FragmentActivity {
  private View metricTile(TextView value,String label,String unit){LinearLayout tile=col();tile.setGravity(Gravity.CENTER);tile.setBackground(shape(PANEL,12));tile.setPadding(dp(2),dp(8),dp(2),dp(8));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-1);p.setMargins(dp(2),0,dp(2),0);tile.setLayoutParams(p);TextView title=txt(label,9,Color.WHITE,true);title.setGravity(Gravity.CENTER);tile.addView(title);tile.addView(value,new LinearLayout.LayoutParams(-1,0,1));TextView suffix=txt(unit,9,MUTED,false);suffix.setGravity(Gravity.CENTER);tile.addView(suffix);return tile;}
  private void showLiveScores(){startActivity(new Intent(this,LiveScoreActivity.class));}
  private void registerNetworkRecovery(){connectivityManager=(ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);if(connectivityManager==null)return;networkCallback=new ConnectivityManager.NetworkCallback(){private void refreshConnectionState(){inlineNetworkHandler.post(()->{if(isFinishing()||isDestroyed())return;if(hasInternetConnection()){internetReachable=true;hideOfflineGate();if(matches.isEmpty())load();}else{internetReachable=false;showOfflineGate();}});}@Override public void onAvailable(Network network){inlineNetworkHandler.postDelayed(this::refreshConnectionState,250L);}@Override public void onCapabilitiesChanged(Network network,android.net.NetworkCapabilities capabilities){refreshConnectionState();}@Override public void onLost(Network network){inlineNetworkHandler.post(()->{internetReachable=false;showOfflineGate();});}};try{connectivityManager.registerDefaultNetworkCallback(networkCallback);}catch(RuntimeException ignored){networkCallback=null;}}
- private void homeAndRender(){String target=matchReturnDestination;stopInlinePlayback(false);selected=null;selectedSources=null;if("home".equals(target)){home();renderLeagues();render();}else showDestination(target);}
+ private void homeAndRender(){String target=matchReturnDestination;stopInlinePlayback(false);selected=null;selectedSources=null;pendingMotionKind="match-back";if("home".equals(target)){home();renderLeagues();render();}else showDestination(target);}
   private void returnHomeFromMiniPlayer(){sourceChoicePending=false;stopInlinePlayback(false);selected=null;detail=null;selectedSources=null;matchReturnDestination="home";destination="home";home();renderLeagues();render();}
  private void handleBackNavigation(){
   if(selected!=null){pendingMotionKind="shared-x";homeAndRender();return;}
