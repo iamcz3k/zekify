@@ -218,7 +218,7 @@ public class MainActivity extends FragmentActivity {
   LinearLayout loadingDots=row();loadingDots.setGravity(Gravity.CENTER);LinearLayout.LayoutParams dotsP=new LinearLayout.LayoutParams(-2,-2);dotsP.topMargin=dp(26);center.addView(loadingDots,dotsP);for(int i=0;i<3;i++){View dot=new View(this);android.graphics.drawable.GradientDrawable dotBg=new android.graphics.drawable.GradientDrawable();dotBg.setColor(ORANGE);dotBg.setCornerRadius(dp(20));dot.setBackground(solarEmber(20));LinearLayout.LayoutParams dotP=new LinearLayout.LayoutParams(dp(7),dp(7));dotP.leftMargin=dp(4);dotP.rightMargin=dp(4);loadingDots.addView(dot,dotP);android.animation.ObjectAnimator alpha=android.animation.ObjectAnimator.ofFloat(dot,"alpha",0.35f,1f);android.animation.ObjectAnimator scale=android.animation.ObjectAnimator.ofFloat(dot,"scaleX",0.75f,1.25f);android.animation.ObjectAnimator scaleY=android.animation.ObjectAnimator.ofFloat(dot,"scaleY",0.75f,1.25f);for(android.animation.ObjectAnimator animator:new android.animation.ObjectAnimator[]{alpha,scale,scaleY}){animator.setDuration(620L);animator.setStartDelay(i*150L);animator.setRepeatCount(android.animation.ValueAnimator.INFINITE);animator.setRepeatMode(android.animation.ValueAnimator.REVERSE);animator.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());animator.start();}}
   startupDialog.setContentView(splash);startupDialog.setCancelable(false);startupDialog.show();Window w=startupDialog.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setLayout(-1,-1);w.setStatusBarColor(BG);w.setNavigationBarColor(BG);}
   new Handler(Looper.getMainLooper()).postDelayed(()->{if(startupSyncActive&&!startupUpdateReady){startupUpdateReady=true;maybeFinishStartupSync();}},6500L);
-  startupTimeoutTask=()->{if(!startupSyncActive||startupMatchesReady)return;matchesGeneration++;matchesLoading.set(false);matches.clear();matchesError="";startupMatchesReady=true;startupUpdateReady=true;startupSyncActive=false;internetReachable=false;hideStartupSplash();showOfflineGate();};
+  startupTimeoutTask=()->{if(!startupSyncActive||startupMatchesReady)return;matchesGeneration++;matchesLoading.set(false);startupMatchesReady=true;startupUpdateReady=true;startupSyncActive=false;hideStartupSplash();if(matches.isEmpty()){internetReachable=false;showOfflineGate();}else{internetReachable=hasInternetConnection();selectDefaultTabForMatches();renderLeagues();render();}};
   startupTimeoutHandler.postDelayed(startupTimeoutTask,60000L);
   checkForUpdates(false);
  }
@@ -470,7 +470,7 @@ public class MainActivity extends FragmentActivity {
   for(JSONObject match:matches){if(match==null)continue;String hay=(matchTitle(match)+" "+leagueName(match)+" "+team(match,"home")+" "+team(match,"away")).toLowerCase(Locale.ROOT);if(query.isEmpty()||hay.contains(query)){content.addView(matchCard(match));if(++n>=60)break;}}
   if(n==0){
    LinearLayout empty=col();empty.setGravity(Gravity.CENTER_HORIZONTAL);empty.setBackground(shape(0xff141414,22));pad(empty,18,24,18,24);LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(-1,-2);ep.topMargin=dp(8);content.addView(empty,ep);
-   if(matchesLoading.get()){content.removeView(empty);addMatchSkeletons();}
+   if(matches.isEmpty()&&matchesLoading.get()){content.removeView(empty);addMatchSkeletons();}
    else{TextView title=txt(matchesError.isEmpty()?"No "+sportLabel().toLowerCase(Locale.ROOT)+" matches found":"Could not load "+sportLabel().toLowerCase(Locale.ROOT)+" matches",14,Color.WHITE,true);title.setGravity(Gravity.CENTER);empty.addView(title);TextView note=txt(matchesError.isEmpty()?(query.isEmpty()?"There are no available events right now.":"Try another team or competition."):matchesError,11,MUTED,false);note.setGravity(Gravity.CENTER);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2);np.topMargin=dp(7);empty.addView(note,np);TextView retry=txt("Refresh matches",12,Color.WHITE,true);retry.setGravity(Gravity.CENTER);retry.setBackground(shape(0xff302016,16));pad(retry,16,12,16,12);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-2,-2);rp.topMargin=dp(16);empty.addView(retry,rp);retry.setOnClickListener(v->load());}
   }
   if(matchesScroll!=null)matchesScroll.post(this::loadVisibleBadges);
@@ -610,7 +610,7 @@ public class MainActivity extends FragmentActivity {
   final String sport=selectedSport;
   if(!hasInternetConnection()){
    internetReachable=false;matchesLoading.set(false);matchesError="";
-   if(startupSyncActive){matches.clear();}else if(matches.isEmpty())restoreCachedMatches(sport);
+   if(matches.isEmpty())restoreCachedMatches(sport);
    startupMatchesReady=true;maybeFinishStartupSync();
    if(matches.isEmpty())showOfflineGate();
    else{selectDefaultTabForMatches();renderLeagues();if("discover".equals(destination))refreshDiscoverResults();else render();}
@@ -653,7 +653,7 @@ public class MainActivity extends FragmentActivity {
     runOnUiThread(()->{
      if(generation!=matchesGeneration||!sport.equals(selectedSport)||isFinishing()||isDestroyed())return;
      matchesLoading.set(false);
-     if(startupSyncActive){matches.clear();}else if(matches.isEmpty())restoreCachedMatches(sport);
+     if(matches.isEmpty())restoreCachedMatches(sport);
      matchesError=matches.isEmpty()?failure:"";
      internetReachable=hasInternetConnection();
      startupMatchesReady=true;maybeFinishStartupSync();
@@ -765,8 +765,7 @@ public class MainActivity extends FragmentActivity {
    if(!"home".equals(destination))return;
    updateMatchTabCounts();
    pruneStartedScheduledMatches();if(content==null)return;content.removeAllViews();
-   if(startupSyncActive&&!startupMatchesReady){addMatchSkeletons();return;}
-   if(matchesLoading.get()&&matches.isEmpty()){addMatchSkeletons();return;}
+   if(matches.isEmpty()&&(startupSyncActive&&!startupMatchesReady||matchesLoading.get())){addMatchSkeletons();return;}
    int available=0;for(JSONObject m:matches){if(m!=null&&isLiveMatch(m))available++;}
    ArrayList<JSONObject> visibleMatches=new ArrayList<>();
    for(JSONObject match:matches){if(match==null)continue;try{
@@ -779,7 +778,7 @@ public class MainActivity extends FragmentActivity {
    }catch(RuntimeException cardError){android.util.Log.w("Zekify TV","Skipped malformed match card",cardError);}}
    if("live".equals(tab))sortMatchesByPriority(visibleMatches);
    int shown=0;for(JSONObject match:visibleMatches){if(shown>=48)break;content.addView(matchCard(match));shown++;}
-   if(shown==0){if(matchesLoading.get()){addMatchSkeletons();}else{LinearLayout empty=col();empty.setGravity(Gravity.CENTER);empty.setBackground(shape(0xff151515,24));pad(empty,20,26,20,26);LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(-1,-2);ep.topMargin=dp(8);content.addView(empty,ep);TextView title=txt(tab.equals("live")?"No live matches right now":"No upcoming matches found",15,Color.WHITE,true);title.setGravity(Gravity.CENTER);empty.addView(title);TextView note=txt(tab.equals("live")?"When a match goes live, it will appear here.":"Try another competition or sport.",11,MUTED,false);note.setGravity(Gravity.CENTER);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2);np.topMargin=dp(6);empty.addView(note,np);}}
+   if(shown==0){if(matches.isEmpty()&&matchesLoading.get()){addMatchSkeletons();}else{LinearLayout empty=col();empty.setGravity(Gravity.CENTER);empty.setBackground(shape(0xff151515,24));pad(empty,20,26,20,26);LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(-1,-2);ep.topMargin=dp(8);content.addView(empty,ep);TextView title=txt(tab.equals("live")?"No live matches right now":"No upcoming matches found",15,Color.WHITE,true);title.setGravity(Gravity.CENTER);empty.addView(title);TextView note=txt(tab.equals("live")?"When a match goes live, it will appear here.":"Try another competition or sport.",11,MUTED,false);note.setGravity(Gravity.CENTER);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2);np.topMargin=dp(6);empty.addView(note,np);}}
    if(matchesScroll!=null)matchesScroll.postDelayed(this::loadVisibleBadges,80L);
   }
    private void renderMatchScreen(){pendingMotionKind="match-open";
