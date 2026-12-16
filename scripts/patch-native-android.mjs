@@ -158,8 +158,15 @@ if(!manifest.includes('android:icon="@mipmap/ic_launcher"')) {
 if(manifest.includes('android:name=".MainActivity"')&&!manifest.match(/<activity[^>]*android:name=".MainActivity"[^>]*android:launchMode=/)){manifest=manifest.replace(/(<activity[^>]*android:name=".MainActivity"[^>]*)(>)/,'$1 android:launchMode="singleTop"$2');}
 if(!manifest.includes('android:name=".MatchReminderReceiver"')) manifest=manifest.replace("</application>",'    <receiver android:name=".MatchReminderReceiver" android:enabled="true" android:exported="false" />\n    </application>');
 if(!manifest.includes('android:name=".MatchReminderBootReceiver"')) manifest=manifest.replace("</application>",'    <receiver android:name=".MatchReminderBootReceiver" android:enabled="true" android:exported="false"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter></receiver>\n    </application>');
-if(!manifest.includes('android:name=".PlayerActivity"')){
- manifest=manifest.replace("</application>",'    <activity android:name=".PlayerActivity" android:exported="false" android:screenOrientation="sensorLandscape" android:resizeableActivity="true" android:supportsPictureInPicture="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden" />\n    </application>');
+const playerActivityTag = manifest.match(/<activity\b(?=[^>]*android:name=".PlayerActivity")[^>]*>/);
+if (playerActivityTag) {
+ let tag = playerActivityTag[0];
+ const config = 'android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"';
+ if (tag.includes("android:configChanges=")) tag = tag.replace(/android:configChanges="[^"]*"/, config);
+ else tag = tag.replace(/>$/, " " + config + ">");
+ manifest = manifest.replace(playerActivityTag[0], tag);
+} else {
+ manifest=manifest.replace("</application>",'    <activity android:name=".PlayerActivity" android:exported="false" android:screenOrientation="sensorLandscape" android:resizeableActivity="true" android:supportsPictureInPicture="true" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />\n    </application>');
 }
 const mainActivityTag = manifest.match(/<activity\b(?=[^>]*android:name=".MainActivity")[^>]*>/);
 if (mainActivityTag) {
@@ -243,19 +250,23 @@ await writeFile(wrapperPath,wrapper);
 const resourceRoot = "android/app/src/main/res";
 await mkdir(resourceRoot + "/values", {recursive:true});
 const colorsPath = resourceRoot + "/values/zekify_colors.xml";
-await writeFile(colorsPath, '<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="zekify_splash_black">#000000</color></resources>\n');
+await writeFile(colorsPath, '<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="zekify_splash_black">#0D0D0F</color><color name="zekify_window_background">#0D0D0F</color></resources>\n');
 const splashStylesPath = resourceRoot + "/values/zekify_splash_styles.xml";
 await writeFile(splashStylesPath, '<?xml version="1.0" encoding="utf-8"?>\n<resources><style name="Zekify.Splash" parent="Theme.SplashScreen"><item name="windowSplashScreenBackground">@color/zekify_splash_black</item><item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item><item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item></style></resources>\n');
 for (const folder of ["values","values-night","values-v31","values-night-v31"]) {
  const stylePath = resourceRoot + "/" + folder + "/styles.xml";
  try {
   let styles = await readFile(stylePath,"utf8");
-  const open = styles.indexOf('<style name="AppTheme.NoActionBarLaunch"');
-  const close = open < 0 ? -1 : styles.indexOf("</style>", open);
-  if (open >= 0 && close >= 0) {
-   const blackItems = '<item name="windowSplashScreenBackground">@color/zekify_splash_black</item><item name="android:windowBackground">@color/zekify_splash_black</item>';
-   styles = styles.slice(0, close) + blackItems + styles.slice(close);
-  }
+  styles = styles.replace(/(<style\b[^>]*name="AppTheme\.NoActionBar(?:Launch)?"[^>]*>)([\s\S]*?)(<\/style>)/g,
+   (whole,open,body,close) => {
+    body = body.replace(/<item name="android:windowBackground">[\s\S]*?<\/item>/g,"");
+    body += '<item name="android:windowBackground">@color/zekify_window_background</item>';
+    if (open.includes("NoActionBarLaunch")) {
+     body = body.replace(/<item name="windowSplashScreenBackground">[\s\S]*?<\/item>/g,"");
+     body += '<item name="windowSplashScreenBackground">@color/zekify_splash_black</item>';
+    }
+    return open + body + close;
+   });
   await writeFile(stylePath,styles);
  } catch (e) { if (e.code !== "ENOENT") throw e; }
 }

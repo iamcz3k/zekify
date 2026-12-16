@@ -168,6 +168,8 @@ public class PlayerActivity extends FragmentActivity {
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             getWindow().setAttributes(windowParams);
         }
+        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xff0d0d0f));
+        getWindow().getDecorView().setBackgroundColor(0xff0d0d0f);
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
@@ -271,7 +273,7 @@ public class PlayerActivity extends FragmentActivity {
 
     private void build() {
         root = new FrameLayout(this);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(0xff0d0d0f);
         // The status overlay is used by every playback path, including transferred WebViews.
         // It must exist before any WebView callback or onCreate branch calls setText().
         status = new TextView(this);
@@ -298,12 +300,13 @@ public class PlayerActivity extends FragmentActivity {
         if (bufferingIndicator instanceof ProgressBar && Build.VERSION.SDK_INT >= 21) {
             ((ProgressBar) bufferingIndicator).setIndeterminateTintList(android.content.res.ColorStateList.valueOf(0xffff8a3d));
         }
-        playerView.setShutterBackgroundColor(Color.BLACK);
+        playerView.setShutterBackgroundColor(0xff0d0d0f);
+        playerView.setBackgroundColor(0xff0d0d0f);
         playerView.setOnTouchListener(new GestureSurface(true));
         root.addView(playerView, playerParams);
 
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.BLACK);
+        webView.setBackgroundColor(0xff0d0d0f);
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         webView.setVerticalScrollBarEnabled(false);
         webView.setHorizontalScrollBarEnabled(false);
@@ -1864,6 +1867,19 @@ public class PlayerActivity extends FragmentActivity {
                 .build();
             enterPictureInPictureMode(params);
         } catch (RuntimeException ignored) { }
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xff0d0d0f));
+        getWindow().getDecorView().setBackgroundColor(0xff0d0d0f);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        if (root != null) { root.setBackgroundColor(0xff0d0d0f); root.requestLayout(); }
+        if (playerView != null) { playerView.setBackgroundColor(0xff0d0d0f); playerView.requestLayout(); }
+        if (webView != null) { webView.setBackgroundColor(0xff0d0d0f); webView.requestLayout(); }
+        if (fullscreenRequested) hideBars();
     }
 
     @Override
