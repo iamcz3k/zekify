@@ -629,7 +629,7 @@ public class MainActivity extends FragmentActivity {
      matchesLoading.set(false);matchesError="";matches.clear();matches.addAll(fresh);
      selectDefaultTabForMatches();renderLeagues();
      if("discover".equals(destination))refreshDiscoverResults();else render();
-     startupMatchesReady=true;maybeFinishStartupSync();
+     startupMatchesReady=true;maybeFinishStartupSync();if(!startupSyncActive)openPendingMatchIfAvailable();
     });
    }catch(Exception e){
     recordBug("MATCH_LOAD_"+sport,e,null);
@@ -1179,7 +1179,7 @@ public class MainActivity extends FragmentActivity {
    if(active)item.addView(txt("SELECTED",9,Color.WHITE,true));item.setOnClickListener(v->{selectedSourceIndex=index;renderSourceChoices(sources);if(matchPreview!=null){String previewUrl=firstNonEmpty(s,"streamUrl","mediaUrl","url","embedUrl");if(previewUrl.startsWith("/"))previewUrl=API+previewUrl;if(!previewUrl.isEmpty())matchPreview.loadUrl(previewUrl);}});
   }
  }
- private void openPendingMatchIfAvailable(){if(pendingMatchId==null||pendingMatchId.isEmpty())return;for(JSONObject match:matches){if(pendingMatchId.equals(match.optString("id"))){pendingMatchId="";selectMatch(match);return;}}pendingMatchId="";Toast.makeText(this,"That match is no longer in the latest fixtures.",Toast.LENGTH_SHORT).show();}
+ private void openPendingMatchIfAvailable(){if(offlineDialog!=null&&offlineDialog.isShowing())return;if(pendingMatchId==null||pendingMatchId.isEmpty())return;for(JSONObject match:matches){if(pendingMatchId.equals(match.optString("id"))){pendingMatchId="";selectMatch(match);return;}}pendingMatchId="";Toast.makeText(this,"That match is no longer in the latest fixtures.",Toast.LENGTH_SHORT).show();}
  @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if("com.v3x.zekify.OPEN_UPDATE".equals(intent.getAction())){checkForUpdates(true);return;}String id=intent.getStringExtra("matchId");if(id!=null&&!id.isEmpty()){pendingMatchId=id;openPendingMatchIfAvailable();}}
  private int popularScore(JSONObject match){if(match==null)return 0;if(match.optBoolean("popular")||match.optBoolean("isPopular")||match.optBoolean("featured")||match.optBoolean("trending"))return 1000;int score=Math.max(match.optInt("popularity",0),match.optInt("popularScore",0));score=Math.max(score,match.optInt("viewers",0));score=Math.max(score,match.optInt("watchers",0));score=Math.max(score,match.optInt("views",0));return Math.max(0,score);}
  private final java.util.concurrent.ConcurrentHashMap<String,String> hotTeamNameCache=new java.util.concurrent.ConcurrentHashMap<>();
