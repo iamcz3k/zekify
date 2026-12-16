@@ -57,7 +57,7 @@ public class MainActivity extends FragmentActivity {
  private Dialog offlineDialog;
  private final java.util.concurrent.ConcurrentHashMap<String,Long> lastKnownElapsed=new java.util.concurrent.ConcurrentHashMap<>();
  private ConnectivityManager.NetworkCallback networkCallback;
- private final java.util.concurrent.atomic.AtomicBoolean matchesLoading=new java.util.concurrent.atomic.AtomicBoolean(false); private int backgroundSyncAttempts=0; private boolean startupSyncActive=false,startupMatchesReady=false,startupUpdateReady=false;
+ private final java.util.concurrent.atomic.AtomicBoolean matchesLoading=new java.util.concurrent.atomic.AtomicBoolean(false); private int backgroundSyncAttempts=0; private boolean startupSyncActive=false,startupMatchesReady=false,startupUpdateReady=false; private final Handler startupTimeoutHandler=new Handler(Looper.getMainLooper()); private Runnable startupTimeoutTask;
  private int logoTapCount=0; private long lastLogoTap=0;
  private int inlineLoadGeneration=0; private int inlineWebGeneration=0; private Runnable inlineWebTimeout;
  private int inlineRetryCount=0;
@@ -218,10 +218,12 @@ public class MainActivity extends FragmentActivity {
   LinearLayout loadingDots=row();loadingDots.setGravity(Gravity.CENTER);LinearLayout.LayoutParams dotsP=new LinearLayout.LayoutParams(-2,-2);dotsP.topMargin=dp(26);center.addView(loadingDots,dotsP);for(int i=0;i<3;i++){View dot=new View(this);android.graphics.drawable.GradientDrawable dotBg=new android.graphics.drawable.GradientDrawable();dotBg.setColor(ORANGE);dotBg.setCornerRadius(dp(20));dot.setBackground(solarEmber(20));LinearLayout.LayoutParams dotP=new LinearLayout.LayoutParams(dp(7),dp(7));dotP.leftMargin=dp(4);dotP.rightMargin=dp(4);loadingDots.addView(dot,dotP);android.animation.ObjectAnimator alpha=android.animation.ObjectAnimator.ofFloat(dot,"alpha",0.35f,1f);android.animation.ObjectAnimator scale=android.animation.ObjectAnimator.ofFloat(dot,"scaleX",0.75f,1.25f);android.animation.ObjectAnimator scaleY=android.animation.ObjectAnimator.ofFloat(dot,"scaleY",0.75f,1.25f);for(android.animation.ObjectAnimator animator:new android.animation.ObjectAnimator[]{alpha,scale,scaleY}){animator.setDuration(620L);animator.setStartDelay(i*150L);animator.setRepeatCount(android.animation.ValueAnimator.INFINITE);animator.setRepeatMode(android.animation.ValueAnimator.REVERSE);animator.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());animator.start();}}
   startupDialog.setContentView(splash);startupDialog.setCancelable(false);startupDialog.show();Window w=startupDialog.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setLayout(-1,-1);w.setStatusBarColor(BG);w.setNavigationBarColor(BG);}
   new Handler(Looper.getMainLooper()).postDelayed(()->{if(startupSyncActive&&!startupUpdateReady){startupUpdateReady=true;maybeFinishStartupSync();}},6500L);
+  startupTimeoutTask=()->{if(!startupSyncActive||startupMatchesReady)return;matchesGeneration++;matchesLoading.set(false);matches.clear();matchesError="";startupMatchesReady=true;startupUpdateReady=true;startupSyncActive=false;internetReachable=false;hideStartupSplash();showOfflineGate();};
+  startupTimeoutHandler.postDelayed(startupTimeoutTask,60000L);
   checkForUpdates(false);
  }
- private void maybeFinishStartupSync(){if(!startupSyncActive||!startupMatchesReady||!startupUpdateReady)return;startupSyncActive=false;hideStartupSplash();openPendingMatchIfAvailable();}
- private void hideStartupSplash(){startupSyncActive=false;if(startupDialog!=null&&startupDialog.isShowing()){startupDialog.dismiss();startupDialog=null;}}
+ private void maybeFinishStartupSync(){if(!startupSyncActive||!startupMatchesReady||!startupUpdateReady)return;startupSyncActive=false;if(startupTimeoutTask!=null)startupTimeoutHandler.removeCallbacks(startupTimeoutTask);hideStartupSplash();openPendingMatchIfAvailable();}
+ private void hideStartupSplash(){startupSyncActive=false;if(startupTimeoutTask!=null)startupTimeoutHandler.removeCallbacks(startupTimeoutTask);if(startupDialog!=null&&startupDialog.isShowing()){startupDialog.dismiss();startupDialog=null;}}
 
  private void queueUpdatesPrompt(){
   if(updatesPromptQueued||appPrefs==null||appPrefs.getBoolean("updates_prompt_seen",false)||!appPrefs.getString("updates_email","").isEmpty())return;
@@ -651,7 +653,7 @@ public class MainActivity extends FragmentActivity {
     runOnUiThread(()->{
      if(generation!=matchesGeneration||!sport.equals(selectedSport)||isFinishing()||isDestroyed())return;
      matchesLoading.set(false);
-     if(matches.isEmpty())restoreCachedMatches(sport);
+     if(startupSyncActive){matches.clear();}else if(matches.isEmpty())restoreCachedMatches(sport);
      matchesError=matches.isEmpty()?failure:"";
      internetReachable=hasInternetConnection();
      startupMatchesReady=true;maybeFinishStartupSync();
@@ -722,9 +724,11 @@ public class MainActivity extends FragmentActivity {
  }
  private boolean restoreCachedMatches(String sport){
   if(appPrefs==null||sport==null||sport.trim().isEmpty())return false;
-  try{String raw=appPrefs.getString("matches_json_"+sport.toLowerCase(Locale.ROOT),null);if(raw==null||raw.isEmpty())return false;JSONArray saved=new JSONArray(raw);if(saved.length()==0)return false;matches.clear();for(int i=0;i<saved.length();i++){JSONObject item=saved.optJSONObject(i);if(item!=null)matches.add(item);}return !matches.isEmpty();}catch(Exception error){android.util.Log.w("Zekify TV","Could not restore cached fixtures for "+sport,error);return false;}
+  String normalized=sport.toLowerCase(Locale.ROOT),key="matches_json_"+normalized,stampKey="matches_cached_at_"+normalized;
+  long cachedAt=appPrefs.getLong(stampKey,0L);
+  if(cachedAt<=0L||System.currentTimeMillis()-cachedAt>120000L){appPrefs.edit().remove(key).remove(stampKey).apply();return false;}
+  try{String raw=appPrefs.getString(key,null);if(raw==null||raw.isEmpty())return false;JSONArray saved=new JSONArray(raw);if(saved.length()==0)return false;matches.clear();for(int i=0;i<saved.length();i++){JSONObject item=saved.optJSONObject(i);if(item!=null)matches.add(item);}return !matches.isEmpty();}catch(Exception error){android.util.Log.w("Zekify TV","Could not restore cached fixtures for "+sport,error);appPrefs.edit().remove(key).remove(stampKey).apply();return false;}
  }
- private boolean fixtureCacheIsStale(String sport){long saved=appPrefs==null?0L:appPrefs.getLong("matches_cached_at_"+sport,0L);return saved<=0L||System.currentTimeMillis()-saved>120000L;}
  private String firstNonEmpty(JSONObject source,String... keys){if(source==null)return "";for(String key:keys){String value=source.optString(key,"").trim();if(!value.isEmpty()&&!"null".equalsIgnoreCase(value))return value;}return "";}
  private String team(JSONObject m,String side){if(m==null)return "";JSONObject teams=m.optJSONObject("teams"),t=teams==null?null:teams.optJSONObject(side);if(t==null)t=m.optJSONObject(side);if(t==null)t=m.optJSONObject(side+"Team");if(t==null)t=m.optJSONObject(side.toLowerCase(Locale.ROOT)+"_team");String name=t==null?"":firstNonEmpty(t,"name","teamName","team_name","displayName");return name.equalsIgnoreCase("null")?"":name;}
  private boolean hasTeamPair(JSONObject m){return !team(m,"home").isEmpty()&&!team(m,"away").isEmpty();}
@@ -756,6 +760,7 @@ public class MainActivity extends FragmentActivity {
    if(!"home".equals(destination))return;
    updateMatchTabCounts();
    pruneStartedScheduledMatches();if(content==null)return;content.removeAllViews();
+   if(startupSyncActive&&!startupMatchesReady){addMatchSkeletons();return;}
    if(matchesLoading.get()&&matches.isEmpty()){addMatchSkeletons();return;}
    int available=0;for(JSONObject m:matches){if(m!=null&&isLiveMatch(m))available++;}
    ArrayList<JSONObject> visibleMatches=new ArrayList<>();
@@ -842,7 +847,7 @@ public class MainActivity extends FragmentActivity {
    card.addView(event);
   }
   LinearLayout timerRow=row();timerRow.setGravity(Gravity.CENTER);LinearLayout.LayoutParams timerRowP=new LinearLayout.LayoutParams(-1,-2);timerRowP.topMargin=dp(2);card.addView(timerRow,timerRowP);
-  TextView timer=txt(finished?"Match finished":live?matchElapsed(m):"Match starting in "+timerText(m.optLong("date",0),false),8,finished?MUTED:Color.WHITE,true);
+  long kickoff=m.optLong("date",0L);TextView timer=txt(finished?"Match finished":live?matchElapsed(m):kickoff>0L?"Match starting in "+timerText(kickoff,false):"Kickoff TBC",8,finished?MUTED:Color.WHITE,true);
   timer.setGravity(Gravity.CENTER);timer.setBackground(shape(live?0x24ff3b5c:0xff1b202b,18));if(live)timer.setTextColor(LIVE_RED);pad(timer,9,4,9,4);timerRow.addView(timer);bindCompactStatus(timer,m,live,finished);
   card.setOnClickListener(v->{if(setting("haptics",true))v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);pendingMotionOrigin=card;pendingMotionKind="container";selectMatch(m);});
   if(!setting("reduce_motion",false)){card.setAlpha(0f);card.setScaleY(.985f);card.animate().alpha(1f).scaleY(1f).setDuration(160L).start();}
@@ -862,9 +867,13 @@ public class MainActivity extends FragmentActivity {
   }
   private long liveElapsedSeconds(JSONObject match){
    long start=liveStartMillis(match);if(start>0&&start<=System.currentTimeMillis())return Math.max(0L,(System.currentTimeMillis()-start)/1000L);
-   String[] keys={"elapsedMinutes","elapsed_minutes","minute","minutes","elapsed","timeElapsed","time_elapsed"};
-   for(String key:keys){Object value=match.opt(key);if(value==null||JSONObject.NULL.equals(value))continue;String raw=String.valueOf(value).trim().replace("'","").replace("′","");
-    try{long minutes=Long.parseLong(raw.replaceAll("[^0-9]",""));if(minutes>0)return minutes*60L;}catch(Exception ignored){}
+   String[] keys={"elapsedSeconds","elapsed_seconds","elapsedTime","elapsed_time","elapsedMinutes","elapsed_minutes","minute","minutes","elapsed","timeElapsed","time_elapsed","clock","timer"};
+   for(String key:keys){Object value=match.opt(key);if(value==null||JSONObject.NULL.equals(value))continue;
+    if(value instanceof JSONObject){JSONObject clock=(JSONObject)value;long minute=clock.optLong("elapsed",clock.optLong("minute",-1L));long extra=clock.optLong("extra",clock.optLong("added",-1L));if(minute>=0L)return Math.max(0L,minute+(extra>0?extra:0L))*60L;continue;}
+    String raw=String.valueOf(value).trim().replace("'","").replace("′","").replace("’","");if(raw.isEmpty())continue;
+    try{if(raw.matches("\\d{1,3}:\\d{2}")){String[] parts=raw.split(":");return Long.parseLong(parts[0])*60L+Long.parseLong(parts[1]);}}catch(Exception ignored){}
+    try{if(raw.matches("\\d{1,3}\\+\\d{1,2}")){String[] parts=raw.split("\\+");return (Long.parseLong(parts[0])+Long.parseLong(parts[1]))*60L;}}catch(Exception ignored){}
+    try{long n=Long.parseLong(raw.replaceAll("[^0-9]",""));if(n>0){if(key.toLowerCase(Locale.ROOT).contains("second"))return n;return n*60L;}}catch(Exception ignored){}
    }return 0L;
   }
   private String matchElapsed(JSONObject m){
@@ -875,7 +884,7 @@ public class MainActivity extends FragmentActivity {
    return hours>0?String.format(Locale.getDefault(),"%d:%02d:%02d",hours,minutes,seconds):String.format(Locale.getDefault(),"%02d:%02d",minutes,seconds);
   }
   private void bindCompactStatus(TextView view,JSONObject match,boolean live,boolean finished){
-   if(finished)return;Runnable tick=new Runnable(){public void run(){if(view.getWindowToken()==null)return;if(hasInternetConnection()&&appForeground)view.setText(live?matchElapsed(match):timerText(match.optLong("date",0),false));view.postDelayed(this,1000L);}};
+   if(finished)return;Runnable tick=new Runnable(){public void run(){if(view.getWindowToken()==null)return;if(appForeground)view.setText(live?matchElapsed(match):timerText(match.optLong("date",0),false));view.postDelayed(this,1000L);}};
    view.setTag(tick);view.post(tick);
   }
   private TextView marqueeTeamName(String value){TextView t=txt(value,12,Color.WHITE,true);t.setSingleLine(true);t.setEllipsize(TextUtils.TruncateAt.MARQUEE);t.setMarqueeRepeatLimit(-1);t.setSelected(true);t.setGravity(Gravity.CENTER_VERTICAL);return t;}
@@ -1036,7 +1045,7 @@ public class MainActivity extends FragmentActivity {
   View placeholder=frame.getChildCount()>0?frame.getChildAt(0):null;frame.addView(image,new FrameLayout.LayoutParams(-1,-1));frame.setBackgroundColor(Color.TRANSPARENT);frame.setClipToOutline(false);image.animate().alpha(1f).setDuration(180L).withEndAction(()->{if(placeholder!=null&&placeholder.getParent()==frame)frame.removeView(placeholder);}).start();
  }
  private String date(long v){if(v<=0)return "Kickoff TBC";return new java.text.SimpleDateFormat("EEE, d MMM · HH:mm",Locale.getDefault()).format(new Date(v));}
- private String timerText(long kickoff,boolean live){long now=System.currentTimeMillis();long diff=live?Math.max(0,now-kickoff):Math.max(0,kickoff-now);long sec=diff/1000;long days=sec/86400;long hours=(sec%86400)/3600;long mins=(sec%3600)/60;long seconds=sec%60;String value=String.format(Locale.getDefault(),"%02d:%02d:%02d",hours,mins,seconds);return live?"LIVE · "+(days>0?days+"d ":"")+value:(days>0?days+"d ":"")+value;}
+ private String timerText(long kickoff,boolean live){if(kickoff<=0L)return live?"Live":"Kickoff TBC";long now=System.currentTimeMillis();long diff=live?Math.max(0,now-kickoff):kickoff-now;if(!live&&diff<=0L)return "Starting soon";long sec=Math.max(0L,diff/1000L);long days=sec/86400;long hours=(sec%86400)/3600;long mins=(sec%3600)/60;long seconds=sec%60;String value=String.format(Locale.getDefault(),"%02d:%02d:%02d",hours,mins,seconds);return live?"LIVE · "+(days>0?days+"d ":"")+value:(days>0?days+"d ":"")+value;}
  private void bindMatchTimer(TextView view,long kickoff,boolean live){Runnable tick=new Runnable(){public void run(){if(isFinishing()||view.getWindowToken()==null)return;if(hasInternetConnection()&&appForeground)view.setText(timerText(kickoff,live));view.postDelayed(this,1000);}};view.setTag(tick);view.post(tick);}
  private String sourceCacheKey(String sport,String matchId){return "live_sources_v1_"+sport+"_"+android.util.Base64.encodeToString(matchId.getBytes(java.nio.charset.StandardCharsets.UTF_8),android.util.Base64.NO_WRAP|android.util.Base64.URL_SAFE);}
  private void refreshMatchSourcesQuietly(JSONObject match,String sport,boolean startIfNeeded){
