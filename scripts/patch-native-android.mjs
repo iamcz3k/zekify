@@ -158,7 +158,7 @@ await writeFile(launcherDrawableDir+"/zekify_tv_launcher.xml",`<?xml version="1.
 `);
 const manifestPath="android/app/src/main/AndroidManifest.xml";
 let manifest=await readFile(manifestPath,"utf8");
-manifest=manifest.replace(/<application\\b/, '<application android:icon="@drawable/zekify_tv_launcher" android:roundIcon="@drawable/zekify_tv_launcher"');
+if(/android:icon="[^"]*"/.test(manifest))manifest=manifest.replace(/android:icon="[^"]*"/, 'android:icon="@drawable/zekify_tv_launcher"');else manifest=manifest.replace(/<application\\b/, '<application android:icon="@drawable/zekify_tv_launcher"');
 
 if(manifest.includes('android:name=".MainActivity"')&&!manifest.match(/<activity[^>]*android:name=".MainActivity"[^>]*android:launchMode=/)){manifest=manifest.replace(/(<activity[^>]*android:name=".MainActivity"[^>]*)(>)/,'$1 android:launchMode="singleTop"$2');}
 if(!manifest.includes('android:name=".MatchReminderReceiver"')) manifest=manifest.replace("</application>",'    <receiver android:name=".MatchReminderReceiver" android:enabled="true" android:exported="false" />\n    </application>');
