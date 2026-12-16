@@ -1899,7 +1899,17 @@ public class PlayerActivity extends FragmentActivity {
 
     @Override
     public void finish() {
-        if(root==null||isFinishing()||exitAnimationRunning){super.finish();return;}exitAnimationRunning=true;
+        if(root==null||isFinishing()||exitAnimationRunning){super.finish();return;}
+        exitAnimationRunning=true;
+        if(handedOffFromMain){
+            // Keep the live surface visible while it is handed back to MainActivity.
+            // Fading this fullscreen window to black first caused a visible black flash.
+            root.animate().cancel();
+            root.setAlpha(1f);
+            super.finish();
+            overridePendingTransition(0,0);
+            return;
+        }
         boolean reduceMotion=getSharedPreferences("zekify_cache",MODE_PRIVATE).getBoolean("setting_reduce_motion",false);root.animate().cancel();
         root.animate().alpha(0f).translationY(reduceMotion?0f:dp(10)).setDuration(reduceMotion?120L:260L).setInterpolator(new android.view.animation.PathInterpolator(.2f,0f,0f,1f)).withEndAction(()->{super.finish();overridePendingTransition(0,0);}).start();
     }
