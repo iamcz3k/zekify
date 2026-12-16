@@ -321,14 +321,14 @@ public class MainActivity extends FragmentActivity {
  private Drawable badgeWellSurface(){
   GradientDrawable base=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0x1affffff,0x08ffffff});
   base.setCornerRadius(dp(12));base.setStroke(dp(1),0x14ffffff);
-  GradientDrawable halo=new GradientDrawable();halo.setColor(0x0aff8736);halo.setGradientType(GradientDrawable.RADIAL_GRADIENT);halo.setGradientRadius(dp(28));halo.setGradientCenter(.5f,.32f);halo.setCornerRadius(dp(12));
+  GradientDrawable halo=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0x18ff8736,0x00ff8736});halo.setGradientType(GradientDrawable.RADIAL_GRADIENT);halo.setGradientRadius(dp(28));halo.setGradientCenter(.5f,.32f);halo.setCornerRadius(dp(12));
   GradientDrawable rim=new GradientDrawable();rim.setColor(Color.TRANSPARENT);rim.setCornerRadius(dp(12));rim.setStroke(dp(1),0x14ffffff);
   return new android.graphics.drawable.LayerDrawable(new Drawable[]{base,halo,rim});
  }
  private Drawable matchCardSurface(boolean live){
   GradientDrawable base=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff202632,0xff11151c});
   base.setCornerRadius(dp(16));base.setStroke(dp(1),0x332d3544);
-  GradientDrawable glow=new GradientDrawable();glow.setColor(0x00ff8736);glow.setGradientType(GradientDrawable.RADIAL_GRADIENT);glow.setGradientRadius(dp(210));glow.setGradientCenter(.12f,.08f);glow.setCornerRadius(dp(16));
+  GradientDrawable glow=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{live?0x16ff8736:0x0aff8736,0x00ff8736});glow.setGradientType(GradientDrawable.RADIAL_GRADIENT);glow.setGradientRadius(dp(210));glow.setGradientCenter(.12f,.08f);glow.setCornerRadius(dp(16));
   GradientDrawable rim=new GradientDrawable();rim.setColor(Color.TRANSPARENT);rim.setCornerRadius(dp(16));rim.setStroke(dp(1),live?0x26ff8736:0x12ffffff);
   return new android.graphics.drawable.LayerDrawable(new Drawable[]{base,glow,rim});
  }
