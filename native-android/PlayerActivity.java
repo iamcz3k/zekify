@@ -87,6 +87,8 @@ public class PlayerActivity extends FragmentActivity {
     private TextView watermarkView;
     private LinearLayout toolbar;
     private TextView status;
+    private View bufferingIndicator;
+    private boolean exitAnimationRunning=false;
     private LinearLayout timelinePanel;
     private SeekBar timelineSeek;
     private TextView timelineCurrent, timelineDuration, timelineLive;
@@ -166,6 +168,8 @@ public class PlayerActivity extends FragmentActivity {
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             getWindow().setAttributes(windowParams);
         }
+        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xff0d0d0f));
+        getWindow().getDecorView().setBackgroundColor(0xff0d0d0f);
         getWindow().setStatusBarColor(Color.TRANSPARENT);
         getWindow().setNavigationBarColor(Color.TRANSPARENT);
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
@@ -269,7 +273,7 @@ public class PlayerActivity extends FragmentActivity {
 
     private void build() {
         root = new FrameLayout(this);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(0xff0d0d0f);
         // The status overlay is used by every playback path, including transferred WebViews.
         // It must exist before any WebView callback or onCreate branch calls setText().
         status = new TextView(this);
@@ -292,16 +296,17 @@ public class PlayerActivity extends FragmentActivity {
         playerView.setUseController(false);
         playerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FILL);
         playerView.setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS);
-        View bufferingIndicator = playerView.findViewById(androidx.media3.ui.R.id.exo_buffering);
+        bufferingIndicator = playerView.findViewById(androidx.media3.ui.R.id.exo_buffering);
         if (bufferingIndicator instanceof ProgressBar && Build.VERSION.SDK_INT >= 21) {
             ((ProgressBar) bufferingIndicator).setIndeterminateTintList(android.content.res.ColorStateList.valueOf(0xffff8a3d));
         }
-        playerView.setShutterBackgroundColor(Color.BLACK);
+        playerView.setShutterBackgroundColor(0xff0d0d0f);
+        playerView.setBackgroundColor(0xff0d0d0f);
         playerView.setOnTouchListener(new GestureSurface(true));
         root.addView(playerView, playerParams);
 
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.BLACK);
+        webView.setBackgroundColor(0xff0d0d0f);
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         webView.setVerticalScrollBarEnabled(false);
         webView.setHorizontalScrollBarEnabled(false);
@@ -675,6 +680,7 @@ public class PlayerActivity extends FragmentActivity {
         timelineHandler.removeCallbacks(timelineTicker);
         timelineHandler.post(timelineTicker);
         setContentView(root);
+        boolean reduceMotion=getSharedPreferences("zekify_cache",MODE_PRIVATE).getBoolean("setting_reduce_motion",false);root.setAlpha(0f);root.setTranslationY(reduceMotion?0f:dp(10));root.animate().alpha(1f).translationY(0f).setDuration(reduceMotion?120L:260L).setInterpolator(new android.view.animation.PathInterpolator(.2f,0f,0f,1f)).start();
         scheduleControlsHide();
     }
 
@@ -738,9 +744,7 @@ public class PlayerActivity extends FragmentActivity {
             ? ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
             : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         if (Build.VERSION.SDK_INT >= 21 && root != null) {
-            root.animate().cancel();
-            root.setAlpha(.96f);
-            root.animate().alpha(1f).setDuration(180L).start();
+            boolean reduceMotion=getSharedPreferences("zekify_cache",MODE_PRIVATE).getBoolean("setting_reduce_motion",false);root.animate().cancel();root.setAlpha(reduceMotion?0.92f:0.94f);root.setScaleY(reduceMotion?1f:0.985f);root.animate().alpha(1f).scaleY(1f).setDuration(reduceMotion?120L:220L).setInterpolator(new android.view.animation.PathInterpolator(.2f,0f,0f,1f)).start();
         }
     }
     private boolean tryNextSourceSilently() {
@@ -1687,6 +1691,7 @@ public class PlayerActivity extends FragmentActivity {
             @Override
             public void onPlaybackStateChanged(int playbackState) {
                 if (playbackState == Player.STATE_BUFFERING) {
+                    if(bufferingIndicator!=null){bufferingIndicator.animate().cancel();bufferingIndicator.setAlpha(1f);bufferingIndicator.setVisibility(View.VISIBLE);}
                     status.setVisibility(View.GONE);
                     recoveryHandler.removeCallbacksAndMessages(null);
                     recoveryHandler.postDelayed(() -> {
@@ -1703,6 +1708,7 @@ public class PlayerActivity extends FragmentActivity {
                 updatePlayPauseIcon();
             }
 
+            @Override public void onRenderedFirstFrame() { if(bufferingIndicator!=null){bufferingIndicator.animate().cancel();bufferingIndicator.animate().alpha(0f).setDuration(220L).withEndAction(()->{if(bufferingIndicator!=null){bufferingIndicator.setVisibility(View.GONE);bufferingIndicator.setAlpha(1f);}}).start();} }
             @Override public void onIsPlayingChanged(boolean isPlaying) { updatePlayPauseIcon(); }
 
             @Override
@@ -1864,6 +1870,19 @@ public class PlayerActivity extends FragmentActivity {
     }
 
     @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xff0d0d0f));
+        getWindow().getDecorView().setBackgroundColor(0xff0d0d0f);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        if (root != null) { root.setBackgroundColor(0xff0d0d0f); root.requestLayout(); }
+        if (playerView != null) { playerView.setBackgroundColor(0xff0d0d0f); playerView.requestLayout(); }
+        if (webView != null) { webView.setBackgroundColor(0xff0d0d0f); webView.requestLayout(); }
+        if (fullscreenRequested) hideBars();
+    }
+
+    @Override
     public void onPictureInPictureModeChanged(boolean inPictureInPictureMode, Configuration newConfig) {
         super.onPictureInPictureModeChanged(inPictureInPictureMode, newConfig);
         if (inPictureInPictureMode) {
@@ -1878,6 +1897,12 @@ public class PlayerActivity extends FragmentActivity {
 
 
 
+    @Override
+    public void finish() {
+        if(root==null||isFinishing()||exitAnimationRunning){super.finish();return;}exitAnimationRunning=true;
+        boolean reduceMotion=getSharedPreferences("zekify_cache",MODE_PRIVATE).getBoolean("setting_reduce_motion",false);root.animate().cancel();
+        root.animate().alpha(0f).translationY(reduceMotion?0f:dp(10)).setDuration(reduceMotion?120L:260L).setInterpolator(new android.view.animation.PathInterpolator(.2f,0f,0f,1f)).withEndAction(()->{super.finish();overridePendingTransition(0,0);}).start();
+    }
     @Override
     protected void onStop() { super.onStop(); }
 
