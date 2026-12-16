@@ -1,1 +1,1 @@
-Retry 2: remove duplicate splash drawable copy; build workflow already generates the drawable resource.
+Retry 3: rebuild test artifact with the complete verified v3.8.5 production asset-generation and branding pipeline. UI-only Solar Ember patch remains isolated to MainActivity colors.
