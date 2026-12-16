@@ -747,6 +747,7 @@ public class PlayerActivity extends FragmentActivity {
             : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         if (Build.VERSION.SDK_INT >= 21 && root != null) {
             boolean reduceMotion=getSharedPreferences("zekify_cache",MODE_PRIVATE).getBoolean("setting_reduce_motion",false);root.animate().cancel();root.setAlpha(reduceMotion?0.92f:0.94f);root.setScaleY(reduceMotion?1f:0.985f);root.animate().alpha(1f).scaleY(1f).setDuration(reduceMotion?120L:220L).setInterpolator(new android.view.animation.PathInterpolator(.2f,0f,0f,1f)).start();
+        }
     }
     private boolean tryNextSourceSilently() {
         if (sources == null || isFinishing()) return false;
