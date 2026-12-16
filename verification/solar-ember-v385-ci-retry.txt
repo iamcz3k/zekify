@@ -1,0 +1,1 @@
+Retry 2: remove duplicate splash drawable copy; build workflow already generates the drawable resource.
