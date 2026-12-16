@@ -3,6 +3,9 @@ on:
   push:
     branches:
       - ui/solar-ember-colors-v3.8.5
+  pull_request:
+    branches:
+      - ui/solar-ember-colors-v3.8.5
   workflow_dispatch:
 permissions:
   contents: read
