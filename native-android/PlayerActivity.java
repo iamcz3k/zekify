@@ -87,6 +87,8 @@ public class PlayerActivity extends FragmentActivity {
     private TextView watermarkView;
     private LinearLayout toolbar;
     private TextView status;
+    private View bufferingIndicator;
+    private boolean exitAnimationRunning=false;
     private LinearLayout timelinePanel;
     private SeekBar timelineSeek;
     private TextView timelineCurrent, timelineDuration, timelineLive;
@@ -254,6 +256,11 @@ public class PlayerActivity extends FragmentActivity {
         return bg;
     }
 
+    private GradientDrawable sourceChipBackground(boolean active) {
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, active ? new int[]{0xff2e160d,0xff2e160d} : new int[]{0xe6242424,0xe6242424});
+        bg.setCornerRadius(dp(22));bg.setStroke(dp(1),active?0xffff6a00:0x33ffffff);return bg;
+    }
+
     private Button button(String label) {
         Button b = new Button(this);
         b.setText(label);
@@ -269,7 +276,7 @@ public class PlayerActivity extends FragmentActivity {
 
     private void build() {
         root = new FrameLayout(this);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(0xff090a0d);
         // The status overlay is used by every playback path, including transferred WebViews.
         // It must exist before any WebView callback or onCreate branch calls setText().
         status = new TextView(this);
@@ -292,16 +299,16 @@ public class PlayerActivity extends FragmentActivity {
         playerView.setUseController(false);
         playerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FILL);
         playerView.setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS);
-        View bufferingIndicator = playerView.findViewById(androidx.media3.ui.R.id.exo_buffering);
+        bufferingIndicator = playerView.findViewById(androidx.media3.ui.R.id.exo_buffering);
         if (bufferingIndicator instanceof ProgressBar && Build.VERSION.SDK_INT >= 21) {
             ((ProgressBar) bufferingIndicator).setIndeterminateTintList(android.content.res.ColorStateList.valueOf(0xffff8a3d));
         }
-        playerView.setShutterBackgroundColor(Color.BLACK);
+        playerView.setShutterBackgroundColor(0xff090a0d);
         playerView.setOnTouchListener(new GestureSurface(true));
         root.addView(playerView, playerParams);
 
         webView = new WebView(this);
-        webView.setBackgroundColor(Color.BLACK);
+        webView.setBackgroundColor(0xff090a0d);
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         webView.setVerticalScrollBarEnabled(false);
         webView.setHorizontalScrollBarEnabled(false);
@@ -500,7 +507,7 @@ public class PlayerActivity extends FragmentActivity {
         timelinePanel = new LinearLayout(this);
         timelinePanel.setOrientation(LinearLayout.VERTICAL);
         timelinePanel.setPadding(0, 0, 0, 0);
-        timelinePanel.setBackgroundColor(Color.TRANSPARENT);
+        timelinePanel.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,new int[]{0xc9090a0d,0x00090a0d}));
         timelinePanel.setElevation(0f);
         LinearLayout timelineLabels = new LinearLayout(this);
         timelineLabels.setOrientation(LinearLayout.HORIZONTAL);
@@ -566,7 +573,7 @@ public class PlayerActivity extends FragmentActivity {
         toolbar.setOrientation(LinearLayout.HORIZONTAL);
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
         toolbar.setPadding(0, 0, 0, 0);
-        toolbar.setBackgroundColor(Color.TRANSPARENT);
+        toolbar.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xd9090a0d,0x00090a0d}));
         toolbar.setElevation(0);
         View back = iconButton("back");
         back.setContentDescription("Back to match");
@@ -589,13 +596,13 @@ public class PlayerActivity extends FragmentActivity {
                 final int index = i;
                 TextView chip = new TextView(this);
                 chip.setText(currentSourceNameFor(source, i) + (source.optBoolean("hd") ? " · HD" : ""));
-                chip.setTextColor(i == sourceIndex ? Color.BLACK : Color.WHITE);
+                chip.setTextColor(i == sourceIndex ? 0xffff9100 : Color.WHITE);
                 chip.setTextSize(11);
                 chip.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
                 chip.setGravity(Gravity.CENTER);
                 chip.setPadding(dp(13), 0, dp(13), 0);
                 chip.setMinHeight(dp(38));
-                chip.setBackground(panel(i == sourceIndex ? 0xffff8a3d : 0xe6242424, 22));
+                chip.setBackground(sourceChipBackground(i == sourceIndex));
                 LinearLayout.LayoutParams chipParams = new LinearLayout.LayoutParams(-2, dp(38));
                 chipParams.rightMargin = dp(7);
                 sourceItems.addView(chip, chipParams);
@@ -606,8 +613,8 @@ public class PlayerActivity extends FragmentActivity {
                     for (int j = 0; j < sourceItems.getChildCount(); j++) {
                         View child = sourceItems.getChildAt(j);
                         if (child instanceof TextView) {
-                            ((TextView) child).setTextColor(j == sourceIndex ? Color.BLACK : Color.WHITE);
-                            child.setBackground(panel(j == sourceIndex ? 0xffff8a3d : 0xe6242424, 22));
+                            ((TextView) child).setTextColor(j == sourceIndex ? 0xffff9100 : Color.WHITE);
+                            child.setBackground(sourceChipBackground(j == sourceIndex));
                         }
                     }
                     scheduleControlsHide();
@@ -634,7 +641,7 @@ public class PlayerActivity extends FragmentActivity {
         playbackControls.setOrientation(LinearLayout.HORIZONTAL);
         playbackControls.setGravity(Gravity.CENTER);
         playbackControls.setPadding(dp(4), dp(4), dp(4), dp(4));
-        playbackControls.setBackgroundColor(Color.TRANSPARENT);
+        playbackControls.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,new int[]{0xd9090a0d,0x00090a0d}));
         muteButton = playerIconButton("volume_up", "Mute sound");
         playbackControls.addView(muteButton, new LinearLayout.LayoutParams(dp(38), dp(44)));
         muteButton.setOnClickListener(v -> toggleMute());
@@ -675,6 +682,7 @@ public class PlayerActivity extends FragmentActivity {
         timelineHandler.removeCallbacks(timelineTicker);
         timelineHandler.post(timelineTicker);
         setContentView(root);
+        boolean reduceMotion=getSharedPreferences("zekify_cache",MODE_PRIVATE).getBoolean("setting_reduce_motion",false);root.setAlpha(0f);root.setTranslationY(reduceMotion?0f:dp(10));root.animate().alpha(1f).translationY(0f).setDuration(reduceMotion?120L:260L).setInterpolator(new android.view.animation.PathInterpolator(.2f,0f,0f,1f)).start();
         scheduleControlsHide();
     }
 
@@ -738,10 +746,7 @@ public class PlayerActivity extends FragmentActivity {
             ? ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
             : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         if (Build.VERSION.SDK_INT >= 21 && root != null) {
-            root.animate().cancel();
-            root.setAlpha(.96f);
-            root.animate().alpha(1f).setDuration(180L).start();
-        }
+            boolean reduceMotion=getSharedPreferences("zekify_cache",MODE_PRIVATE).getBoolean("setting_reduce_motion",false);root.animate().cancel();root.setAlpha(reduceMotion?0.92f:0.94f);root.setScaleY(reduceMotion?1f:0.985f);root.animate().alpha(1f).scaleY(1f).setDuration(reduceMotion?120L:220L).setInterpolator(new android.view.animation.PathInterpolator(.2f,0f,0f,1f)).start();
     }
     private boolean tryNextSourceSilently() {
         if (sources == null || isFinishing()) return false;
@@ -769,8 +774,8 @@ public class PlayerActivity extends FragmentActivity {
             for(int j=0;j<strip.getChildCount();j++) {
                 View chip=strip.getChildAt(j);
                 if(chip instanceof TextView) {
-                    ((TextView)chip).setTextColor(j==sourceIndex?Color.BLACK:Color.WHITE);
-                    chip.setBackground(panel(j==sourceIndex?0xffff8a3d:0xe6242424,22));
+                    ((TextView)chip).setTextColor(j==sourceIndex?0xffff9100:Color.WHITE);
+                    chip.setBackground(sourceChipBackground(j==sourceIndex));
                     if(j==sourceIndex) ((HorizontalScrollView)child).smoothScrollTo(chip.getLeft(),0);
                 }
             }
@@ -1687,6 +1692,7 @@ public class PlayerActivity extends FragmentActivity {
             @Override
             public void onPlaybackStateChanged(int playbackState) {
                 if (playbackState == Player.STATE_BUFFERING) {
+                    if(bufferingIndicator!=null){bufferingIndicator.animate().cancel();bufferingIndicator.setAlpha(1f);bufferingIndicator.setVisibility(View.VISIBLE);}
                     status.setVisibility(View.GONE);
                     recoveryHandler.removeCallbacksAndMessages(null);
                     recoveryHandler.postDelayed(() -> {
@@ -1703,6 +1709,7 @@ public class PlayerActivity extends FragmentActivity {
                 updatePlayPauseIcon();
             }
 
+            @Override public void onRenderedFirstFrame() { if(bufferingIndicator!=null){bufferingIndicator.animate().cancel();bufferingIndicator.animate().alpha(0f).setDuration(220L).withEndAction(()->{if(bufferingIndicator!=null){bufferingIndicator.setVisibility(View.GONE);bufferingIndicator.setAlpha(1f);}}).start();} }
             @Override public void onIsPlayingChanged(boolean isPlaying) { updatePlayPauseIcon(); }
 
             @Override
@@ -1878,6 +1885,12 @@ public class PlayerActivity extends FragmentActivity {
 
 
 
+    @Override
+    public void finish() {
+        if(root==null||isFinishing()||exitAnimationRunning){super.finish();return;}exitAnimationRunning=true;
+        boolean reduceMotion=getSharedPreferences("zekify_cache",MODE_PRIVATE).getBoolean("setting_reduce_motion",false);root.animate().cancel();
+        root.animate().alpha(0f).translationY(reduceMotion?0f:dp(10)).setDuration(reduceMotion?120L:260L).setInterpolator(new android.view.animation.PathInterpolator(.2f,0f,0f,1f)).withEndAction(()->{super.finish();overridePendingTransition(0,0);}).start();
+    }
     @Override
     protected void onStop() { super.onStop(); }
 
