@@ -2,7 +2,7 @@ name: Zekify v3.8.6 signed production release
 on:
   push:
     branches:
-      - fix/v3.8.6-match-api-lovable
+      - release/v3.8.6
   workflow_dispatch:
 permissions:
   contents: write
@@ -173,7 +173,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release view v3.8.6 --repo "${GITHUB_REPOSITORY}"
+          gh release view v3.8.6 --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1 || gh release create v3.8.6 --repo "${GITHUB_REPOSITORY}" --title "Zekify v3.8.6" --notes "Zekify TV v3.8.6: centered pulsing live match signal, white Live tab broadcast icon, reliable match clocks and startup loading. Version code 391. Original signing certificate verified."
           gh release upload v3.8.6 Zekify-v3.8.6.apk Zekify-v3.8.6.apk.sha256 --clobber --repo "${GITHUB_REPOSITORY}"
           gh release edit v3.8.6 --repo "${GITHUB_REPOSITORY}" --notes "Zekify TV v3.8.6. Includes centered pulsing live broadcast indicators on match cards, a white Live tab broadcast icon, improved match timing and source caching, fresh startup fixture handling, and restored missing navigation glyphs. Version code 391. Original signing certificate verified."
       - uses: actions/upload-artifact@v4
