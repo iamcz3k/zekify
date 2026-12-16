@@ -19,6 +19,7 @@ await copyFile("native-android/FloatingPlayerService.java",root+"/FloatingPlayer
 await copyFile("native-android/LiveScoreActivity.java",root+"/LiveScoreActivity.java");
 await copyFile("native-android/IPTVActivity.java",root+"/IPTVActivity.java");
 await copyFile("native-android/LiveBadgeView.java",root+"/LiveBadgeView.java");
+await copyFile("native-android/TvIconView.java",root+"/TvIconView.java");
 await copyFile("native-android/UpdateHistoryActivity.java",root+"/UpdateHistoryActivity.java");
 await copyFile("native-android/ZekifyCastOptionsProvider.java",root+"/ZekifyCastOptionsProvider.java");
 
