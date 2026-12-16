@@ -209,18 +209,6 @@ public class MainActivity extends FragmentActivity {
  }
  private void openMobileDataSettings(){String[] actions={"android.settings.DATA_USAGE_SETTINGS","android.settings.WIRELESS_SETTINGS","android.settings.SETTINGS"};for(String action:actions){try{Intent intent=new Intent(action);intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(intent);return;}catch(Exception ignored){}}Toast.makeText(this,"Open Android Settings to enable mobile data.",Toast.LENGTH_LONG).show();}
  private void hideOfflineGate(){if(offlineDialog!=null&&offlineDialog.isShowing()){offlineDialog.dismiss();offlineDialog=null;}}
- private boolean loadCachedMatchesOffline(){
-  try{
-   org.json.JSONArray cached=OfflineMatchStore.readMatches(this,selectedSport);
-   if(cached==null)return false;
-   ArrayList<JSONObject> saved=new ArrayList<>();
-   for(int i=0;i<cached.length();i++){JSONObject item=cached.optJSONObject(i);if(item!=null)saved.add(item);}
-   matches.clear();matches.addAll(saved);matchesLoading.set(false);matchesError="";
-   selectDefaultTabForMatches();renderLeagues();
-   if("discover".equals(destination))refreshDiscoverResults();else render();
-   return !saved.isEmpty();
-  }catch(Exception ignored){matches.clear();matchesLoading.set(false);matchesError="";render();return false;}
- }
  private void showStartupSplash(){
   startupSyncActive=true;startupMatchesReady=false;startupUpdateReady=false;
   startupDialog=new Dialog(this);startupDialog.requestWindowFeature(Window.FEATURE_NO_TITLE);FrameLayout splash=new FrameLayout(this);GradientDrawable splashBackdrop=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff131722,BG,0xff090a0d});splashBackdrop.setGradientType(GradientDrawable.RADIAL_GRADIENT);splashBackdrop.setGradientCenter(.5f,.43f);splashBackdrop.setGradientRadius(dp(560));splash.setBackground(splashBackdrop);
@@ -978,12 +966,10 @@ public class MainActivity extends FragmentActivity {
  private String timerText(long kickoff,boolean live){long now=System.currentTimeMillis();long diff=live?Math.max(0,now-kickoff):Math.max(0,kickoff-now);long sec=diff/1000;long days=sec/86400;long hours=(sec%86400)/3600;long mins=(sec%3600)/60;long seconds=sec%60;String value=String.format(Locale.getDefault(),"%02d:%02d:%02d",hours,mins,seconds);return live?"LIVE · "+(days>0?days+"d ":"")+value:(days>0?days+"d ":"")+value;}
  private void bindMatchTimer(TextView view,long kickoff,boolean live){Runnable tick=new Runnable(){public void run(){if(isFinishing()||view.getWindowToken()==null)return;if(hasInternetConnection()&&appForeground)view.setText(timerText(kickoff,live));view.postDelayed(this,1000);}};view.setTag(tick);view.post(tick);}
  private String sourceCacheKey(String sport,String matchId){return "live_sources_v1_"+sport+"_"+android.util.Base64.encodeToString(matchId.getBytes(java.nio.charset.StandardCharsets.UTF_8),android.util.Base64.NO_WRAP|android.util.Base64.URL_SAFE);}
- private JSONObject readCachedMatchDetail(String sport,String matchId){try{String raw=appPrefs.getString(sourceCacheKey(sport,matchId),"");if(raw.isEmpty())return null;JSONObject cached=new JSONObject(raw);return cached.optJSONObject("detail");}catch(Exception ignored){return null;}}
- private void saveCachedMatchDetail(String sport,String matchId,JSONObject data){if(data==null)return;try{JSONObject record=new JSONObject();record.put("cached_at",System.currentTimeMillis());record.put("detail",data);appPrefs.edit().putString(sourceCacheKey(sport,matchId),record.toString()).apply();}catch(Exception ignored){}}
  private void refreshMatchSourcesQuietly(JSONObject match,String sport,boolean startIfNeeded){
   final String matchId=match.optString("id");apiIo.execute(()->{try{
    JSONObject p=request("/api/public/football-streams?mode=detail&sport="+URLEncoder.encode(sport,"UTF-8")+"&id="+URLEncoder.encode(matchId,"UTF-8"));
-   JSONObject d=p.optJSONObject("data");JSONArray src=d==null?null:d.optJSONArray("sources");saveCachedMatchDetail(sport,matchId,d);
+   JSONObject d=p.optJSONObject("data");JSONArray src=d==null?null:d.optJSONArray("sources");
    runOnUiThread(()->{if(selected==null||!selected.optString("id").equals(matchId)||!selectedSport.equals(sport))return;boolean hadSources=selectedSources!=null&&selectedSources.length()>0;detail=d;if(src!=null&&src.length()>0){selectedSources=src;inlineLoading=false;if(startIfNeeded&&!hadSources&&inlinePlayer==null&&inlineWebView==null)openSelectedMatchSources();else renderMiniSources();}else if(!hadSources){selectedSources=src;inlineLoading=false;sourceChoicePending=false;selected=null;detail=null;render();Toast.makeText(this,"No stream sources are available for this match.",Toast.LENGTH_LONG).show();}});
   }catch(Exception e){runOnUiThread(()->{if(selected!=null&&selected.optString("id").equals(matchId)&&selectedSport.equals(sport)){inlineLoading=false;sourceChoicePending=false;selected=null;detail=null;render();Toast.makeText(this,"Could not load stream sources. Try again.",Toast.LENGTH_LONG).show();}});}});
  }
@@ -1193,7 +1179,7 @@ public class MainActivity extends FragmentActivity {
    if(active)item.addView(txt("SELECTED",9,Color.WHITE,true));item.setOnClickListener(v->{selectedSourceIndex=index;renderSourceChoices(sources);if(matchPreview!=null){String previewUrl=firstNonEmpty(s,"streamUrl","mediaUrl","url","embedUrl");if(previewUrl.startsWith("/"))previewUrl=API+previewUrl;if(!previewUrl.isEmpty())matchPreview.loadUrl(previewUrl);}});
   }
  }
- private void openPendingMatchIfAvailable(){if(pendingMatchId==null||pendingMatchId.isEmpty())return;for(JSONObject match:matches){if(pendingMatchId.equals(match.optString("id"))){pendingMatchId="";selectMatch(match);return;}}JSONObject saved=getScheduledRecords().optJSONObject(pendingMatchId);if(saved!=null){pendingMatchId="";selectMatch(saved);return;}}
+ private void openPendingMatchIfAvailable(){if(pendingMatchId==null||pendingMatchId.isEmpty())return;for(JSONObject match:matches){if(pendingMatchId.equals(match.optString("id"))){pendingMatchId="";selectMatch(match);return;}}pendingMatchId="";Toast.makeText(this,"That match is no longer in the latest fixtures.",Toast.LENGTH_SHORT).show();}
  @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);if("com.v3x.zekify.OPEN_UPDATE".equals(intent.getAction())){checkForUpdates(true);return;}String id=intent.getStringExtra("matchId");if(id!=null&&!id.isEmpty()){pendingMatchId=id;openPendingMatchIfAvailable();}}
  private int popularScore(JSONObject match){if(match==null)return 0;if(match.optBoolean("popular")||match.optBoolean("isPopular")||match.optBoolean("featured")||match.optBoolean("trending"))return 1000;int score=Math.max(match.optInt("popularity",0),match.optInt("popularScore",0));score=Math.max(score,match.optInt("viewers",0));score=Math.max(score,match.optInt("watchers",0));score=Math.max(score,match.optInt("views",0));return Math.max(0,score);}
  private final java.util.concurrent.ConcurrentHashMap<String,String> hotTeamNameCache=new java.util.concurrent.ConcurrentHashMap<>();
