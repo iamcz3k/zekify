@@ -396,7 +396,7 @@ public class MainActivity extends FragmentActivity {
  }
  private LinearLayout buildMatchStatusTab(String status,String icon,boolean active){
   LinearLayout tabView=row();tabView.setGravity(Gravity.CENTER);tabView.setBackground(statusTabSurface(active));pad(tabView,8,0,8,0);
-  NativeIcon glyph=new NativeIcon(this,icon,"live".equals(status)?LIVE_RED:(active?Color.WHITE:0xffc0c6d2));glyph.setClickable(false);glyph.setFocusable(false);glyph.setContentDescription("live".equals(status)?"Live broadcast":"Upcoming calendar");LinearLayout.LayoutParams glyphP=new LinearLayout.LayoutParams(dp(16),dp(16));glyphP.width=dp(16);glyphP.height=dp(16);tabView.addView(glyph,glyphP);
+  NativeIcon glyph=new NativeIcon(this,icon,Color.WHITE);glyph.setClickable(false);glyph.setFocusable(false);glyph.setContentDescription("live".equals(status)?"Live broadcast":"Upcoming calendar");LinearLayout.LayoutParams glyphP=new LinearLayout.LayoutParams(dp(16),dp(16));glyphP.width=dp(16);glyphP.height=dp(16);tabView.addView(glyph,glyphP);
   TextView label=txt("live".equals(status)?"Live":"Upcoming",11,active?Color.WHITE:0xffc0c6d2,true);LinearLayout.LayoutParams labelP=new LinearLayout.LayoutParams(-2,-2);labelP.leftMargin=dp(6);tabView.addView(label,labelP);
   TextView count=txt("0",10,active?Color.WHITE:0xffd0d5df,true);count.setGravity(Gravity.CENTER);count.setBackground(shape(active?0x2effffff:0x181c2633,12));pad(count,7,3,7,3);LinearLayout.LayoutParams countP=new LinearLayout.LayoutParams(-2,dp(22));countP.leftMargin=dp(7);tabView.addView(count,countP);
   if("live".equals(status))liveTabCount=count;else upcomingTabCount=count;
@@ -722,6 +722,11 @@ public class MainActivity extends FragmentActivity {
   if(!setting("reduce_motion",false)&&content!=null){content.setAlpha(.65f);content.animate().alpha(1f).setDuration(150).start();}
   if(matches.isEmpty()||fixtureCacheIsStale(sport))load();
  }
+ private boolean fixtureCacheIsStale(String sport){
+  if(appPrefs==null||sport==null||sport.trim().isEmpty())return true;
+  long cachedAt=appPrefs.getLong("matches_cached_at_"+sport.toLowerCase(Locale.ROOT),0L);
+  return cachedAt<=0L||System.currentTimeMillis()-cachedAt>120000L;
+ }
  private boolean restoreCachedMatches(String sport){
   if(appPrefs==null||sport==null||sport.trim().isEmpty())return false;
   String normalized=sport.toLowerCase(Locale.ROOT),key="matches_json_"+normalized,stampKey="matches_cached_at_"+normalized;
@@ -828,9 +833,11 @@ public class MainActivity extends FragmentActivity {
    View homeBadge=teamBadge(m,"home");teams.addView(homeBadge,new LinearLayout.LayoutParams(dp(27),dp(27)));
    TextView home=txt(team(m,"home"),10,Color.WHITE,true);configureTeamName(home);home.setIncludeFontPadding(false);home.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);
    LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(0,dp(30),1f);hp.leftMargin=dp(5);teams.addView(home,hp);
-   LinearLayout centre=col();centre.setGravity(Gravity.CENTER);LinearLayout.LayoutParams centreP=new LinearLayout.LayoutParams(dp(62),dp(42));teams.addView(centre,centreP);
+   LinearLayout centre=col();centre.setGravity(Gravity.CENTER);LinearLayout.LayoutParams centreP=new LinearLayout.LayoutParams(dp(62),dp(46));teams.addView(centre,centreP);
    if(live){
-    NativeIcon liveSignal=new NativeIcon(this,"broadcast",LIVE_RED);liveSignal.setClickable(false);liveSignal.setFocusable(false);LinearLayout.LayoutParams signalP=new LinearLayout.LayoutParams(dp(15),dp(15));signalP.bottomMargin=dp(1);centre.addView(liveSignal,signalP);
+    FrameLayout signalHolder=new FrameLayout(this);signalHolder.setClipChildren(false);signalHolder.setClipToPadding(false);LinearLayout.LayoutParams signalHolderP=new LinearLayout.LayoutParams(dp(22),dp(21));signalHolderP.gravity=Gravity.CENTER_HORIZONTAL;signalHolderP.bottomMargin=dp(1);
+    NativeIcon liveSignal=new NativeIcon(this,"broadcast",LIVE_RED);liveSignal.setClickable(false);liveSignal.setFocusable(false);liveSignal.setContentDescription("Live broadcast");FrameLayout.LayoutParams signalP=new FrameLayout.LayoutParams(dp(17),dp(17),Gravity.CENTER);signalHolder.addView(liveSignal,signalP);centre.addView(signalHolder,signalHolderP);
+    if(!setting("reduce_motion",false)){android.view.animation.AnimationSet pulse=new android.view.animation.AnimationSet(true);android.view.animation.ScaleAnimation scale=new android.view.animation.ScaleAnimation(1f,1.26f,1f,1.26f,android.view.animation.Animation.RELATIVE_TO_SELF,.5f,android.view.animation.Animation.RELATIVE_TO_SELF,.5f);android.view.animation.AlphaAnimation alpha=new android.view.animation.AlphaAnimation(1f,.52f);pulse.addAnimation(scale);pulse.addAnimation(alpha);pulse.setDuration(850L);pulse.setRepeatCount(android.view.animation.Animation.INFINITE);pulse.setRepeatMode(android.view.animation.Animation.REVERSE);pulse.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());liveSignal.startAnimation(pulse);}
     TextView centreLabel=txt("Live",9,LIVE_RED,true);centreLabel.setGravity(Gravity.CENTER);centreLabel.setSingleLine(true);centre.addView(centreLabel);
    }else{
     TextView centreLabel=txt(finished?"FT":new java.text.SimpleDateFormat("h:mm a",Locale.getDefault()).format(new Date(Math.max(0,m.optLong("date",0)))),10,finished?MUTED:TEXT_SECONDARY,true);centreLabel.setGravity(Gravity.CENTER);centreLabel.setSingleLine(true);centre.addView(centreLabel);
