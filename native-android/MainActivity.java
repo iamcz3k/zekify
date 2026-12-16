@@ -868,18 +868,32 @@ public class MainActivity extends FragmentActivity {
 
  private FrameLayout eventBadge(JSONObject m){
   FrameLayout frame=new FrameLayout(this);frame.setBackground(teamBadgeCircleSurface());frame.setClipToOutline(true);
-  ImageView fallback=new ImageView(this);int fallbackLogo=getResources().getIdentifier("zekify_tv_logo","drawable",getPackageName());if(fallbackLogo!=0)fallback.setImageResource(fallbackLogo);fallback.setScaleType(ImageView.ScaleType.FIT_CENTER);fallback.setPadding(dp(4),dp(4),dp(4),dp(4));frame.addView(fallback,new FrameLayout.LayoutParams(-1,-1));
+  ImageView fallback=new ImageView(this);setZekifyBadgeFallback(fallback);frame.addView(fallback,new FrameLayout.LayoutParams(-1,-1));
   JSONObject competition=m==null?null:m.optJSONObject("competition");if(competition==null&&m!=null)competition=m.optJSONObject("leagueData");if(competition==null&&m!=null)competition=m.optJSONObject("tournament");
   String competitionName=firstNonEmpty(competition,"name","title","displayName","league");if(competitionName.isEmpty())competitionName=m==null?"":leagueName(m);
   final String resolvedCompetitionName=competitionName;if(!resolvedCompetitionName.isEmpty()){final JSONObject selectedCompetition=competition==null?new JSONObject():competition;try{if(!selectedCompetition.has("name"))selectedCompetition.put("name",resolvedCompetitionName);if(!selectedCompetition.has("id")){String cid=firstNonEmpty(m,"competitionId","competition_id","leagueId","league_id");if(!cid.isEmpty())selectedCompetition.put("id",cid);}}catch(Exception ignored){}frame.setContentDescription("Open "+resolvedCompetitionName+" competition");frame.setClickable(true);frame.setFocusable(true);frame.setOnClickListener(v->{Intent profile=new Intent(this,FootballEntityActivity.class);profile.putExtra("entity_type","competition");profile.putExtra("entity_name",resolvedCompetitionName);profile.putExtra("entity_json",selectedCompetition.toString());profile.putExtra("sport",selectedSport);startActivity(profile);overridePendingTransition(android.R.anim.fade_in,android.R.anim.fade_out);});}
   String url=eventBadgeUrl(m);if(url.isEmpty())url=TeamBadgeCatalog.resolveBundledCompetitionBadge(this,competition);if(url.isEmpty()||!setting("show_badges",true))return frame;frame.setTag(url);Bitmap cached;synchronized(badgeCache){cached=badgeCache.get(url);}if(cached!=null)showBadge(frame,cached,url);return frame;
+ }
+ private void setZekifyBadgeFallback(ImageView image){
+  if(image==null)return;
+  image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+  image.setAdjustViewBounds(true);
+  image.setPadding(dp(4),dp(4),dp(4),dp(4));
+  image.setBackgroundColor(Color.TRANSPARENT);
+  int logoId=getResources().getIdentifier("zekify_tv_logo","drawable",getPackageName());
+  if(logoId!=0){try{image.setImageResource(logoId);return;}catch(Exception ignored){}}
+  try(InputStream input=getAssets().open("zekify_tv_logo.webp")){
+   Bitmap logo=BitmapFactory.decodeStream(input);
+   if(logo!=null){image.setImageBitmap(logo);return;}
+  }catch(Exception error){android.util.Log.w("Zekify TV","Could not load bundled logo fallback",error);}
+  image.setImageResource(android.R.drawable.sym_def_app_icon);
  }
  private Drawable teamBadgeCircleSurface(){
   GradientDrawable circle=new GradientDrawable();circle.setShape(GradientDrawable.OVAL);circle.setColor(0xff151515);circle.setStroke(dp(1),0x26ffffff);return circle;
  }
  private View teamBadge(JSONObject m,String side){
   FrameLayout frame=new FrameLayout(this);frame.setBackground(teamBadgeCircleSurface());frame.setClipToOutline(true);frame.setElevation(0f);
-  String name=team(m,side);ImageView fallback=new ImageView(this);int logoId=getResources().getIdentifier("zekify_tv_logo","drawable",getPackageName());if(logoId!=0)fallback.setImageResource(logoId);fallback.setScaleType(ImageView.ScaleType.FIT_CENTER);fallback.setPadding(dp(4),dp(4),dp(4),dp(4));fallback.setContentDescription("Zekify TV logo placeholder");frame.addView(fallback,new FrameLayout.LayoutParams(-1,-1));
+  String name=team(m,side);ImageView fallback=new ImageView(this);setZekifyBadgeFallback(fallback);fallback.setContentDescription("Zekify TV logo placeholder");frame.addView(fallback,new FrameLayout.LayoutParams(-1,-1));
   JSONObject teams=m.optJSONObject("teams"),teamData=teams==null?null:teams.optJSONObject(side);if(teamData==null)teamData=m.optJSONObject(side);if(teamData==null)teamData=m.optJSONObject(side+"Team");if(teamData==null)teamData=m.optJSONObject(side.toLowerCase(Locale.ROOT)+"_team");String url=TeamBadgeCatalog.resolveBundledTeamBadge(this,teamData);if(url.isEmpty())url=badgeFromObject(teamData,"badge","badgeUrl","badge_url","logo","logoUrl","logo_url","image","imageUrl","image_url","crest","crestUrl","crest_url","teamBadge","team_badge","teamLogo","team_logo","icon","thumbnail","flag");if(url.isEmpty()&&teamData!=null){for(String nestedKey:new String[]{"team","club","participant","competitor","country","area","home","away"}){url=badgeFromObject(teamData.optJSONObject(nestedKey),"badge","badgeUrl","logo","logoUrl","image","imageUrl","crest","crestUrl","flag","flagUrl","icon","thumbnail");if(!url.isEmpty())break;}}if(url.isEmpty()){JSONObject event=m.optJSONObject("event");if(event!=null){JSONObject participants=event.optJSONObject("participants");JSONObject providerSide=participants==null?null:participants.optJSONObject(side);url=badgeFromObject(providerSide,"badge","logo","image","crest","flag","thumbnail");}}
   frame.setContentDescription(name.isEmpty()?"Team badge":name);frame.setClickable(false);frame.setFocusable(false);
   if(url.isEmpty()||!setting("show_badges",true))return frame;frame.setTag(url);Bitmap cached;synchronized(badgeCache){cached=badgeCache.get(url);}if(cached!=null)showBadge(frame,cached,url);return frame;
