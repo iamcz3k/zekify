@@ -32,10 +32,8 @@ jobs:
         run: npm run build
       - name: Generate Android project
         run: npx cap add android
-      - name: Generate and sync Android assets
-        run: |
-          npm run assets:generate
-          npx cap sync android
+      - name: Sync Android project
+        run: npx cap sync android
       - name: Apply native Android configuration
         run: node scripts/patch-native-android.mjs
       - name: Compile Android debug APK
