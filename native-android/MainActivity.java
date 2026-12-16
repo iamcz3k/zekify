@@ -1102,7 +1102,7 @@ public class MainActivity extends FragmentActivity {
  private void renderAndStartInlineSource(int index){final JSONObject match=selected;final JSONArray sources=selectedSources;if(match==null||sources==null||index<0||index>=sources.length())return;sourceChoicePending=false;render();inlineNetworkHandler.postDelayed(()->{if(!isFinishing()&&!isDestroyed()&&selected==match&&selectedSources==sources)startInlineSource(index);},120L);}
  private void openSelectedMatchSources(){if(selectedSources==null||selectedSources.length()==0)return;selectedSourceIndex=preferredSourceIndex(selectedSources,selected);if(selectedSources.length()>1){sourceChoicePending=true;showMatchSourcePicker();}else{rememberSelectedSource(0);renderAndStartInlineSource(0);}}
  private void selectMatch(JSONObject m){
-  if(startupSyncActive||(startupDialog!=null&&startupDialog.isShowing())||(offlineDialog!=null&&offlineDialog.isShowing()))return;
+  if((startupDialog!=null&&startupDialog.isShowing())||(offlineDialog!=null&&offlineDialog.isShowing()))return;
   if(m==null)return;if(selected!=null&&selected.optString("id").equals(m.optString("id")))return;
   if(selected==null)matchReturnDestination=destination;if(pendingMotionOrigin==null)pendingMotionKind="shared-x";
   stopInlinePlayback(true);selected=m;detail=null;selectedSources=null;selectedSourceIndex=0;detailTab="overview";String cachedSourceJson=appPrefs.getString(sourceCacheKey(selectedSport,m.optString("id")),null);try{if(cachedSourceJson!=null)selectedSources=new JSONArray(cachedSourceJson);}catch(Exception ignored){selectedSources=null;}inlineLoading=selectedSources==null||selectedSources.length()==0;sourceChoicePending=true;render();
