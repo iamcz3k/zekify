@@ -422,7 +422,7 @@ public class MainActivity extends FragmentActivity {
     glass.setColors(new int[]{0xE014171F,0xE014171F,0xE014171F});glass.setOrientation(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM);glass.setCornerRadius(dp(30));glass.setStroke(dp(1),0x1fffffff);
     bar.setBackground(glass);bar.setElevation(dp(12));bar.setClipToOutline(true);pad(bar,5,4,5,4);
     LinearLayout items=row();items.setGravity(Gravity.CENTER);bar.addView(items,new LinearLayout.LayoutParams(-1,dp(62)));
-    String[][] destinations={{"home","Home","home"},{"discover","Discover","compass"},{"categories","Categories","tv"},{"schedule","Schedule","calendar"},{"livescore","LiveScore","activity"}};
+    String[][] destinations={{"home","Home","home"},{"discover","Discover","compass"},{"categories","Categories","broadcast"},{"schedule","Schedule","calendar"},{"livescore","LiveScore","activity"}};
     for(String[] item:destinations){boolean selectedTab=item[0].equals(active);LinearLayout cell=col();cell.setGravity(Gravity.CENTER);
      cell.setBackground(ripple(selectedTab?0x1fff7a1a:Color.TRANSPARENT,24));pad(cell,dp(2),dp(2),dp(2),dp(1));if(selectedTab){cell.setAlpha(.72f);cell.setScaleX(.94f);cell.setScaleY(.94f);cell.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(240L).setInterpolator(new android.view.animation.PathInterpolator(.2f,0f,0f,1f)).start();}
      if("livescore".equals(item[0])){ImageView liveMark=new ImageView(this);liveMark.setScaleType(ImageView.ScaleType.FIT_CENTER);cell.addView(liveMark,new LinearLayout.LayoutParams(dp(21),dp(21)));loadLiveScoreMark(liveMark);}
