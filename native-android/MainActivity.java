@@ -869,7 +869,7 @@ public class MainActivity extends FragmentActivity {
    LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,dp(compact?24:26),1f);ap.rightMargin=dp(5);teams.addView(away,ap);
    View awayBadge=teamBadge(m,"away");teams.addView(awayBadge,new LinearLayout.LayoutParams(dp(24),dp(24)));card.addView(teams);
   }else{
-   LinearLayout event=row();event.setGravity(Gravity.CENTER_VERTICAL);pad(event,0,compas ep=new LinearLayout.LayoutParams(0,-2,1);ep.leftMargin=dp(10);event.addView(eventText,ep);
+   LinearLayout event=row();event.setGravity(Gravity.CENTER_VERTICAL);pad(event,0,compact?4:8,0,compact?4:7);LinearLayout eventText=col();LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(0,-2,1f);ep.leftMargin=dp(10);event.addView(eventText,ep);
    TextView eventName=txt(matchTitle(m),11,Color.WHITE,true);configureTeamName(eventName);eventText.addView(eventName);
    String sub=firstNonEmpty(m,"eventSubtitle","league","category");if(!sub.isEmpty()){TextView subtitle=txt(sub,9,MUTED,false);LinearLayout.LayoutParams subp=new LinearLayout.LayoutParams(-1,-2);subp.topMargin=dp(3);eventText.addView(subtitle,subp);}
    card.addView(event);
