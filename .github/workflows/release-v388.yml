@@ -173,9 +173,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release view v3.8.8 --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1 || gh release create v3.8.8 --repo "${GITHUB_REPOSITORY}" --title "Zekify v3.8.8" --notes "Zekify TV v3.8.8: compact match cards, white live timers, no broadcast icon on match cards, source selection before opening the mini-player, and Home skeleton loading that preserves cached matches. Version code 393. Original signing certificate verified."
+          gh release view v3.8.8 --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1 || gh release create v3.8.8 --repo "${GITHUB_REPOSITORY}" --title "Zekify v3.8.8" --notes "Zekify TV v3.8.8: compact match cards, live elapsed timers across sports, improved match opening and source loading, live-first Home selection, correct empty-sport handling, smoother fullscreen exit, and cached-match skeleton handling. Version code 393. Original signing certificate verified."
           gh release upload v3.8.8 Zekify-v3.8.8.apk Zekify-v3.8.8.apk.sha256 --clobber --repo "${GITHUB_REPOSITORY}"
-          gh release edit v3.8.8 --repo "${GITHUB_REPOSITORY}" --notes "Zekify TV v3.8.8. Includes compact match cards, white live timers, no broadcast icon on match cards, source selection before opening the mini-player, and a Home skeleton loader that only appears when no cached matches exist. Cached matches remain visible during refreshes and failed requests. Version code 393. Original signing certificate verified."
+          gh release edit v3.8.8 --repo "${GITHUB_REPOSITORY}" --notes "Zekify TV v3.8.8. Includes compact match cards, elapsed live timers across sports, improved match opening and source loading, live-first Home selection whenever live fixtures exist, correct empty-sport handling, smoother fullscreen exit, and a Home skeleton loader that only appears when no cached matches exist. Cached matches remain visible during refreshes and failed requests. Version code 393. Original signing certificate verified."
       - uses: actions/upload-artifact@v4
         with:
           name: zekify-v3.8.8-match-api-fix
