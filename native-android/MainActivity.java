@@ -351,7 +351,7 @@ public class MainActivity extends FragmentActivity {
   LinearLayout.LayoutParams brandWordsP=new LinearLayout.LayoutParams(-2,-2);brandWordsP.leftMargin=dp(10);brand.addView(brandWords,brandWordsP);
   header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
 
-  NativeIcon searchAction=new NativeIcon(this,"search",Color.WHITE);searchAction.setContentDescription("Search matches");searchAction.setClickable(true);searchAction.setFocusable(true);searchAction.setBackground(ripple(0xff14171f,14));LinearLayout.LayoutParams searchActionP=new LinearLayout.LayoutParams(dp(40),dp(40));searchActionP.leftMargin=dp(10);header.addView(searchAction,searchActionP);searchAction.setOnClickListener(v->showDestination("discover"));
+  NativeIcon searchAction=new NativeIcon(this,"search",Color.WHITE);searchAction.setContentDescription("Search matches");searchAction.setClickable(true);searchAction.setFocusable(true);searchAction.setBackgroundColor(Color.TRANSPARENT);LinearLayout.LayoutParams searchActionP=new LinearLayout.LayoutParams(dp(28),dp(28));searchActionP.leftMargin=dp(10);header.addView(searchAction,searchActionP);searchAction.setOnClickListener(v->showDestination("discover"));
   ImageView menuAction=new ImageView(this);int menuIcon=getResources().getIdentifier("zekify_ic_home_menu","drawable",getPackageName());if(menuIcon!=0)menuAction.setImageResource(menuIcon);menuAction.setColorFilter(Color.WHITE);menuAction.setScaleType(ImageView.ScaleType.CENTER_INSIDE);menuAction.setContentDescription("Open menu");menuAction.setClickable(true);menuAction.setFocusable(true);menuAction.setBackground(ripple(0xff14171f,14));LinearLayout.LayoutParams menuP=new LinearLayout.LayoutParams(dp(42),dp(42));menuP.leftMargin=dp(3);header.addView(menuAction,menuP);menuAction.setOnClickListener(v->showDestination("profile"));
   root.addView(header);View headerDivider=new View(this);headerDivider.setBackgroundColor(0x0fffffff);root.addView(headerDivider,new LinearLayout.LayoutParams(-1,dp(1)));
   LinearLayout sportsWrap=col();pad(sportsWrap,14,1,14,1);
@@ -366,8 +366,8 @@ public class MainActivity extends FragmentActivity {
   LinearLayout.LayoutParams tabsP=new LinearLayout.LayoutParams(-1,dp(44));tabsP.topMargin=dp(8);tabsP.bottomMargin=dp(4);root.addView(tabs,tabsP);
   leagueRow=null;
   ScrollView sc=new ScrollView(this);matchesScroll=sc;sc.setFillViewport(true);sc.setVerticalScrollBarEnabled(false);
-  content=col();pad(content,18,5,18,100);safeScrollAdd(sc,content);
-  sc.setClipToPadding(false);
+  content=col();pad(content,18,5,18,136);content.setClipToPadding(false);safeScrollAdd(sc,content);
+  sc.setClipToPadding(false);sc.setVerticalFadingEdgeEnabled(false);
   FrameLayout homeContentHost=new FrameLayout(this);root.addView(homeContentHost,new LinearLayout.LayoutParams(-1,0,1));
   homeContentHost.addView(sc,new FrameLayout.LayoutParams(-1,-1));
   FrameLayout.LayoutParams navP=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);navP.setMargins(dp(14),dp(5),dp(14),dp(8)+systemBottomInset);View homeNav=buildBottomNavigation("home");homeContentHost.addView(homeNav,navP);sc.setOnScrollChangeListener((View v,int sx,int sy,int oldSx,int oldSy)->loadVisibleBadges());
@@ -378,7 +378,7 @@ public class MainActivity extends FragmentActivity {
   LinearLayout tabView=row();tabView.setGravity(Gravity.CENTER);tabView.setBackground(active?solarEmber(22):subtleSurface(22));pad(tabView,8,0,8,0);
   NativeIcon glyph=new NativeIcon(this,icon,active?Color.WHITE:0xffa8a8a8);glyph.setClickable(false);tabView.addView(glyph,new LinearLayout.LayoutParams(dp(16),dp(16)));
   TextView label=txt("live".equals(status)?"Live":"Upcoming",11,active?Color.WHITE:0xffa8a8a8,true);LinearLayout.LayoutParams labelP=new LinearLayout.LayoutParams(-2,-2);labelP.leftMargin=dp(6);tabView.addView(label,labelP);
-  TextView count=txt("0",10,active?Color.WHITE:0xffbdbdbd,true);count.setGravity(Gravity.CENTER);count.setBackground(shape(active?0x33ffffff:0xff202530,12));pad(count,7,3,7,3);LinearLayout.LayoutParams countP=new LinearLayout.LayoutParams(-2,dp(22));countP.leftMargin=dp(7);tabView.addView(count,countP);
+  TextView count=txt("0",10,active?Color.WHITE:0xffbdbdbd,true);count.setGravity(Gravity.CENTER);count.setBackground(shape(active?0x33ffffff:0x22141822,12));pad(count,7,3,7,3);LinearLayout.LayoutParams countP=new LinearLayout.LayoutParams(-2,dp(22));countP.leftMargin=dp(7);tabView.addView(count,countP);
   if("live".equals(status))liveTabCount=count;else upcomingTabCount=count;
   return tabView;
  }
