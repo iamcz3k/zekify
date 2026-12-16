@@ -38,7 +38,6 @@ jobs:
         run: |
           node scripts/apply-brand-assets.mjs
           node scripts/patch-native-android.mjs
-          cp android/app/src/main/res/drawable-nodpi/zekify_tv_logo.webp android/app/src/main/res/drawable-nodpi/zekify_splash_logo.webp
       - name: Preserve current v3.8.5 identity
         run: |
           sed -i 's/versionCode 1/versionCode 390/' android/app/build.gradle
