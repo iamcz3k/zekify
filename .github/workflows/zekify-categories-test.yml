@@ -1,4 +1,4 @@
-name: Zekify v3.8.5 IPTV categories test APK
+name: Zekify v3.8.5 edge-to-edge test APK
 on:
   push:
     branches:
@@ -171,7 +171,7 @@ jobs:
           sha256sum Zekify-v3.8.5-test.apk > Zekify-v3.8.5-test.apk.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: zekify-v3.8.5-categories-test-apk
+          name: zekify-v3.8.5-edge-to-edge-test-apk
           path: |
             Zekify-v3.8.5-test.apk
             Zekify-v3.8.5-test.apk.sha256
