@@ -881,7 +881,7 @@ public class MainActivity extends FragmentActivity {
   if(!setting("reduce_motion",false)){card.setAlpha(0f);card.setScaleY(.985f);card.animate().alpha(1f).scaleY(1f).setDuration(160L).start();}
   return card;
  }
- private boolean isFinishedMatch(JSONObject m){String s=m.optString("status","").trim().toLowerCase(Locale.ROOT);return s.equals("ft")||s.equals("finished")||s.equals("ended")||s.equals("full time")||s.equals("complete");}
+
  private long liveStartMillis(JSONObject match){
    if(match==null)return 0L;
    String[] keys={"actualStart","actual_start","startedAt","started_at","startTime","start_time","liveStartedAt","live_started_at","periodStart","period_start","elapsedStart","elapsed_start"};
