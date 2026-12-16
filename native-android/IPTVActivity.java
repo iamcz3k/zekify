@@ -44,6 +44,16 @@ public class IPTVActivity extends FragmentActivity {
   ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);scroll.setVerticalScrollBarEnabled(false);body=column();body.setPadding(dp(16),dp(16),dp(16),dp(28)+getNavInset());scroll.addView(body);contentFrame.addView(scroll,new FrameLayout.LayoutParams(-1,-1));
   LinearLayout nav=row();nav.setGravity(Gravity.CENTER);nav.setBackground(shape(0xe0141414,26,0x30ffffff));nav.setElevation(dp(12));String[] items={"Home","Discover","Categories","LiveScore"};for(String item:items){TextView n=text(item.equals("Categories")?"▦\nCategories":item.equals("Home")?"⌂\nHome":item.equals("Discover")?"⌕\nDiscover":"◷\nLiveScore",9,item.equals("Categories")?Color.WHITE:0xffa0a0a0,true);n.setGravity(Gravity.CENTER);n.setPadding(dp(5),dp(5),dp(5),dp(5));if(item.equals("Categories"))n.setBackground(shape(0x33ff6a00,20,0x66ff6a00));LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(0,dp(52),1);nav.addView(n,np);n.setOnClickListener(v->{if(item.equals("Home"))finish();else if(item.equals("LiveScore")){try{startActivity(new Intent(this,LiveScoreActivity.class));}catch(Exception ignored){}}else if(item.equals("Discover")){finish();}});}
   FrameLayout.LayoutParams navp=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);navp.setMargins(dp(14),0,dp(14),dp(8)+getNavInset());contentFrame.addView(nav,navp);
+  androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(shell,(v,insets)->{
+   androidx.core.graphics.Insets statusInsets=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars());
+   androidx.core.graphics.Insets navInsets=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars());
+   header.setPadding(dp(18),dp(18)+statusInsets.top,dp(18),dp(12));
+   body.setPadding(dp(16),dp(16),dp(16),dp(28)+navInsets.bottom);
+   FrameLayout.LayoutParams actualNav=(FrameLayout.LayoutParams)nav.getLayoutParams();
+   actualNav.bottomMargin=dp(8)+navInsets.bottom;nav.setLayoutParams(actualNav);
+   return insets;
+  });
+  androidx.core.view.ViewCompat.requestApplyInsets(shell);
  }
  private int getStatusInset(){if(Build.VERSION.SDK_INT>=30){android.view.WindowInsets wi=getWindow().getDecorView().getRootWindowInsets();if(wi!=null)return wi.getInsets(android.view.WindowInsets.Type.statusBars()).top;}return dp(24);}
  private int getNavInset(){if(Build.VERSION.SDK_INT>=30){android.view.WindowInsets wi=getWindow().getDecorView().getRootWindowInsets();if(wi!=null)return wi.getInsets(android.view.WindowInsets.Type.navigationBars()).bottom;}return dp(12);}
