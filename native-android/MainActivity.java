@@ -695,7 +695,7 @@ public class MainActivity extends FragmentActivity {
   private void selectSport(String sport){
   if(sport==null||sport.equals(selectedSport))return;
   selectedSport=sport;matchesGeneration++;matchesLoading.set(false);matchesError="";query="";league="All";selected=null;detail=null;selectedSources=null;
-  restoreCachedMatches(sport);
+  matches.clear();restoreCachedMatches(sport);
   if(sportTitle!=null)sportTitle.setText(sportLabel());renderSports();renderLeagues();if("discover".equals(destination))refreshDiscoverResults();else render();
   if(!setting("reduce_motion",false)&&content!=null){content.setAlpha(.65f);content.animate().alpha(1f).setDuration(150).start();}
   load();
@@ -977,7 +977,7 @@ public class MainActivity extends FragmentActivity {
   if(match==null)return;final String matchId=match.optString("id");final String cacheKey=sourceCacheKey(sport,matchId);final long now=System.currentTimeMillis();
   JSONArray cached=null;try{String raw=appPrefs.getString(cacheKey,null);if(raw!=null)cached=new JSONArray(raw);}catch(Exception ignored){}
   boolean hasCached=cached!=null&&cached.length()>0;boolean stale=now-appPrefs.getLong(cacheKey+"_at",0L)>600000L;
-  if(hasCached){selectedSources=cached;inlineLoading=false;selectedSourceIndex=Math.min(preferredSourceIndex(cached,match),Math.max(0,cached.length()-1));renderMiniSources();}
+  if(hasCached){selectedSources=cached;inlineLoading=false;selectedSourceIndex=Math.min(preferredSourceIndex(cached,match),Math.max(0,cached.length()-1));renderMiniSources();if(startIfNeeded&&inlinePlayer==null&&inlineWebView==null)openSelectedMatchSources();}
   else inlineLoading=true;
   if(hasCached&&!stale)return;
   apiIo.execute(()->{try{
