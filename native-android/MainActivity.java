@@ -866,7 +866,10 @@ public class MainActivity extends FragmentActivity {
     try{long n=Long.parseLong(raw);if(n>0)return n<100000000000L?n*1000L:n;}catch(Exception ignored){}
     try{return java.time.Instant.parse(raw).toEpochMilli();}catch(Exception ignored){}
     try{return new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss",Locale.US).parse(raw).getTime();}catch(Exception ignored){}
-   }return 0L;
+   }
+   long kickoff=match.optLong("date",0L);
+   if(kickoff>0L){if(kickoff<100000000000L)kickoff*=1000L;if(kickoff<=System.currentTimeMillis())return kickoff;}
+   return 0L;
   }
   private long liveElapsedSeconds(JSONObject match){
    long start=liveStartMillis(match);if(start>0&&start<=System.currentTimeMillis())return Math.max(0L,(System.currentTimeMillis()-start)/1000L);
@@ -889,7 +892,6 @@ public class MainActivity extends FragmentActivity {
   }
   private void bindCompactStatus(TextView view,JSONObject match,boolean live,boolean finished){
    if(finished)return;
-   if(live&&!"football".equals(selectedSport)){view.setText("LIVE");view.setTag(null);return;}
    Runnable tick=new Runnable(){public void run(){if(view.getWindowToken()==null)return;if(appForeground)view.setText(live?matchElapsed(match):timerText(match.optLong("date",0),false));view.postDelayed(this,1000L);}};
    view.setTag(tick);view.post(tick);
   }
