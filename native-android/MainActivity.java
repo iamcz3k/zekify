@@ -756,7 +756,15 @@ public class MainActivity extends FragmentActivity {
     android.util.Log.e("Zekify TV","Match rendering failed",error);
    }
   }
-  private boolean isLiveMatch(JSONObject match){String s=match==null?"":match.optString("status","").trim().toLowerCase(Locale.ROOT);return s.equals("live")||s.equals("in play")||s.equals("in progress")||s.equals("live now")||s.equals("1h")||s.equals("2h")||s.equals("ht")||s.equals("half time")||s.equals("1st half")||s.equals("2nd half")||s.equals("q1")||s.equals("q2")||s.equals("q3")||s.equals("q4")||s.startsWith("period ")||s.startsWith("quarter ");}
+  private boolean isLiveMatch(JSONObject match){
+   if(match==null)return false;
+   if(match.optBoolean("isLive",false)||match.optBoolean("is_live",false)||match.optBoolean("live",false)||match.optBoolean("inPlay",false)||match.optBoolean("in_play",false))return true;
+   String[] keys={"status","statusShort","status_short","matchStatus","match_status","state","phase","period"};
+   for(String key:keys){String s=match.optString(key,"").trim().toLowerCase(Locale.ROOT).replace('_',' ').replace('-',' ');if(s.isEmpty())continue;
+    if(s.equals("live")||s.equals("in play")||s.equals("inplay")||s.equals("in progress")||s.equals("live now")||s.equals("playing")||s.equals("ongoing")||s.equals("started")||s.equals("1h")||s.equals("2h")||s.equals("ht")||s.equals("half time")||s.equals("1st half")||s.equals("2nd half")||s.equals("q1")||s.equals("q2")||s.equals("q3")||s.equals("q4")||s.equals("1q")||s.equals("2q")||s.equals("3q")||s.equals("4q")||s.equals("break")||s.equals("innings break")||s.equals("1st innings")||s.equals("2nd innings")||s.equals("3rd innings")||s.equals("4th innings")||s.matches("set [1-5]")||s.matches("period [1-9]")||s.matches("quarter [1-9]"))return true;
+   }
+   return false;
+  }
   private void selectDefaultTabForMatches(){boolean hasLive=false;for(JSONObject match:matches){if(isLiveMatch(match)){hasLive=true;break;}}String preferred=hasLive?"live":"upcoming";if(!preferred.equals(tab)){tab=preferred;if(root!=null&&selected==null&&"home".equals(destination))home();}}
   private View skeletonBlock(int widthDp,int heightDp,int radiusDp){View block=new View(this);block.setBackground(shape(0xff292929,radiusDp));block.setLayoutParams(new LinearLayout.LayoutParams(dp(widthDp),dp(heightDp)));return block;}
   private void addMatchSkeletons(){for(int i=0;i<5;i++){LinearLayout card=col();card.setBackground(shape(0xff111111,16));pad(card,12,10,12,10);LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(8);content.addView(card,cp);LinearLayout meta=row();meta.setGravity(Gravity.CENTER_VERTICAL);meta.addView(skeletonBlock(96,7,8));View spacer=new View(this);meta.addView(spacer,new LinearLayout.LayoutParams(0,1,1));meta.addView(skeletonBlock(38,14,12));card.addView(meta);LinearLayout teams=row();teams.setGravity(Gravity.CENTER_VERTICAL);teams.setBaselineAligned(false);pad(teams,0,7,0,6);teams.addView(skeletonBlock(32,32,16));LinearLayout left=col();LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.leftMargin=dp(6);left.addView(skeletonBlock(88,10,8));left.addView(skeletonBlock(54,7,8),new LinearLayout.LayoutParams(dp(54),dp(7)));teams.addView(left,lp);LinearLayout centre=col();centre.setGravity(Gravity.CENTER);centre.addView(skeletonBlock(36,10,8));LinearLayout.LayoutParams centreP=new LinearLayout.LayoutParams(dp(54),dp(36));teams.addView(centre,centreP);LinearLayout right=col();right.setGravity(Gravity.RIGHT);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,-2,1);right.addView(skeletonBlock(84,10,8));right.addView(skeletonBlock(50,7,8),new LinearLayout.LayoutParams(dp(50),dp(7)));teams.addView(right,rp);teams.addView(skeletonBlock(32,32,16));card.addView(teams);LinearLayout footer=row();footer.setGravity(Gravity.CENTER);footer.addView(skeletonBlock(68,6,8));LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,-2);fp.topMargin=dp(2);card.addView(footer,fp);android.animation.ObjectAnimator shimmer=android.animation.ObjectAnimator.ofFloat(card,"alpha",0.62f,1f);shimmer.setDuration(900L);shimmer.setStartDelay(i*110L);shimmer.setRepeatCount(android.animation.ValueAnimator.INFINITE);shimmer.setRepeatMode(android.animation.ValueAnimator.REVERSE);shimmer.start();}}
@@ -769,9 +777,7 @@ public class MainActivity extends FragmentActivity {
    int available=0;for(JSONObject m:matches){if(m!=null&&isLiveMatch(m))available++;}
    ArrayList<JSONObject> visibleMatches=new ArrayList<>();
    for(JSONObject match:matches){if(match==null)continue;try{
-    String status=match.optString("status","upcoming").trim().toLowerCase(Locale.ROOT);
-    if(status.equals("not started")||status.equals("scheduled")||status.equals("ns")||status.equals("tbd"))status="upcoming";
-    if(status.equals("in play")||status.equals("in progress")||status.equals("1h")||status.equals("2h")||status.equals("live now")||status.equals("ht")||status.equals("half time")||status.equals("1st half")||status.equals("2nd half")||status.equals("q1")||status.equals("q2")||status.equals("q3")||status.equals("q4")||status.startsWith("period ")||status.startsWith("quarter "))status="live";
+    String status=isLiveMatch(match)?"live":(isFinishedMatch(match)?"finished":"upcoming");
     if(!status.equals(tab)||(!league.equals("All")&&!league.equals(leagueName(match))))continue;
     String hay=(match.optString("title")+" "+matchTitle(match)+" "+leagueName(match)+" "+team(match,"home")+" "+team(match,"away")).toLowerCase(Locale.ROOT);
     if(!hay.contains(query))continue;visibleMatches.add(match);
@@ -1096,7 +1102,7 @@ public class MainActivity extends FragmentActivity {
  private void renderAndStartInlineSource(int index){final JSONObject match=selected;final JSONArray sources=selectedSources;if(match==null||sources==null||index<0||index>=sources.length())return;sourceChoicePending=false;render();inlineNetworkHandler.postDelayed(()->{if(!isFinishing()&&!isDestroyed()&&selected==match&&selectedSources==sources)startInlineSource(index);},120L);}
  private void openSelectedMatchSources(){if(selectedSources==null||selectedSources.length()==0)return;selectedSourceIndex=preferredSourceIndex(selectedSources,selected);if(selectedSources.length()>1){sourceChoicePending=true;showMatchSourcePicker();}else{rememberSelectedSource(0);renderAndStartInlineSource(0);}}
  private void selectMatch(JSONObject m){
-  if(startupSyncActive||!startupMatchesReady||(offlineDialog!=null&&offlineDialog.isShowing()))return;
+  if(startupSyncActive||(startupDialog!=null&&startupDialog.isShowing())||(offlineDialog!=null&&offlineDialog.isShowing()))return;
   if(m==null)return;if(selected!=null&&selected.optString("id").equals(m.optString("id")))return;
   if(selected==null)matchReturnDestination=destination;if(pendingMotionOrigin==null)pendingMotionKind="shared-x";
   stopInlinePlayback(true);selected=m;detail=null;selectedSources=null;selectedSourceIndex=0;detailTab="overview";String cachedSourceJson=appPrefs.getString(sourceCacheKey(selectedSport,m.optString("id")),null);try{if(cachedSourceJson!=null)selectedSources=new JSONArray(cachedSourceJson);}catch(Exception ignored){selectedSources=null;}inlineLoading=selectedSources==null||selectedSources.length()==0;sourceChoicePending=true;render();
