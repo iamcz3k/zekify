@@ -220,7 +220,7 @@ public class MainActivity extends FragmentActivity {
   new Handler(Looper.getMainLooper()).postDelayed(()->{if(startupSyncActive&&!startupUpdateReady){startupUpdateReady=true;maybeFinishStartupSync();}},6500L);
   checkForUpdates(false);
  }
- private void maybeFinishStartupSync(){if(!startupSyncActive||!startupMatchesReady||!startupUpdateReady)return;startupSyncActive=false;hideStartupSplash();}
+ private void maybeFinishStartupSync(){if(!startupSyncActive||!startupMatchesReady||!startupUpdateReady)return;startupSyncActive=false;hideStartupSplash();openPendingMatchIfAvailable();}
  private void hideStartupSplash(){startupSyncActive=false;if(startupDialog!=null&&startupDialog.isShowing()){startupDialog.dismiss();startupDialog=null;}}
 
  private void queueUpdatesPrompt(){
@@ -629,7 +629,7 @@ public class MainActivity extends FragmentActivity {
      matchesLoading.set(false);matchesError="";matches.clear();matches.addAll(fresh);
      selectDefaultTabForMatches();renderLeagues();
      if("discover".equals(destination))refreshDiscoverResults();else render();
-     startupMatchesReady=true;maybeFinishStartupSync();openPendingMatchIfAvailable();
+     startupMatchesReady=true;maybeFinishStartupSync();
     });
    }catch(Exception e){
     recordBug("MATCH_LOAD_"+sport,e,null);
