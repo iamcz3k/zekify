@@ -405,7 +405,7 @@ public class MainActivity extends FragmentActivity {
  }
  private LinearLayout buildMatchStatusTab(String status,String icon,boolean active){
   LinearLayout tabView=row();tabView.setGravity(Gravity.CENTER);tabView.setBackground(statusTabSurface(active));pad(tabView,8,0,8,0);
-  NativeIcon glyph=new NativeIcon(this,icon,active?Color.WHITE:0xffc0c6d2);glyph.setClickable(false);tabView.addView(glyph,new LinearLayout.LayoutParams(dp(16),dp(16)));
+  if("live".equals(status)){LiveBadgeView pulse=new LiveBadgeView(this);tabView.addView(pulse,new LinearLayout.LayoutParams(dp(16),dp(16)));}else{NativeIcon glyph=new NativeIcon(this,icon,active?Color.WHITE:0xffc0c6d2);glyph.setClickable(false);tabView.addView(glyph,new LinearLayout.LayoutParams(dp(16),dp(16)));}
   TextView label=txt("live".equals(status)?"Live":"Upcoming",11,active?Color.WHITE:0xffc0c6d2,true);LinearLayout.LayoutParams labelP=new LinearLayout.LayoutParams(-2,-2);labelP.leftMargin=dp(6);tabView.addView(label,labelP);
   TextView count=txt("0",10,active?Color.WHITE:0xffd0d5df,true);count.setGravity(Gravity.CENTER);count.setBackground(shape(active?0x2effffff:0x181c2633,12));pad(count,7,3,7,3);LinearLayout.LayoutParams countP=new LinearLayout.LayoutParams(-2,dp(22));countP.leftMargin=dp(7);tabView.addView(count,countP);
   if("live".equals(status))liveTabCount=count;else upcomingTabCount=count;
