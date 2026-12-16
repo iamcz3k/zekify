@@ -394,7 +394,7 @@ public class MainActivity extends FragmentActivity {
  }
  private LinearLayout buildMatchStatusTab(String status,String icon,boolean active){
   LinearLayout tabView=row();tabView.setGravity(Gravity.CENTER);tabView.setBackground(statusTabSurface(active));pad(tabView,8,0,8,0);
-  if("live".equals(status)){LiveBadgeView pulse=new LiveBadgeView(this);tabView.addView(pulse,new LinearLayout.LayoutParams(dp(16),dp(16)));}else{NativeIcon glyph=new NativeIcon(this,icon,active?Color.WHITE:0xffc0c6d2);glyph.setClickable(false);tabView.addView(glyph,new LinearLayout.LayoutParams(dp(16),dp(16)));}
+  NativeIcon glyph=new NativeIcon(this,icon,"live".equals(status)?LIVE_RED:(active?Color.WHITE:0xffc0c6d2));glyph.setClickable(false);glyph.setFocusable(false);glyph.setContentDescription("live".equals(status)?"Live broadcast":"Upcoming calendar");LinearLayout.LayoutParams glyphP=new LinearLayout.LayoutParams(dp(16),dp(16));glyphP.width=dp(16);glyphP.height=dp(16);tabView.addView(glyph,glyphP);
   TextView label=txt("live".equals(status)?"Live":"Upcoming",11,active?Color.WHITE:0xffc0c6d2,true);LinearLayout.LayoutParams labelP=new LinearLayout.LayoutParams(-2,-2);labelP.leftMargin=dp(6);tabView.addView(label,labelP);
   TextView count=txt("0",10,active?Color.WHITE:0xffd0d5df,true);count.setGravity(Gravity.CENTER);count.setBackground(shape(active?0x2effffff:0x181c2633,12));pad(count,7,3,7,3);LinearLayout.LayoutParams countP=new LinearLayout.LayoutParams(-2,dp(22));countP.leftMargin=dp(7);tabView.addView(count,countP);
   if("live".equals(status))liveTabCount=count;else upcomingTabCount=count;
@@ -823,10 +823,14 @@ public class MainActivity extends FragmentActivity {
    View homeBadge=teamBadge(m,"home");teams.addView(homeBadge,new LinearLayout.LayoutParams(dp(27),dp(27)));
    TextView home=txt(team(m,"home"),10,Color.WHITE,true);configureTeamName(home);home.setIncludeFontPadding(false);home.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);
    LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(0,dp(30),1f);hp.leftMargin=dp(5);teams.addView(home,hp);
-   LinearLayout centre=col();centre.setGravity(Gravity.CENTER);LinearLayout.LayoutParams centreP=new LinearLayout.LayoutParams(dp(54),dp(32));teams.addView(centre,centreP);
-   
-   TextView centreLabel=txt(live?"LIVE":finished?"FT":new java.text.SimpleDateFormat("h:mm a",Locale.getDefault()).format(new Date(Math.max(0,m.optLong("date",0)))),live?8:10,live?LIVE_RED:finished?MUTED:TEXT_SECONDARY,true);centreLabel.setGravity(Gravity.CENTER);centreLabel.setSingleLine(true);centre.addView(centreLabel);
-   if(upcoming){TextView matchDate=txt(m.optLong("date",0)>0?new java.text.SimpleDateFormat("dd/MM/yyyy",Locale.getDefault()).format(new Date(m.optLong("date",0))):"Date TBC",8,MUTED,false);matchDate.setGravity(Gravity.CENTER);LinearLayout.LayoutParams dateP=new LinearLayout.LayoutParams(-1,-2);dateP.topMargin=dp(1);centre.addView(matchDate,dateP);}
+   LinearLayout centre=col();centre.setGravity(Gravity.CENTER);LinearLayout.LayoutParams centreP=new LinearLayout.LayoutParams(dp(62),dp(42));teams.addView(centre,centreP);
+   if(live){
+    NativeIcon liveSignal=new NativeIcon(this,"broadcast",LIVE_RED);liveSignal.setClickable(false);liveSignal.setFocusable(false);LinearLayout.LayoutParams signalP=new LinearLayout.LayoutParams(dp(15),dp(15));signalP.bottomMargin=dp(1);centre.addView(liveSignal,signalP);
+    TextView centreLabel=txt("Live",9,LIVE_RED,true);centreLabel.setGravity(Gravity.CENTER);centreLabel.setSingleLine(true);centre.addView(centreLabel);
+   }else{
+    TextView centreLabel=txt(finished?"FT":new java.text.SimpleDateFormat("h:mm a",Locale.getDefault()).format(new Date(Math.max(0,m.optLong("date",0)))),10,finished?MUTED:TEXT_SECONDARY,true);centreLabel.setGravity(Gravity.CENTER);centreLabel.setSingleLine(true);centre.addView(centreLabel);
+    if(upcoming){TextView matchDate=txt(m.optLong("date",0)>0?new java.text.SimpleDateFormat("dd/MM/yyyy",Locale.getDefault()).format(new Date(m.optLong("date",0))):"Date TBC",8,MUTED,false);matchDate.setGravity(Gravity.CENTER);LinearLayout.LayoutParams dateP=new LinearLayout.LayoutParams(-1,-2);dateP.topMargin=dp(1);centre.addView(matchDate,dateP);}
+   }
    TextView away=txt(team(m,"away"),10,Color.WHITE,true);configureTeamName(away);away.setIncludeFontPadding(false);away.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);
    LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,dp(26),1f);ap.rightMargin=dp(5);teams.addView(away,ap);
    View awayBadge=teamBadge(m,"away");teams.addView(awayBadge,new LinearLayout.LayoutParams(dp(24),dp(24)));card.addView(teams);
@@ -845,9 +849,36 @@ public class MainActivity extends FragmentActivity {
   return card;
  }
  private boolean isFinishedMatch(JSONObject m){String s=m.optString("status","").trim().toLowerCase(Locale.ROOT);return s.equals("ft")||s.equals("finished")||s.equals("ended")||s.equals("full time")||s.equals("complete");}
- private String matchElapsed(JSONObject m){String id=m.optString("id",String.valueOf(m.optLong("date",0)));long sec;if(!hasInternetConnection()||!appForeground){Long frozen=lastKnownElapsed.get(id);if(frozen==null)return "—:—:—";sec=frozen;}else{long start=m.optLong("date",0);sec=Math.max(0,(System.currentTimeMillis()-start)/1000L);lastKnownElapsed.put(id,sec);}long hours=sec/3600,minutes=(sec%3600)/60,seconds=sec%60;return String.format(Locale.getDefault(),"%d:%02d:%02d",hours,minutes,seconds);}
- private void bindCompactStatus(TextView view,JSONObject match,boolean live,boolean finished){if(finished)return;Runnable tick=new Runnable(){public void run(){if(view.getWindowToken()==null)return;if(hasInternetConnection()&&appForeground)view.setText(live?matchElapsed(match):timerText(match.optLong("date",0),false));view.postDelayed(this,1000L);}};view.post(tick);}
- private TextView marqueeTeamName(String value){TextView t=txt(value,12,Color.WHITE,true);t.setSingleLine(true);t.setEllipsize(TextUtils.TruncateAt.MARQUEE);t.setMarqueeRepeatLimit(-1);t.setSelected(true);t.setGravity(Gravity.CENTER_VERTICAL);return t;}
+ private long liveStartMillis(JSONObject match){
+   if(match==null)return 0L;
+   String[] keys={"actualStart","actual_start","startedAt","started_at","startTime","start_time","liveStartedAt","live_started_at","periodStart","period_start","elapsedStart","elapsed_start"};
+   for(String key:keys){Object value=match.opt(key);if(value==null||JSONObject.NULL.equals(value))continue;
+    if(value instanceof Number){long n=((Number)value).longValue();if(n>0)return n<100000000000L?n*1000L:n;}
+    String raw=String.valueOf(value).trim();if(raw.isEmpty())continue;
+    try{long n=Long.parseLong(raw);if(n>0)return n<100000000000L?n*1000L:n;}catch(Exception ignored){}
+    try{return java.time.Instant.parse(raw).toEpochMilli();}catch(Exception ignored){}
+    try{return new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss",Locale.US).parse(raw).getTime();}catch(Exception ignored){}
+   }return 0L;
+  }
+  private long liveElapsedSeconds(JSONObject match){
+   long start=liveStartMillis(match);if(start>0&&start<=System.currentTimeMillis())return Math.max(0L,(System.currentTimeMillis()-start)/1000L);
+   String[] keys={"elapsedMinutes","elapsed_minutes","minute","minutes","elapsed","timeElapsed","time_elapsed"};
+   for(String key:keys){Object value=match.opt(key);if(value==null||JSONObject.NULL.equals(value))continue;String raw=String.valueOf(value).trim().replace("'","").replace("′","");
+    try{long minutes=Long.parseLong(raw.replaceAll("[^0-9]",""));if(minutes>0)return minutes*60L;}catch(Exception ignored){}
+   }return 0L;
+  }
+  private String matchElapsed(JSONObject m){
+   String id=m.optString("id",String.valueOf(m.optLong("date",0)));long sec;
+   if(!hasInternetConnection()||!appForeground){Long frozen=lastKnownElapsed.get(id);if(frozen==null)return "Live";sec=frozen;}
+   else{sec=liveElapsedSeconds(m);if(sec<=0L){Long frozen=lastKnownElapsed.get(id);if(frozen!=null)sec=frozen;}if(sec<=0L)return "Live";lastKnownElapsed.put(id,sec);}
+   long hours=sec/3600,minutes=(sec%3600)/60,seconds=sec%60;
+   return hours>0?String.format(Locale.getDefault(),"%d:%02d:%02d",hours,minutes,seconds):String.format(Locale.getDefault(),"%02d:%02d",minutes,seconds);
+  }
+  private void bindCompactStatus(TextView view,JSONObject match,boolean live,boolean finished){
+   if(finished)return;Runnable tick=new Runnable(){public void run(){if(view.getWindowToken()==null)return;if(hasInternetConnection()&&appForeground)view.setText(live?matchElapsed(match):timerText(match.optLong("date",0),false));view.postDelayed(this,1000L);}};
+   view.setTag(tick);view.post(tick);
+  }
+  private TextView marqueeTeamName(String value){TextView t=txt(value,12,Color.WHITE,true);t.setSingleLine(true);t.setEllipsize(TextUtils.TruncateAt.MARQUEE);t.setMarqueeRepeatLimit(-1);t.setSelected(true);t.setGravity(Gravity.CENTER_VERTICAL);return t;}
  private void launchShootingGame(){
   Dialog game=new Dialog(this,android.R.style.Theme_Black_NoTitleBar_Fullscreen);FrameLayout frame=new FrameLayout(this);frame.setBackgroundColor(Color.rgb(7,9,15));FightingGameView play=new FightingGameView(this);frame.addView(play,new FrameLayout.LayoutParams(-1,-1));
   LinearLayout top=row();top.setGravity(Gravity.CENTER_VERTICAL);pad(top,12,12,12,12);NativeIcon back=new NativeIcon(this,"back",Color.WHITE);back.setBackground(shape(0xff20232d,30));back.setContentDescription("Back to Home");top.addView(back,new LinearLayout.LayoutParams(dp(46),dp(46)));back.setOnClickListener(v->{game.dismiss();homeAndRender();});TextView title=txt("ZEKIFY TV FIGHT CLUB",12,Color.WHITE,true);LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,-2,1);tp.leftMargin=dp(12);top.addView(title,tp);frame.addView(top,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
