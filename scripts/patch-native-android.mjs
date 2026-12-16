@@ -255,6 +255,8 @@ await mkdir(drawableRoot, {recursive:true});
 const drawableNodpiRoot = "android/app/src/main/res/drawable-nodpi";
 await mkdir(drawableNodpiRoot, {recursive:true});
 await copyFile("native-android/res/drawable-nodpi/zekify_tv_logo.webp", drawableNodpiRoot + "/zekify_tv_logo.webp");
+// MainActivity uses the splash-specific resource name; keep it as a native drawable alias.
+await copyFile("native-android/res/drawable-nodpi/zekify_tv_logo.webp", drawableNodpiRoot + "/zekify_splash_logo.webp");
 for (const icon of [
  "zekify_ic_home_menu.xml",
  "zekify_ic_rotate.xml",
