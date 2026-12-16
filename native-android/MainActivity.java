@@ -635,7 +635,7 @@ public class MainActivity extends FragmentActivity {
     if(p.has("success")&&!p.optBoolean("success")&&!p.optBoolean("ok"))throw new IOException(firstNonEmpty(p,"message","error","detail").isEmpty()?"The sports feed returned an unsuccessful response":firstNonEmpty(p,"message","error","detail"));
     ArrayList<JSONObject> fresh=new ArrayList<>();
     for(int i=0;i<a.length();i++){JSONObject item=a.optJSONObject(i);if(item!=null)fresh.add(item);}
-    if(fresh.isEmpty())throw new IOException("The sports feed returned an empty fixture list; keeping the saved matches.");
+    // Empty results are valid: this sport may simply have no fixtures right now.
     JSONArray persisted=new JSONArray();for(JSONObject item:fresh)persisted.put(item);
     appPrefs.edit().putString("matches_json_"+sport.toLowerCase(Locale.ROOT),persisted.toString()).putLong("matches_cached_at_"+sport,System.currentTimeMillis()).apply();
     backgroundSyncAttempts=0;
@@ -658,8 +658,8 @@ public class MainActivity extends FragmentActivity {
      internetReachable=hasInternetConnection();
      startupMatchesReady=true;maybeFinishStartupSync();
      if("discover".equals(destination))refreshDiscoverResults();else render();
-     if(matches.isEmpty())showOfflineGate();
-     else if(appForeground)Toast.makeText(this,"Showing saved "+sport+" matches while refreshing.",Toast.LENGTH_SHORT).show();
+     if(matches.isEmpty()&&!internetReachable)showOfflineGate();else hideOfflineGate();
+     if(!matches.isEmpty()&&appForeground)Toast.makeText(this,"Showing saved "+sport+" matches while refreshing.",Toast.LENGTH_SHORT).show();
      if(backgroundSyncAttempts<3&&appForeground&&hasInternetConnection()){
       int retryDelay=15000*(++backgroundSyncAttempts);
       inlineNetworkHandler.postDelayed(()->{if(!isFinishing()&&!isDestroyed()&&appForeground&&sport.equals(selectedSport)&&hasInternetConnection())load();},retryDelay);
@@ -850,7 +850,7 @@ public class MainActivity extends FragmentActivity {
    card.addView(event);
   }
   LinearLayout timerRow=row();timerRow.setGravity(Gravity.CENTER);LinearLayout.LayoutParams timerRowP=new LinearLayout.LayoutParams(-1,-2);timerRowP.topMargin=dp(compact?1:2);card.addView(timerRow,timerRowP);
-  long kickoff=m.optLong("date",0L);TextView timer=txt(finished?"Match finished":live?matchElapsed(m):kickoff>0L?"Match starting in "+timerText(kickoff,false):"Kickoff TBC",8,finished?MUTED:Color.WHITE,true);
+  long kickoff=m.optLong("date",0L);TextView timer=txt(finished?"Match finished":live?("football".equals(selectedSport)?matchElapsed(m):"LIVE"):kickoff>0L?"Match starting in "+timerText(kickoff,false):"Kickoff TBC",8,finished?MUTED:Color.WHITE,true);
   timer.setGravity(Gravity.CENTER);timer.setBackground(shape(0xff1b202b,18));timer.setTextColor(finished?MUTED:Color.WHITE);pad(timer,compact?7:9,compact?2:4,compact?7:9,compact?2:4);timerRow.addView(timer);bindCompactStatus(timer,m,live,finished);
   card.setOnClickListener(v->{if(setting("haptics",true))v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);pendingMotionOrigin=card;pendingMotionKind="container";selectMatch(m);});
   if(!setting("reduce_motion",false)){card.setAlpha(0f);card.setScaleY(.985f);card.animate().alpha(1f).scaleY(1f).setDuration(160L).start();}
@@ -888,7 +888,9 @@ public class MainActivity extends FragmentActivity {
    return hours>0?String.format(Locale.getDefault(),"%d:%02d:%02d",hours,minutes,seconds):String.format(Locale.getDefault(),"%02d:%02d",minutes,seconds);
   }
   private void bindCompactStatus(TextView view,JSONObject match,boolean live,boolean finished){
-   if(finished)return;Runnable tick=new Runnable(){public void run(){if(view.getWindowToken()==null)return;if(appForeground)view.setText(live?matchElapsed(match):timerText(match.optLong("date",0),false));view.postDelayed(this,1000L);}};
+   if(finished)return;
+   if(live&&!"football".equals(selectedSport)){view.setText("LIVE");view.setTag(null);return;}
+   Runnable tick=new Runnable(){public void run(){if(view.getWindowToken()==null)return;if(appForeground)view.setText(live?matchElapsed(match):timerText(match.optLong("date",0),false));view.postDelayed(this,1000L);}};
    view.setTag(tick);view.post(tick);
   }
   private TextView marqueeTeamName(String value){TextView t=txt(value,12,Color.WHITE,true);t.setSingleLine(true);t.setEllipsize(TextUtils.TruncateAt.MARQUEE);t.setMarqueeRepeatLimit(-1);t.setSelected(true);t.setGravity(Gravity.CENTER_VERTICAL);return t;}
