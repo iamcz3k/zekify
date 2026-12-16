@@ -12,8 +12,6 @@ await copyFile("native-android/TeamBadgeCatalog.kt",root+"/TeamBadgeCatalog.kt")
 await copyFile("native-android/DataUsageTracker.java",root+"/DataUsageTracker.java");
 await copyFile("native-android/ZekifyDndController.java",root+"/ZekifyDndController.java");
 await copyFile("native-android/FootballEntityActivity.kt",root+"/FootballEntityActivity.kt");
-await copyFile("native-android/IPTVActivity.java",root+"/IPTVActivity.java");
-await copyFile("native-android/TvIconView.java",root+"/TvIconView.java");
 
 await copyFile("native-android/SecurityGuard.java",root+"/SecurityGuard.java");
 await copyFile("native-android/PlayerActivity.java",root+"/PlayerActivity.java");
@@ -152,7 +150,6 @@ await cp(footballBadgesSource,footballBadgesTarget,{recursive:true,filter:(sourc
 // Do not replace it with a feature-specific TV glyph or a newly invented launcher design.
 const manifestPath="android/app/src/main/AndroidManifest.xml";
 let manifest=await readFile(manifestPath,"utf8");
-if(!manifest.includes('android:name=".IPTVActivity"')) manifest=manifest.replace("</application>",'    <activity android:name=".IPTVActivity" android:exported="false" android:screenOrientation="unspecified" />\n    </application>');
 if(!manifest.includes('android:icon="@mipmap/ic_launcher"')) {
  if(/android:icon="[^"]*"/.test(manifest)) manifest=manifest.replace(/android:icon="[^"]*"/, 'android:icon="@mipmap/ic_launcher"');
  else manifest=manifest.replace(/<application\b/, '<application android:icon="@mipmap/ic_launcher"');
