@@ -52,10 +52,9 @@ public final class LiveSourcePrefetchWorker extends Worker {
                         JSONObject detail = detailResponse.optJSONObject("data");
                         JSONArray sources = detail == null ? null : detail.optJSONArray("sources");
                         if (sources == null || sources.length() == 0) continue;
-                        JSONObject record = new JSONObject();
-                        record.put("cached_at", System.currentTimeMillis());
-                        record.put("detail", detail);
-                        prefs.edit().putString(cacheKey(sport, id), record.toString()).apply();
+                        String key = cacheKey(sport, id);
+                        prefs.edit().putString(key, sources.toString())
+                            .putLong(key + "_at", System.currentTimeMillis()).apply();
                         cached++;
                     } catch (Exception ignored) { }
                 }
@@ -63,7 +62,7 @@ public final class LiveSourcePrefetchWorker extends Worker {
         }
         android.util.Log.i("ZekifySourceCache", "Live source prefetch complete: feeds="
             + successfulFeeds + ", live=" + matchesSeen + ", cached=" + cached);
-        return successfulFeeds > 0 || matchesSeen == 0 ? Result.success() : Result.retry();
+        return successfulFeeds > 0 ? Result.success() : Result.retry();
     }
 
     private JSONObject get(String path) throws Exception {
@@ -118,9 +117,12 @@ public final class LiveSourcePrefetchWorker extends Worker {
 
     private boolean isLive(JSONObject match) {
         String status = match.optString("status", "").trim().toLowerCase(Locale.ROOT);
-        return status.equals("live") || status.equals("in play") || status.equals("live now")
-            || status.equals("1h") || status.equals("2h") || status.equals("ht")
-            || status.equals("q1") || status.equals("q2") || status.equals("q3") || status.equals("q4");
+        return status.equals("live") || status.equals("in play") || status.equals("in progress")
+            || status.equals("live now") || status.equals("1h") || status.equals("2h")
+            || status.equals("ht") || status.equals("half time") || status.equals("q1")
+            || status.equals("q2") || status.equals("q3") || status.equals("q4")
+            || status.startsWith("period ") || status.startsWith("quarter ")
+            || status.equals("1st half") || status.equals("2nd half");
     }
 
     private String cacheKey(String sport, String id) {
