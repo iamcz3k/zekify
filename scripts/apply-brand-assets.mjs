@@ -66,4 +66,4 @@ const additions = items.map(([name, value]) => `    <item name="${name}">${value
 block = block.replace("</style>", additions + "\n</style>");
 styles = styles.slice(0, launchStart) + block + styles.slice(launchEnd);
 await writeFile(stylesPath, styles);
-console.log("Applied current live-favicon-matched v3 Zekify TV brand artwork to splash and in-app logo. Original launcher icon remains separate.");
+console.log("Applied the official navyicon.png to the launcher, splash, in-app brand marks, favicon and touch icon.");
