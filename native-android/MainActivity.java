@@ -348,20 +348,28 @@ public class MainActivity extends FragmentActivity {
    androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(motionHost,(v,insets)->{androidx.core.graphics.Insets status=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars());androidx.core.graphics.Insets navigation=insets.getInsetsIgnoringVisibility(androidx.core.view.WindowInsetsCompat.Type.navigationBars());int topDelta=status.top-systemTopInset;systemTopInset=status.top;systemBottomInset=navigation.bottom;if(topDelta!=0&&v instanceof ViewGroup&&((ViewGroup)v).getChildCount()>0)applyStatusBarInset(((ViewGroup)v).getChildAt(((ViewGroup)v).getChildCount()-1),topDelta);v.setPadding(v.getPaddingLeft(),0,v.getPaddingRight(),0);updateBottomNavigationInsets(v);return insets;});
    androidx.core.view.ViewCompat.requestApplyInsets(motionHost);
   }
-  for(int i=motionHost.getChildCount()-2;i>=0;i--){View stale=motionHost.getChildAt(i);stale.animate().setListener(null);stale.animate().cancel();motionHost.removeViewAt(i);}
-  View outgoing=motionHost.getChildCount()>0?motionHost.getChildAt(0):null;
+  for(int i=motionHost.getChildCount()-1;i>=0;i--){
+   View child=motionHost.getChildAt(i);
+   if(child==screen)continue;
+   child.animate().setListener(null);child.animate().cancel();
+  }
+  View outgoing=motionHost.getChildCount()>0?motionHost.getChildAt(motionHost.getChildCount()-1):null;
   if(outgoing==screen)return;
-  if(outgoing!=null){outgoing.animate().setListener(null);outgoing.animate().cancel();outgoing.setAlpha(1f);outgoing.setTranslationX(0f);outgoing.setTranslationY(0f);outgoing.setScaleX(1f);outgoing.setScaleY(1f);}
+  if(outgoing!=null&&outgoing.getParent()==motionHost){
+   motionHost.removeView(outgoing);
+   outgoing.setAlpha(1f);
+  }
   if(screen.getParent() instanceof ViewGroup)((ViewGroup)screen.getParent()).removeView(screen);
   screen.setBackgroundColor(BG);applyStatusBarInset(screen,systemTopInset);
-  boolean matchOpen="match-open".equals(motion),matchBack="match-back".equals(motion);long duration=reduce?120L:(matchOpen||matchBack?260L:220L);
-  screen.setAlpha(outgoing==null?1f:0f);screen.setTranslationX(outgoing==null||reduce||matchOpen||matchBack?0f:dp(12));screen.setTranslationY(outgoing==null||reduce?0f:(matchOpen?dp(16):matchBack?dp(12):dp(8)));screen.setScaleX(outgoing==null||reduce?1f:.98f);screen.setScaleY(outgoing==null||reduce?1f:.98f);
-  motionHost.addView(screen,new FrameLayout.LayoutParams(-1,-1));androidx.core.view.ViewCompat.requestApplyInsets(motionHost);updateBottomNavigationInsets(motionHost);if(outgoing==null)return;
-  android.view.animation.Interpolator easing=new android.view.animation.PathInterpolator(.2f,0f,0f,1f);screen.bringToFront();
-  if(reduce){outgoing.animate().alpha(0f).setDuration(120L).setInterpolator(easing).withEndAction(()->{if(outgoing.getParent()==motionHost)motionHost.removeView(outgoing);outgoing.setAlpha(1f);}).start();screen.animate().alpha(1f).setDuration(120L).setInterpolator(easing).start();return;}
-  float exitY=matchOpen?-dp(8):matchBack?-dp(10):0f;float exitX=matchOpen||matchBack?0f:-dp(12);
-  outgoing.animate().alpha(0f).scaleX(.985f).scaleY(.985f).translationX(exitX).translationY(exitY).setDuration(duration).setInterpolator(easing).withEndAction(()->{if(outgoing.getParent()==motionHost)motionHost.removeView(outgoing);outgoing.setAlpha(1f);outgoing.setScaleX(1f);outgoing.setScaleY(1f);outgoing.setTranslationX(0f);outgoing.setTranslationY(0f);outgoing.animate().setListener(null);}).start();
-  screen.animate().alpha(1f).scaleX(1f).scaleY(1f).translationX(0f).translationY(0f).setDuration(duration).setInterpolator(easing).start();
+  motionHost.addView(screen,new FrameLayout.LayoutParams(-1,-1));
+  androidx.core.view.ViewCompat.requestApplyInsets(motionHost);updateBottomNavigationInsets(motionHost);
+  if(outgoing==null)return;
+  boolean animate=!reduce;
+  long duration=animate?180L:100L;
+  screen.setAlpha(animate?0.18f:1f);
+  screen.bringToFront();
+  screen.animate().cancel();
+  screen.animate().alpha(1f).setDuration(duration).setInterpolator(new android.view.animation.PathInterpolator(.2f,0f,0f,1f)).start();
  }
  private void home(){
   destination="home";
@@ -720,7 +728,7 @@ public class MainActivity extends FragmentActivity {
   selectedSport=sport;matchesGeneration++;matchesLoading.set(false);matchesError="";query="";league="All";selected=null;detail=null;selectedSources=null;
   matches.clear();restoreCachedMatches(sport);selectDefaultTabForMatches();
   if(sportTitle!=null)sportTitle.setText(sportLabel());renderSports();renderLeagues();if("discover".equals(destination))refreshDiscoverResults();else render();
-  if(!setting("reduce_motion",false)&&content!=null){content.setAlpha(.65f);content.animate().alpha(1f).setDuration(150).start();}
+  if(content!=null){content.animate().cancel();content.setAlpha(1f);}
   if(matches.isEmpty()||fixtureCacheIsStale(sport))load();
  }
  private boolean fixtureCacheIsStale(String sport){
@@ -879,7 +887,7 @@ public class MainActivity extends FragmentActivity {
   long kickoff=m.optLong("date",0L);TextView timer=txt(finished?"Match finished":live?("football".equals(selectedSport)?matchElapsed(m):"LIVE"):kickoff>0L?"Match starting in "+timerText(kickoff,false):"Kickoff TBC",8,finished?MUTED:Color.WHITE,true);
   timer.setGravity(Gravity.CENTER);timer.setBackground(shape(0xff1b202b,18));timer.setTextColor(finished?MUTED:Color.WHITE);pad(timer,compact?7:9,compact?2:4,compact?7:9,compact?2:4);timerRow.addView(timer);bindCompactStatus(timer,m,live,finished);
   card.setOnClickListener(v->{if(setting("haptics",true))v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);pendingMotionOrigin=card;pendingMotionKind="container";selectMatch(m);});
-  if(!setting("reduce_motion",false)){card.setAlpha(0f);card.setScaleY(.985f);card.animate().alpha(1f).scaleY(1f).setDuration(160L).start();}
+  if(!setting("reduce_motion",false)){card.setAlpha(.94f);card.animate().alpha(1f).setDuration(180L).setInterpolator(new android.view.animation.PathInterpolator(.2f,0f,0f,1f)).start();}
   return card;
  }
 
