@@ -108,7 +108,7 @@ public class MainActivity extends FragmentActivity {
   ZekifyDndController.recoverAfterProcessDeath(this);
   try{castContext=CastContext.getSharedInstance(this);castContext.getSessionManager().addSessionManagerListener(castSessionListener,CastSession.class);castSession=castContext.getSessionManager().getCurrentCastSession();}catch(Exception ignored){castContext=null;}
   if(Build.VERSION.SDK_INT>=33){predictiveBackCallback=this::handleBackNavigation;getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,predictiveBackCallback);}
-  appPrefs=getSharedPreferences("zekify_cache",MODE_PRIVATE);restoreCachedMatches(selectedSport);selectDefaultTabForMatches();if(!appPrefs.getBoolean("follows_removed_v381",false)){getSharedPreferences("zekify_favourites",MODE_PRIVATE).edit().clear().apply();appPrefs.edit().remove("followed_match_ids").putBoolean("follows_removed_v381",true).apply();}installCrashRecorder();startFreezeWatchdog();dataUsageIo.execute(this::recordPreviousAnrIfPresent);pendingMatchId=getIntent().getStringExtra("matchId")==null?"":getIntent().getStringExtra("matchId");configureTransparentSystemNavigation();createReminderChannel();LiveSourcePrefetch.schedule(this);home();applySettings();showStartupSplash();registerNetworkRecovery();verifyInternetAccess();
+  appPrefs=getSharedPreferences("zekify_cache",MODE_PRIVATE);prepareWhatsNewVersion();restoreCachedMatches(selectedSport);selectDefaultTabForMatches();if(!appPrefs.getBoolean("follows_removed_v381",false)){getSharedPreferences("zekify_favourites",MODE_PRIVATE).edit().clear().apply();appPrefs.edit().remove("followed_match_ids").putBoolean("follows_removed_v381",true).apply();}installCrashRecorder();startFreezeWatchdog();dataUsageIo.execute(this::recordPreviousAnrIfPresent);pendingMatchId=getIntent().getStringExtra("matchId")==null?"":getIntent().getStringExtra("matchId");configureTransparentSystemNavigation();createReminderChannel();LiveSourcePrefetch.schedule(this);home();applySettings();showStartupSplash();registerNetworkRecovery();verifyInternetAccess();
  }
  private void configureTransparentSystemNavigation(){
   Window window=getWindow();
@@ -236,9 +236,50 @@ public class MainActivity extends FragmentActivity {
   startupTimeoutHandler.postDelayed(startupTimeoutTask,120000L);
   checkForUpdates(false);
  }
- private void maybeFinishStartupSync(){if(!startupSyncActive||!startupMatchesReady||!startupUpdateReady)return;startupSyncActive=false;if(startupTimeoutTask!=null)startupTimeoutHandler.removeCallbacks(startupTimeoutTask);hideStartupSplash();if(!startupMatchesSucceeded){internetReachable=false;showOfflineGate();return;}openPendingMatchIfAvailable();}
+ private void maybeFinishStartupSync(){if(!startupSyncActive||!startupMatchesReady||!startupUpdateReady)return;startupSyncActive=false;if(startupTimeoutTask!=null)startupTimeoutHandler.removeCallbacks(startupTimeoutTask);hideStartupSplash();if(!startupMatchesSucceeded){internetReachable=false;showOfflineGate();return;}openPendingMatchIfAvailable();queueWhatsNewDialog();}
  private void hideStartupSplash(){startupSyncActive=false;if(startupTimeoutTask!=null)startupTimeoutHandler.removeCallbacks(startupTimeoutTask);if(startupDialog!=null&&startupDialog.isShowing()){startupDialog.dismiss();startupDialog=null;}}
 
+ private String installedVersionName(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception ignored){return "";}}
+ private void prepareWhatsNewVersion(){
+  String current=installedVersionName();if(current.isEmpty()||appPrefs==null)return;
+  String previous=appPrefs.getString("app_last_opened_version","");
+  if(!previous.isEmpty()&&!previous.equals(current))appPrefs.edit().putString("whats_new_pending_version",current).apply();
+  appPrefs.edit().putString("app_last_opened_version",current).apply();
+ }
+ private void queueWhatsNewDialog(){
+  if(appPrefs==null)return;String pending=appPrefs.getString("whats_new_pending_version","");
+  if(pending.isEmpty()||pending.equals(appPrefs.getString("whats_new_shown_version","")))return;
+  new Handler(Looper.getMainLooper()).postDelayed(()->{if(!isFinishing()&&!isDestroyed()&&!startupSyncActive&&(offlineDialog==null||!offlineDialog.isShowing()))showWhatsNewDialog(pending);},650L);
+ }
+ private void showWhatsNewDialog(String version){
+  if(appPrefs==null||version==null||version.isEmpty())return;
+  Dialog dialog=new Dialog(this);dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+  LinearLayout panel=col();panel.setBackground(sheetSurface(22));pad(panel,18,17,18,16);
+  LinearLayout header=row();header.setGravity(Gravity.CENTER_VERTICAL);
+  header.addView(new Ball(this),new LinearLayout.LayoutParams(dp(38),dp(38)));
+  LinearLayout heading=col();LinearLayout.LayoutParams headingP=new LinearLayout.LayoutParams(0,-2,1);headingP.leftMargin=dp(11);header.addView(heading,headingP);
+  heading.addView(txt("WHAT'S NEW",9,ORANGE,true));TextView title=txt("Zekify TV "+version,20,Color.WHITE,true);LinearLayout.LayoutParams titleP=new LinearLayout.LayoutParams(-1,-2);titleP.topMargin=dp(3);heading.addView(title,titleP);
+  NativeIcon close=new NativeIcon(this,"x",MUTED);close.setContentDescription("Close update notes");header.addView(close,new LinearLayout.LayoutParams(dp(34),dp(34)));panel.addView(header);
+  TextView intro=txt("Your app has been updated. Here's what's changed.",11,TEXT_SECONDARY,false);LinearLayout.LayoutParams introP=new LinearLayout.LayoutParams(-1,-2);introP.topMargin=dp(13);panel.addView(intro,introP);
+  View divider=new View(this);divider.setBackgroundColor(0x28ffffff);LinearLayout.LayoutParams dividerP=new LinearLayout.LayoutParams(-1,dp(1));dividerP.topMargin=dp(14);dividerP.bottomMargin=dp(10);panel.addView(divider,dividerP);
+  ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.setVerticalScrollBarEnabled(false);LinearLayout changes=col();scroll.addView(changes);LinearLayout.LayoutParams scrollP=new LinearLayout.LayoutParams(-1,0,1);panel.addView(scroll,scrollP);
+  addWhatsNewRow(changes,"sources","New Zekify navy branding","Updated app icon, splash artwork and in-app logos.");
+  addWhatsNewRow(changes,"refresh","Automatic stream recovery","Streams retry when your connection returns, without changing servers.");
+  addWhatsNewRow(changes,"play","Working resume controls","Resume can prepare and restart a stream after a playback error.");
+  addWhatsNewRow(changes,"volume_up","Consistent mute state","Mute status stays correct between mini-player and fullscreen.");
+  addWhatsNewRow(changes,"fit","Smoother app experience","Improved screen transitions, edge-to-edge layout and compact match cards.");
+  addWhatsNewRow(changes,"back","More reliable startup","The app waits for fresh match data before opening Home.");
+  TextView footer=txt("You can view these notes again from Update Logs.",9,MUTED,false);LinearLayout.LayoutParams footerP=new LinearLayout.LayoutParams(-1,-2);footerP.topMargin=dp(10);panel.addView(footer,footerP);
+  TextView done=txt("Got it",13,Color.WHITE,true);done.setGravity(Gravity.CENTER);done.setBackground(solarEmber(14));LinearLayout.LayoutParams doneP=new LinearLayout.LayoutParams(-1,dp(46));doneP.topMargin=dp(14);panel.addView(done,doneP);
+  Runnable dismiss=()->{appPrefs.edit().putString("whats_new_shown_version",version).remove("whats_new_pending_version").apply();dialog.dismiss();};
+  close.setOnClickListener(v->dismiss.run());done.setOnClickListener(v->dismiss.run());dialog.setCancelable(true);dialog.setCanceledOnTouchOutside(false);dialog.setOnDismissListener(d->appPrefs.edit().putString("whats_new_shown_version",version).remove("whats_new_pending_version").apply());
+  dialogWindow(dialog,panel,.92f,.84f);
+ }
+ private void addWhatsNewRow(LinearLayout parent,String icon,String heading,String description){
+  LinearLayout item=row();item.setGravity(Gravity.CENTER_VERTICAL);item.setBackground(shape(PANEL,14));pad(item,12,11,12,11);LinearLayout.LayoutParams itemP=new LinearLayout.LayoutParams(-1,-2);itemP.topMargin=dp(7);parent.addView(item,itemP);
+  FrameLayout iconWrap=new FrameLayout(this);iconWrap.setBackground(shape(0xff24202a,12));NativeIcon glyph=new NativeIcon(this,icon,ORANGE);FrameLayout.LayoutParams glyphP=new FrameLayout.LayoutParams(dp(22),dp(22),Gravity.CENTER);iconWrap.addView(glyph,glyphP);item.addView(iconWrap,new LinearLayout.LayoutParams(dp(38),dp(38)));
+  LinearLayout words=col();LinearLayout.LayoutParams wordsP=new LinearLayout.LayoutParams(0,-2,1);wordsP.leftMargin=dp(11);item.addView(words,wordsP);words.addView(txt(heading,12,Color.WHITE,true));TextView detail=txt(description,10,TEXT_SECONDARY,false);detail.setLineSpacing(dp(2),1f);LinearLayout.LayoutParams detailP=new LinearLayout.LayoutParams(-1,-2);detailP.topMargin=dp(4);words.addView(detail,detailP);
+ }
  private void queueUpdatesPrompt(){
   if(updatesPromptQueued||appPrefs==null||appPrefs.getBoolean("updates_prompt_seen",false)||!appPrefs.getString("updates_email","").isEmpty())return;
   updatesPromptQueued=true;
