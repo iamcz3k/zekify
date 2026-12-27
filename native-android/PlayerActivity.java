@@ -1302,7 +1302,7 @@ public class PlayerActivity extends FragmentActivity {
         Toast.makeText(this, "Sending stream to Cast device…", Toast.LENGTH_SHORT).show();
     }
 
-    private void togglePlayback(){if(player!=null){if(player.isPlaying())player.pause();else player.play();updatePlayPauseIcon();}else if(webView!=null&&webView.getVisibility()==View.VISIBLE){webView.evaluateJavascript("(function(){var v=document.querySelector('video');if(v){if(v.paused){var p=v.play();if(p&&p.catch)p.catch(function(){});}else v.pause();return !!v&&!v.paused;}return false;})()",value->applyPlayPauseIcon("true".equals(value)));}scheduleControlsHide();}
+    private void togglePlayback(){if(player!=null){if(player.isPlaying()){userPausedPlayback=true;player.pause();}else{userPausedPlayback=false;if(playbackRecoveryNeeded||player.getPlaybackState()==Player.STATE_IDLE){playbackRecoveryNeeded=false;status.setText("Resuming stream…");status.setVisibility(View.VISIBLE);player.prepare();}player.play();}updatePlayPauseIcon();}else if(webView!=null&&webView.getVisibility()==View.VISIBLE){webView.evaluateJavascript("(function(){var v=document.querySelector('video');if(v){if(v.paused){var p=v.play();if(p&&p.catch)p.catch(function(){});}else v.pause();return !!v&&!v.paused;}return false;})()",value->{boolean playing="true".equals(value);userPausedPlayback=!playing;applyPlayPauseIcon(playing);if(!playing&&webLoadFailed)retrySource();});}scheduleControlsHide();}
     private void updatePlayPauseIcon(){if(player!=null){applyPlayPauseIcon(player.isPlaying());return;}if(webView!=null&&webView.getVisibility()==View.VISIBLE){webView.evaluateJavascript("(function(){var v=document.querySelector('video');return !!v&&!v.paused;})()",value->applyPlayPauseIcon("true".equals(value)));return;}applyPlayPauseIcon(webViewPlaying);}
     private void applyPlayPauseIcon(boolean playing){if(!(playPauseButton instanceof ViewGroup)||((ViewGroup)playPauseButton).getChildCount()==0)return;View child=((ViewGroup)playPauseButton).getChildAt(0);if(child instanceof ImageView){int icon=getResources().getIdentifier(playing?"zekify_ic_pause":"zekify_ic_play","drawable",getPackageName());if(icon!=0)((ImageView)child).setImageResource(icon);}if(playPauseButton!=null)playPauseButton.setContentDescription(playing?"Pause playback":"Play playback");}
 
@@ -1817,39 +1817,37 @@ public class PlayerActivity extends FragmentActivity {
             public void onPlaybackStateChanged(int playbackState) {
                 if (playbackState == Player.STATE_BUFFERING) {
                     if(bufferingIndicator!=null){bufferingIndicator.animate().cancel();bufferingIndicator.setAlpha(1f);bufferingIndicator.setVisibility(View.VISIBLE);}
-                    status.setVisibility(View.GONE);
-                    recoveryHandler.removeCallbacksAndMessages(null);
+                    recoveryHandler.removeCallbacks(automaticRecoveryTask);
                     recoveryHandler.postDelayed(() -> {
-                        if (player != null && !isFinishing()
-                            && player.getPlaybackState() == Player.STATE_BUFFERING) {
-                            status.setText("Stream is still buffering. Retry or switch source if it does not recover.");
+                        if (player != null && !isFinishing() && player.getPlaybackState() == Player.STATE_BUFFERING) {
+                            status.setText("Stream is buffering. Zekify will keep trying to reconnect.");
                             status.setVisibility(View.VISIBLE);
+                            if (networkWasLost || !hasValidatedInternet()) scheduleAutomaticRecovery(1000L);
                         }
                     }, 15000L);
                 } else if (playbackState == Player.STATE_READY) {
-                    recoveryHandler.removeCallbacksAndMessages(null);
+                    recoveryHandler.removeCallbacks(automaticRecoveryTask);
                     retryCount = 0;
+                    playbackRecoveryNeeded = false;
+                    status.setVisibility(View.GONE);
                 }
                 updatePlayPauseIcon();
             }
 
             @Override public void onRenderedFirstFrame() { if(bufferingIndicator!=null){bufferingIndicator.animate().cancel();bufferingIndicator.animate().alpha(0f).setDuration(220L).withEndAction(()->{if(bufferingIndicator!=null){bufferingIndicator.setVisibility(View.GONE);bufferingIndicator.setAlpha(1f);}}).start();} }
-            @Override public void onIsPlayingChanged(boolean isPlaying) { updatePlayPauseIcon(); }
+            @Override public void onIsPlayingChanged(boolean isPlaying) { updatePlayPauseIcon(); if(isPlaying){userPausedPlayback=false;playbackRecoveryNeeded=false;networkWasLost=false;status.setVisibility(View.GONE);recoveryHandler.removeCallbacks(automaticRecoveryTask);} }
 
             @Override
             public void onPlayerError(PlaybackException error) {
                 recordPlaybackFailure("EXOPLAYER", error);
-                if (retryCount < 2 && !isFinishing()) {
-                    final int attempt = ++retryCount;
-                    status.setText("Stream connection lost. Retrying (" + attempt + "/2)…");
-                    recoveryHandler.postDelayed(() -> {
-                        if (player != null && !isFinishing()) {
-                            player.prepare();
-                            player.play();
-                        }
-                    }, attempt * 1500L);
-                } else if (!tryNextSourceSilently()) {
-                    status.setText("Stream failed to load. Tap Retry or choose another source.");
+                if (!isFinishing() && !userPausedPlayback) {
+                    playbackRecoveryNeeded = true;
+                    status.setText("Stream connection lost. Reconnecting automatically…");
+                    status.setVisibility(View.VISIBLE);
+                    scheduleAutomaticRecovery(1800L);
+                } else {
+                    status.setText("Stream stopped. Press Play to resume.");
+                    status.setVisibility(View.VISIBLE);
                 }
             }
             });
@@ -1884,7 +1882,9 @@ public class PlayerActivity extends FragmentActivity {
 
     private void retrySource() {
         retryCount = 0;
-        recoveryHandler.removeCallbacksAndMessages(null);
+        playbackRecoveryNeeded = false;
+        networkWasLost = false;
+        recoveryHandler.removeCallbacks(automaticRecoveryTask);
         if (webView != null && webView.getVisibility() == View.VISIBLE) {
             webLoadFailed = false;
             webView.stopLoading();
