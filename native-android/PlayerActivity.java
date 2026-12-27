@@ -1734,7 +1734,18 @@ public class PlayerActivity extends FragmentActivity {
 
         if (trackSelector == null) trackSelector = new DefaultTrackSelector(this);
         if (player == null) {
-            player = new ExoPlayer.Builder(this, new DefaultRenderersFactory(this).setEnableDecoderFallback(true)).setTrackSelector(trackSelector).build();
+            try {
+                player = new ExoPlayer.Builder(this, new DefaultRenderersFactory(this).setEnableDecoderFallback(true))
+                    .setTrackSelector(trackSelector)
+                    .build();
+            } catch (RuntimeException playerInitError) {
+                recordPlaybackFailure("EXOPLAYER_INIT", playerInitError);
+                if (!tryNextSourceSilently()) {
+                    status.setText("The device could not start this stream player. Choose another source or retry.");
+                    status.setVisibility(View.VISIBLE);
+                }
+                return;
+            }
             player.addListener(new Player.Listener() {
             @Override
             public void onPlaybackStateChanged(int playbackState) {
