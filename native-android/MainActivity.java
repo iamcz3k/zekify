@@ -57,7 +57,7 @@ public class MainActivity extends FragmentActivity {
  private Dialog offlineDialog;
  private final java.util.concurrent.ConcurrentHashMap<String,Long> lastKnownElapsed=new java.util.concurrent.ConcurrentHashMap<>(); private final java.util.concurrent.ConcurrentHashMap<String,Long> lastKnownElapsedAt=new java.util.concurrent.ConcurrentHashMap<>();
  private ConnectivityManager.NetworkCallback networkCallback;
- private final java.util.concurrent.atomic.AtomicBoolean matchesLoading=new java.util.concurrent.atomic.AtomicBoolean(false); private int backgroundSyncAttempts=0; private boolean startupSyncActive=false,startupMatchesReady=false,startupUpdateReady=false; private final Handler startupTimeoutHandler=new Handler(Looper.getMainLooper()); private Runnable startupTimeoutTask;
+ private final java.util.concurrent.atomic.AtomicBoolean matchesLoading=new java.util.concurrent.atomic.AtomicBoolean(false); private int backgroundSyncAttempts=0; private boolean startupSyncActive=false,startupMatchesReady=false,startupMatchesSucceeded=false,startupUpdateReady=false; private final Handler startupTimeoutHandler=new Handler(Looper.getMainLooper()); private Runnable startupTimeoutTask;
  private int logoTapCount=0; private long lastLogoTap=0;
  private int inlineLoadGeneration=0; private int inlineWebGeneration=0; private Runnable inlineWebTimeout;
  private int inlineRetryCount=0;
@@ -202,7 +202,7 @@ public class MainActivity extends FragmentActivity {
   TextView brand=txt("ZEKIFY TV",20,Color.WHITE,true);brand.setLetterSpacing(.18f);brand.setGravity(Gravity.CENTER);LinearLayout.LayoutParams brandP=new LinearLayout.LayoutParams(-1,-2);brandP.topMargin=dp(17);body.addView(brand,brandP);
   TextView title=txt("You're offline",19,Color.WHITE,true);title.setGravity(Gravity.CENTER);LinearLayout.LayoutParams titleP=new LinearLayout.LayoutParams(-1,-2);titleP.topMargin=dp(34);body.addView(title,titleP);
   TextView note=txt("Connect to Wi-Fi or mobile data to continue. Zekify TV will unlock automatically once your connection is back.",12,MUTED,false);note.setGravity(Gravity.CENTER);LinearLayout.LayoutParams noteP=new LinearLayout.LayoutParams(-1,-2);noteP.topMargin=dp(9);body.addView(note,noteP);
-  TextView refresh=txt("Refresh connection",13,Color.WHITE,true);refresh.setGravity(Gravity.CENTER);refresh.setBackground(solarEmber(14));LinearLayout.LayoutParams refreshP=new LinearLayout.LayoutParams(-1,dp(50));refreshP.topMargin=dp(26);body.addView(refresh,refreshP);refresh.setOnClickListener(v->{if(hasInternetConnection()){offlineDialog.dismiss();offlineDialog=null;internetReachable=true;load();}else Toast.makeText(this,"Still offline. Check your connection.",Toast.LENGTH_SHORT).show();});
+  TextView refresh=txt("Refresh connection",13,Color.WHITE,true);refresh.setGravity(Gravity.CENTER);refresh.setBackground(solarEmber(14));LinearLayout.LayoutParams refreshP=new LinearLayout.LayoutParams(-1,dp(50));refreshP.topMargin=dp(26);body.addView(refresh,refreshP);refresh.setOnClickListener(v->{if(hasInternetConnection()){offlineDialog.dismiss();offlineDialog=null;internetReachable=true;showStartupSplash();load();}else Toast.makeText(this,"Still offline. Check your connection.",Toast.LENGTH_SHORT).show();});
   TextView wifi=txt("Open Wi-Fi settings",12,Color.WHITE,true);wifi.setGravity(Gravity.CENTER);GradientDrawable wifiSurface=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff242a36,0xff151a23});wifiSurface.setCornerRadius(dp(14));wifiSurface.setStroke(dp(1),0x26ffffff);wifi.setBackground(wifiSurface);LinearLayout.LayoutParams wifiP=new LinearLayout.LayoutParams(-1,dp(46));wifiP.topMargin=dp(9);body.addView(wifi,wifiP);wifi.setOnClickListener(v->{try{startActivity(new Intent(android.provider.Settings.ACTION_WIFI_SETTINGS));}catch(Exception e){startActivity(new Intent(android.provider.Settings.ACTION_WIRELESS_SETTINGS));}});
   TextView data=txt("Open mobile data settings",12,Color.WHITE,true);data.setGravity(Gravity.CENTER);data.setBackground(ripple(PANEL,14));LinearLayout.LayoutParams dataP=new LinearLayout.LayoutParams(-1,dp(46));dataP.topMargin=dp(8);body.addView(data,dataP);data.setOnClickListener(v->openMobileDataSettings());
   offlineDialog.setContentView(page);offlineDialog.setCancelable(false);offlineDialog.setOnDismissListener(dialog->offlineMotion.cancel());offlineDialog.show();Window w=offlineDialog.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setLayout(-1,-1);w.setStatusBarColor(BG);w.setNavigationBarColor(BG);}
@@ -210,7 +210,7 @@ public class MainActivity extends FragmentActivity {
  private void openMobileDataSettings(){String[] actions={"android.settings.DATA_USAGE_SETTINGS","android.settings.WIRELESS_SETTINGS","android.settings.SETTINGS"};for(String action:actions){try{Intent intent=new Intent(action);intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(intent);return;}catch(Exception ignored){}}Toast.makeText(this,"Open Android Settings to enable mobile data.",Toast.LENGTH_LONG).show();}
  private void hideOfflineGate(){if(offlineDialog!=null&&offlineDialog.isShowing()){offlineDialog.dismiss();offlineDialog=null;}}
  private void showStartupSplash(){
-  startupSyncActive=true;startupMatchesReady=false;startupUpdateReady=false;
+  startupSyncActive=true;startupMatchesReady=false;startupMatchesSucceeded=false;startupUpdateReady=false;
   startupDialog=new Dialog(this);startupDialog.requestWindowFeature(Window.FEATURE_NO_TITLE);FrameLayout splash=new FrameLayout(this);GradientDrawable splashBackdrop=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff131722,BG,0xff090a0d});splashBackdrop.setGradientType(GradientDrawable.RADIAL_GRADIENT);splashBackdrop.setGradientCenter(.5f,.43f);splashBackdrop.setGradientRadius(dp(560));splash.setBackground(splashBackdrop);
   View logoGlow=new View(this);GradientDrawable glowDrawable=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0x29ff6a00,0x00ff6a00});glowDrawable.setGradientType(GradientDrawable.RADIAL_GRADIENT);glowDrawable.setGradientCenter(.5f,.5f);glowDrawable.setGradientRadius(dp(145));logoGlow.setBackground(glowDrawable);FrameLayout.LayoutParams glowParams=new FrameLayout.LayoutParams(dp(280),dp(280),Gravity.CENTER);glowParams.bottomMargin=dp(38);splash.addView(logoGlow,glowParams);LinearLayout center=col();center.setGravity(Gravity.CENTER);FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER);splash.addView(center,cp);
   TextView versionLabel;try{String installedVersion=getPackageManager().getPackageInfo(getPackageName(),0).versionName;versionLabel=txt("v"+installedVersion,10,0xff515866,false);}catch(Exception ignored){versionLabel=txt("",10,0xff515866,false);}versionLabel.setGravity(Gravity.CENTER);FrameLayout.LayoutParams versionParams=new FrameLayout.LayoutParams(-1,dp(24),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);versionParams.bottomMargin=dp(22);splash.addView(versionLabel,versionParams);
@@ -218,11 +218,11 @@ public class MainActivity extends FragmentActivity {
   LinearLayout loadingDots=row();loadingDots.setGravity(Gravity.CENTER);LinearLayout.LayoutParams dotsP=new LinearLayout.LayoutParams(-2,-2);dotsP.topMargin=dp(26);center.addView(loadingDots,dotsP);for(int i=0;i<3;i++){View dot=new View(this);android.graphics.drawable.GradientDrawable dotBg=new android.graphics.drawable.GradientDrawable();dotBg.setColor(ORANGE);dotBg.setCornerRadius(dp(20));dot.setBackground(solarEmber(20));LinearLayout.LayoutParams dotP=new LinearLayout.LayoutParams(dp(7),dp(7));dotP.leftMargin=dp(4);dotP.rightMargin=dp(4);loadingDots.addView(dot,dotP);android.animation.ObjectAnimator alpha=android.animation.ObjectAnimator.ofFloat(dot,"alpha",0.35f,1f);android.animation.ObjectAnimator scale=android.animation.ObjectAnimator.ofFloat(dot,"scaleX",0.75f,1.25f);android.animation.ObjectAnimator scaleY=android.animation.ObjectAnimator.ofFloat(dot,"scaleY",0.75f,1.25f);for(android.animation.ObjectAnimator animator:new android.animation.ObjectAnimator[]{alpha,scale,scaleY}){animator.setDuration(620L);animator.setStartDelay(i*150L);animator.setRepeatCount(android.animation.ValueAnimator.INFINITE);animator.setRepeatMode(android.animation.ValueAnimator.REVERSE);animator.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());animator.start();}}
   startupDialog.setContentView(splash);startupDialog.setCancelable(false);startupDialog.show();Window w=startupDialog.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setLayout(-1,-1);w.setStatusBarColor(BG);w.setNavigationBarColor(BG);}
   new Handler(Looper.getMainLooper()).postDelayed(()->{if(startupSyncActive&&!startupUpdateReady){startupUpdateReady=true;maybeFinishStartupSync();}},6500L);
-  startupTimeoutTask=()->{if(!startupSyncActive||startupMatchesReady)return;matchesGeneration++;matchesLoading.set(false);startupMatchesReady=true;startupUpdateReady=true;startupSyncActive=false;hideStartupSplash();if(matches.isEmpty()){internetReachable=false;showOfflineGate();}else{internetReachable=hasInternetConnection();selectDefaultTabForMatches();renderLeagues();render();}};
-  startupTimeoutHandler.postDelayed(startupTimeoutTask,60000L);
+  startupTimeoutTask=()->{if(!startupSyncActive)return;matchesGeneration++;matchesLoading.set(false);startupMatchesReady=true;startupMatchesSucceeded=false;startupUpdateReady=true;startupSyncActive=false;hideStartupSplash();internetReachable=false;showOfflineGate();};
+  startupTimeoutHandler.postDelayed(startupTimeoutTask,120000L);
   checkForUpdates(false);
  }
- private void maybeFinishStartupSync(){if(!startupSyncActive||!startupMatchesReady||!startupUpdateReady)return;startupSyncActive=false;if(startupTimeoutTask!=null)startupTimeoutHandler.removeCallbacks(startupTimeoutTask);hideStartupSplash();openPendingMatchIfAvailable();}
+ private void maybeFinishStartupSync(){if(!startupSyncActive||!startupMatchesReady||!startupUpdateReady)return;startupSyncActive=false;if(startupTimeoutTask!=null)startupTimeoutHandler.removeCallbacks(startupTimeoutTask);hideStartupSplash();if(!startupMatchesSucceeded){internetReachable=false;showOfflineGate();return;}openPendingMatchIfAvailable();}
  private void hideStartupSplash(){startupSyncActive=false;if(startupTimeoutTask!=null)startupTimeoutHandler.removeCallbacks(startupTimeoutTask);if(startupDialog!=null&&startupDialog.isShowing()){startupDialog.dismiss();startupDialog=null;}}
 
  private void queueUpdatesPrompt(){
@@ -611,7 +611,7 @@ public class MainActivity extends FragmentActivity {
   if(!hasInternetConnection()){
    internetReachable=false;matchesLoading.set(false);matchesError="";
    if(matches.isEmpty())restoreCachedMatches(sport);
-   startupMatchesReady=true;maybeFinishStartupSync();
+   if(startupSyncActive){startupMatchesReady=true;startupMatchesSucceeded=false;maybeFinishStartupSync();}
    if(matches.isEmpty())showOfflineGate();
    else{selectDefaultTabForMatches();renderLeagues();if("discover".equals(destination))refreshDiscoverResults();else render();}
    return;
@@ -645,7 +645,7 @@ public class MainActivity extends FragmentActivity {
      matches.clear();matches.addAll(fresh);
      selectDefaultTabForMatches();renderLeagues();
      if("discover".equals(destination))refreshDiscoverResults();else render();
-     startupMatchesReady=true;maybeFinishStartupSync();if(!startupSyncActive)openPendingMatchIfAvailable();
+     startupMatchesReady=true;startupMatchesSucceeded=true;maybeFinishStartupSync();if(!startupSyncActive)openPendingMatchIfAvailable();
     });
    }catch(Exception error){
     recordBug("MATCH_LOAD_"+sport,error,null);
@@ -656,9 +656,9 @@ public class MainActivity extends FragmentActivity {
      if(matches.isEmpty())restoreCachedMatches(sport);
      matchesError=matches.isEmpty()?failure:"";
      internetReachable=hasInternetConnection();
-     startupMatchesReady=true;maybeFinishStartupSync();
+     boolean startupAttempt=startupSyncActive;startupMatchesReady=true;startupMatchesSucceeded=false;maybeFinishStartupSync();
      if("discover".equals(destination))refreshDiscoverResults();else render();
-     if(matches.isEmpty()&&!internetReachable)showOfflineGate();else hideOfflineGate();
+     if(startupAttempt||matches.isEmpty()&&!internetReachable)showOfflineGate();else hideOfflineGate();
      if(!matches.isEmpty()&&appForeground)Toast.makeText(this,"Showing saved "+sport+" matches while refreshing.",Toast.LENGTH_SHORT).show();
      if(backgroundSyncAttempts<3&&appForeground&&hasInternetConnection()){
       int retryDelay=15000*(++backgroundSyncAttempts);
