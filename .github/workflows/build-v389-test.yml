@@ -5,7 +5,7 @@ on:
       - release/v3.8.9
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: zekify-v389-test-build
   cancel-in-progress: false
@@ -120,3 +120,22 @@ jobs:
             Zekify-v3.8.9.apk
             Zekify-v3.8.9.apk.sha256
           if-no-files-found: error
+      - name: Publish public GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v3.8.9
+          name: Zekify TV v3.8.9
+          draft: false
+          prerelease: false
+          files: |
+            Zekify-v3.8.9.apk
+            Zekify-v3.8.9.apk.sha256
+          body: |
+            Zekify TV v3.8.9
+
+            - Improved stream recovery and resume handling.
+            - Updated branding and Android system-bar handling.
+            - More responsive match cards and smoother transitions.
+            - Improved startup data loading and offline recovery.
+            - Version code: 394.
+            - Original Zekify signing certificate verified.
