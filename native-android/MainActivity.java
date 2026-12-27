@@ -253,31 +253,33 @@ public class MainActivity extends FragmentActivity {
  private void showWhatsNewDialog(String version){
   if(appPrefs==null||version==null||version.isEmpty())return;
   Dialog dialog=new Dialog(this);dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-  LinearLayout panel=col();panel.setBackground(sheetSurface(22));pad(panel,18,17,18,16);
-  LinearLayout header=row();header.setGravity(Gravity.CENTER_VERTICAL);
-  header.addView(new Ball(this),new LinearLayout.LayoutParams(dp(38),dp(38)));
-  LinearLayout heading=col();LinearLayout.LayoutParams headingP=new LinearLayout.LayoutParams(0,-2,1);headingP.leftMargin=dp(11);header.addView(heading,headingP);
-  heading.addView(txt("WHAT'S NEW",9,ORANGE,true));TextView title=txt("Zekify TV "+version,20,Color.WHITE,true);LinearLayout.LayoutParams titleP=new LinearLayout.LayoutParams(-1,-2);titleP.topMargin=dp(3);heading.addView(title,titleP);
-  NativeIcon close=new NativeIcon(this,"x",MUTED);close.setContentDescription("Close update notes");header.addView(close,new LinearLayout.LayoutParams(dp(34),dp(34)));panel.addView(header);
-  TextView intro=txt("Your app has been updated. Here's what's changed.",11,TEXT_SECONDARY,false);LinearLayout.LayoutParams introP=new LinearLayout.LayoutParams(-1,-2);introP.topMargin=dp(13);panel.addView(intro,introP);
-  View divider=new View(this);divider.setBackgroundColor(0x28ffffff);LinearLayout.LayoutParams dividerP=new LinearLayout.LayoutParams(-1,dp(1));dividerP.topMargin=dp(14);dividerP.bottomMargin=dp(10);panel.addView(divider,dividerP);
+  LinearLayout panel=col();panel.setBackground(sheetSurface(20));pad(panel,20,20,20,18);
+  TextView eyebrow=txt("RELEASE NOTES",10,ORANGE,true);eyebrow.setLetterSpacing(.12f);panel.addView(eyebrow);
+  TextView title=txt("What's new in "+version,21,Color.WHITE,true);LinearLayout.LayoutParams titleP=new LinearLayout.LayoutParams(-1,-2);titleP.topMargin=dp(5);panel.addView(title,titleP);
+  TextView intro=txt("A summary of the changes in this release.",12,TEXT_SECONDARY,false);LinearLayout.LayoutParams introP=new LinearLayout.LayoutParams(-1,-2);introP.topMargin=dp(5);panel.addView(intro,introP);
+  View divider=new View(this);divider.setBackgroundColor(0x28ffffff);LinearLayout.LayoutParams dividerP=new LinearLayout.LayoutParams(-1,dp(1));dividerP.topMargin=dp(16);dividerP.bottomMargin=dp(12);panel.addView(divider,dividerP);
   ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.setVerticalScrollBarEnabled(false);LinearLayout changes=col();scroll.addView(changes);LinearLayout.LayoutParams scrollP=new LinearLayout.LayoutParams(-1,0,1);panel.addView(scroll,scrollP);
-  addWhatsNewRow(changes,"sources","New Zekify navy branding","Updated app icon, splash artwork and in-app logos.");
-  addWhatsNewRow(changes,"refresh","Automatic stream recovery","Streams retry when your connection returns, without changing servers.");
-  addWhatsNewRow(changes,"play","Working resume controls","Resume can prepare and restart a stream after a playback error.");
-  addWhatsNewRow(changes,"volume_up","Consistent mute state","Mute status stays correct between mini-player and fullscreen.");
-  addWhatsNewRow(changes,"fit","Smoother app experience","Improved screen transitions, edge-to-edge layout and compact match cards.");
-  addWhatsNewRow(changes,"back","More reliable startup","The app waits for fresh match data before opening Home.");
-  TextView footer=txt("You can view these notes again from Update Logs.",9,MUTED,false);LinearLayout.LayoutParams footerP=new LinearLayout.LayoutParams(-1,-2);footerP.topMargin=dp(10);panel.addView(footer,footerP);
-  TextView done=txt("Got it",13,Color.WHITE,true);done.setGravity(Gravity.CENTER);done.setBackground(solarEmber(14));LinearLayout.LayoutParams doneP=new LinearLayout.LayoutParams(-1,dp(46));doneP.topMargin=dp(14);panel.addView(done,doneP);
+  addWhatsNewSection(changes,"ADDED");
+  addWhatsNewBullet(changes,"New Zekify navy app branding, including the launcher icon and splash artwork.");
+  addWhatsNewBullet(changes,"A version-specific release notes screen.");
+  addWhatsNewSection(changes,"FIXED");
+  addWhatsNewBullet(changes,"Resume controls can restart playback after a stream error.");
+  addWhatsNewBullet(changes,"Mute state stays consistent when moving between the mini-player and fullscreen player.");
+  addWhatsNewSection(changes,"IMPROVED");
+  addWhatsNewBullet(changes,"Streams automatically retry when a validated internet connection returns, without switching sources.");
+  addWhatsNewBullet(changes,"Startup waits for fresh match data and checks for app updates before opening Home.");
+  addWhatsNewBullet(changes,"Screen transitions and edge-to-edge system-bar handling.");
+  addWhatsNewBullet(changes,"Match cards use clearer spacing and more readable team details.");
+  TextView done=txt("✓  Got it",13,Color.WHITE,true);done.setGravity(Gravity.CENTER);done.setBackground(solarEmber(14));LinearLayout.LayoutParams doneP=new LinearLayout.LayoutParams(-1,dp(48));doneP.topMargin=dp(16);panel.addView(done,doneP);
   Runnable dismiss=()->{appPrefs.edit().putString("whats_new_shown_version",version).remove("whats_new_pending_version").apply();dialog.dismiss();};
-  close.setOnClickListener(v->dismiss.run());done.setOnClickListener(v->dismiss.run());dialog.setCancelable(true);dialog.setCanceledOnTouchOutside(false);dialog.setOnDismissListener(d->appPrefs.edit().putString("whats_new_shown_version",version).remove("whats_new_pending_version").apply());
-  dialogWindow(dialog,panel,.92f,.84f);
+  done.setOnClickListener(v->dismiss.run());dialog.setCancelable(true);dialog.setCanceledOnTouchOutside(false);dialog.setOnDismissListener(d->appPrefs.edit().putString("whats_new_shown_version",version).remove("whats_new_pending_version").apply());
+  dialogWindow(dialog,panel,.92f,.86f);
  }
- private void addWhatsNewRow(LinearLayout parent,String icon,String heading,String description){
-  LinearLayout item=row();item.setGravity(Gravity.CENTER_VERTICAL);item.setBackground(shape(PANEL,14));pad(item,12,11,12,11);LinearLayout.LayoutParams itemP=new LinearLayout.LayoutParams(-1,-2);itemP.topMargin=dp(7);parent.addView(item,itemP);
-  FrameLayout iconWrap=new FrameLayout(this);iconWrap.setBackground(shape(0xff24202a,12));NativeIcon glyph=new NativeIcon(this,icon,ORANGE);FrameLayout.LayoutParams glyphP=new FrameLayout.LayoutParams(dp(22),dp(22),Gravity.CENTER);iconWrap.addView(glyph,glyphP);item.addView(iconWrap,new LinearLayout.LayoutParams(dp(38),dp(38)));
-  LinearLayout words=col();LinearLayout.LayoutParams wordsP=new LinearLayout.LayoutParams(0,-2,1);wordsP.leftMargin=dp(11);item.addView(words,wordsP);words.addView(txt(heading,12,Color.WHITE,true));TextView detail=txt(description,10,TEXT_SECONDARY,false);detail.setLineSpacing(dp(2),1f);LinearLayout.LayoutParams detailP=new LinearLayout.LayoutParams(-1,-2);detailP.topMargin=dp(4);words.addView(detail,detailP);
+ private void addWhatsNewSection(LinearLayout parent,String heading){
+  TextView label=txt(heading,10,ORANGE,true);label.setLetterSpacing(.12f);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(heading.equals("ADDED")?2:16);lp.bottomMargin=dp(5);parent.addView(label,lp);
+ }
+ private void addWhatsNewBullet(LinearLayout parent,String description){
+  TextView item=txt("•  "+description,12,TEXT_SECONDARY,false);item.setLineSpacing(dp(3),1f);item.setGravity(Gravity.TOP|Gravity.LEFT);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(7);parent.addView(item,lp);
  }
  private void queueUpdatesPrompt(){
   if(updatesPromptQueued||appPrefs==null||appPrefs.getBoolean("updates_prompt_seen",false)||!appPrefs.getString("updates_email","").isEmpty())return;
@@ -903,10 +905,10 @@ public class MainActivity extends FragmentActivity {
   }
   private View matchCard(JSONObject m){return matchCard(m,false);}
  private View matchCard(JSONObject m,boolean featured){
-  android.util.DisplayMetrics cardMetrics=getResources().getDisplayMetrics();float cardWidthDp=cardMetrics.widthPixels/Math.max(1f,cardMetrics.density);boolean compact=setting("compact_cards",true)||cardWidthDp<=430f||cardMetrics.scaledDensity/cardMetrics.density>=1.15f;int compactBadgeSize=cardWidthDp<360f?19:21;int compactCentreWidth=cardWidthDp<360f?50:56;boolean live=isLiveMatch(m),finished=isFinishedMatch(m),upcoming=!live&&!finished;
-  LinearLayout card=col();card.setBackground(matchCardSurface(live));card.setElevation(0f);pad(card,compact?7:10,compact?3:9,compact?7:10,compact?3:9);
-  LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(compact?2:5);card.setLayoutParams(cp);
-  FrameLayout meta=new FrameLayout(this);meta.setMinimumHeight(dp(compact?14:20));
+  android.util.DisplayMetrics cardMetrics=getResources().getDisplayMetrics();float cardWidthDp=cardMetrics.widthPixels/Math.max(1f,cardMetrics.density);boolean compact=setting("compact_cards",true);int compactBadgeSize=cardWidthDp<360f?23:25;int compactCentreWidth=cardWidthDp<360f?54:60;boolean live=isLiveMatch(m),finished=isFinishedMatch(m),upcoming=!live&&!finished;
+  LinearLayout card=col();card.setBackground(matchCardSurface(live));card.setElevation(0f);pad(card,compact?9:10,compact?7:9,compact?9:10,compact?7:9);
+  LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(5);card.setLayoutParams(cp);
+  FrameLayout meta=new FrameLayout(this);meta.setMinimumHeight(dp(compact?18:20));
   TextView leagueLabel=txt(leagueName(m).toUpperCase(Locale.ROOT),compact?8:9,Color.WHITE,true);leagueLabel.setLetterSpacing(.08f);leagueLabel.setGravity(Gravity.CENTER);leagueLabel.setSingleLine(true);leagueLabel.setEllipsize(TextUtils.TruncateAt.END);
   FrameLayout.LayoutParams leagueP=new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER);meta.addView(leagueLabel,leagueP);
   LinearLayout metaActions=row();metaActions.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);
@@ -915,29 +917,29 @@ public class MainActivity extends FragmentActivity {
   FrameLayout.LayoutParams actionsP=new FrameLayout.LayoutParams(-2,-1,Gravity.RIGHT|Gravity.CENTER_VERTICAL);meta.addView(metaActions,actionsP);
   card.addView(meta);
   if(!eventStyle(m)){
-   LinearLayout teams=row();teams.setGravity(Gravity.CENTER_VERTICAL);teams.setBaselineAligned(false);teams.setWeightSum(2f);pad(teams,0,compact?2:8,0,compact?2:7);
+   LinearLayout teams=row();teams.setGravity(Gravity.CENTER_VERTICAL);teams.setBaselineAligned(false);teams.setWeightSum(2f);pad(teams,0,compact?6:8,0,compact?5:7);
    View homeBadge=teamBadge(m,"home");teams.addView(homeBadge,new LinearLayout.LayoutParams(dp(compact?compactBadgeSize:27),dp(compact?compactBadgeSize:27)));
-   TextView home=txt(team(m,"home"),compact?9:10,Color.WHITE,true);configureTeamName(home);home.setIncludeFontPadding(false);home.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);
-   LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(0,dp(compact?22:30),1f);hp.leftMargin=dp(5);teams.addView(home,hp);
-   LinearLayout centre=col();centre.setOrientation(LinearLayout.VERTICAL);centre.setGravity(Gravity.CENTER);centre.setClipChildren(false);centre.setClipToPadding(false);LinearLayout.LayoutParams centreP=new LinearLayout.LayoutParams(dp(compact?compactCentreWidth:62),dp(compact?32:46));centreP.gravity=Gravity.CENTER_VERTICAL;teams.addView(centre,centreP);
+   TextView home=txt(team(m,"home"),compact?10:10,Color.WHITE,true);configureTeamName(home);home.setIncludeFontPadding(false);home.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);
+   LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(0,dp(compact?28:30),1f);hp.leftMargin=dp(5);teams.addView(home,hp);
+   LinearLayout centre=col();centre.setOrientation(LinearLayout.VERTICAL);centre.setGravity(Gravity.CENTER);centre.setClipChildren(false);centre.setClipToPadding(false);LinearLayout.LayoutParams centreP=new LinearLayout.LayoutParams(dp(compact?compactCentreWidth:62),dp(compact?40:46));centreP.gravity=Gravity.CENTER_VERTICAL;teams.addView(centre,centreP);
    if(live){
     TextView centreLabel=txt("Live",9,Color.WHITE,true);centreLabel.setGravity(Gravity.CENTER);centreLabel.setSingleLine(true);centreLabel.setIncludeFontPadding(false);centre.addView(centreLabel);
    }else{
     TextView centreLabel=txt(finished?"FT":new java.text.SimpleDateFormat("h:mm a",Locale.getDefault()).format(new Date(Math.max(0,m.optLong("date",0)))),10,finished?MUTED:TEXT_SECONDARY,true);centreLabel.setGravity(Gravity.CENTER);centreLabel.setSingleLine(true);centre.addView(centreLabel);
     if(upcoming){TextView matchDate=txt(m.optLong("date",0)>0?new java.text.SimpleDateFormat("dd/MM/yyyy",Locale.getDefault()).format(new Date(m.optLong("date",0))):"Date TBC",8,MUTED,false);matchDate.setGravity(Gravity.CENTER);LinearLayout.LayoutParams dateP=new LinearLayout.LayoutParams(-1,-2);dateP.topMargin=dp(1);centre.addView(matchDate,dateP);}
    }
-   TextView away=txt(team(m,"away"),compact?9:10,Color.WHITE,true);configureTeamName(away);away.setIncludeFontPadding(false);away.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);
-   LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,dp(compact?22:26),1f);ap.rightMargin=dp(5);teams.addView(away,ap);
+   TextView away=txt(team(m,"away"),compact?10:10,Color.WHITE,true);configureTeamName(away);away.setIncludeFontPadding(false);away.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);
+   LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,dp(compact?28:26),1f);ap.rightMargin=dp(5);teams.addView(away,ap);
    View awayBadge=teamBadge(m,"away");teams.addView(awayBadge,new LinearLayout.LayoutParams(dp(compact?compactBadgeSize:27),dp(compact?compactBadgeSize:27)));card.addView(teams);
   }else{
-   LinearLayout event=row();event.setGravity(Gravity.CENTER_VERTICAL);pad(event,0,compact?2:8,0,compact?2:7);LinearLayout eventText=col();LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(0,-2,1f);ep.leftMargin=dp(10);event.addView(eventText,ep);
+   LinearLayout event=row();event.setGravity(Gravity.CENTER_VERTICAL);pad(event,0,compact?6:8,0,compact?5:7);LinearLayout eventText=col();LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(0,-2,1f);ep.leftMargin=dp(10);event.addView(eventText,ep);
    TextView eventName=txt(matchTitle(m),11,Color.WHITE,true);configureTeamName(eventName);eventText.addView(eventName);
    String sub=firstNonEmpty(m,"eventSubtitle","league","category");if(!sub.isEmpty()){TextView subtitle=txt(sub,9,MUTED,false);LinearLayout.LayoutParams subp=new LinearLayout.LayoutParams(-1,-2);subp.topMargin=dp(3);eventText.addView(subtitle,subp);}
    card.addView(event);
   }
   LinearLayout timerRow=row();timerRow.setGravity(Gravity.CENTER);LinearLayout.LayoutParams timerRowP=new LinearLayout.LayoutParams(-1,-2);timerRowP.topMargin=dp(compact?0:2);card.addView(timerRow,timerRowP);
-  long kickoff=m.optLong("date",0L);TextView timer=txt(finished?"Match finished":live?("football".equals(selectedSport)?matchElapsed(m):"LIVE"):kickoff>0L?"Match starting in "+timerText(kickoff,false):"Kickoff TBC",compact?7:8,finished?MUTED:Color.WHITE,true);
-  timer.setGravity(Gravity.CENTER);timer.setBackground(shape(0xff1b202b,18));timer.setTextColor(finished?MUTED:Color.WHITE);pad(timer,compact?6:9,compact?1:4,compact?6:9,compact?1:4);timerRow.addView(timer);bindCompactStatus(timer,m,live,finished);
+  long kickoff=m.optLong("date",0L);TextView timer=txt(finished?"Match finished":live?("football".equals(selectedSport)?matchElapsed(m):"LIVE"):kickoff>0L?"Match starting in "+timerText(kickoff,false):"Kickoff TBC",compact?8:8,finished?MUTED:Color.WHITE,true);
+  timer.setGravity(Gravity.CENTER);timer.setBackground(shape(0xff1b202b,18));timer.setTextColor(finished?MUTED:Color.WHITE);pad(timer,compact?8:9,compact?3:4,compact?8:9,compact?3:4);timerRow.addView(timer);bindCompactStatus(timer,m,live,finished);
   card.setOnClickListener(v->{if(setting("haptics",true))v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);pendingMotionOrigin=card;pendingMotionKind="container";selectMatch(m);});
   if(!setting("reduce_motion",false)){card.setAlpha(.94f);card.animate().alpha(1f).setDuration(180L).setInterpolator(new android.view.animation.PathInterpolator(.2f,0f,0f,1f)).start();}
   return card;
