@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 
 const sourceUrl = "https://zekify.cc.cd/navyicon.png";
 const response = await fetch(sourceUrl, { redirect: "follow", signal: AbortSignal.timeout(30000) });
