@@ -906,9 +906,9 @@ public class MainActivity extends FragmentActivity {
   private View matchCard(JSONObject m){return matchCard(m,false);}
  private View matchCard(JSONObject m,boolean featured){
   android.util.DisplayMetrics cardMetrics=getResources().getDisplayMetrics();float cardWidthDp=cardMetrics.widthPixels/Math.max(1f,cardMetrics.density);boolean compact=setting("compact_cards",true);int compactBadgeSize=cardWidthDp<360f?23:25;int compactCentreWidth=cardWidthDp<360f?54:60;boolean live=isLiveMatch(m),finished=isFinishedMatch(m),upcoming=!live&&!finished;
-  LinearLayout card=col();card.setBackground(matchCardSurface(live));card.setElevation(0f);pad(card,compact?9:10,compact?7:9,compact?9:10,compact?7:9);
-  LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(5);card.setLayoutParams(cp);
-  FrameLayout meta=new FrameLayout(this);meta.setMinimumHeight(dp(compact?18:20));
+  LinearLayout card=col();card.setBackground(matchCardSurface(live));card.setElevation(0f);pad(card,compact?10:11,compact?9:10,compact?10:11,compact?9:10);
+  LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);cp.bottomMargin=dp(7);card.setLayoutParams(cp);
+  FrameLayout meta=new FrameLayout(this);meta.setMinimumHeight(dp(compact?20:21));
   TextView leagueLabel=txt(leagueName(m).toUpperCase(Locale.ROOT),compact?8:9,Color.WHITE,true);leagueLabel.setLetterSpacing(.08f);leagueLabel.setGravity(Gravity.CENTER);leagueLabel.setSingleLine(true);leagueLabel.setEllipsize(TextUtils.TruncateAt.END);
   FrameLayout.LayoutParams leagueP=new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER);meta.addView(leagueLabel,leagueP);
   LinearLayout metaActions=row();metaActions.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);
@@ -917,19 +917,20 @@ public class MainActivity extends FragmentActivity {
   FrameLayout.LayoutParams actionsP=new FrameLayout.LayoutParams(-2,-1,Gravity.RIGHT|Gravity.CENTER_VERTICAL);meta.addView(metaActions,actionsP);
   card.addView(meta);
   if(!eventStyle(m)){
-   LinearLayout teams=row();teams.setGravity(Gravity.CENTER_VERTICAL);teams.setBaselineAligned(false);teams.setWeightSum(2f);pad(teams,0,compact?6:8,0,compact?5:7);
-   View homeBadge=teamBadge(m,"home");teams.addView(homeBadge,new LinearLayout.LayoutParams(dp(compact?compactBadgeSize:27),dp(compact?compactBadgeSize:27)));
+   LinearLayout teams=row();teams.setGravity(Gravity.CENTER_VERTICAL);teams.setBaselineAligned(false);teams.setWeightSum(2f);pad(teams,0,compact?8:9,0,compact?7:8);
+   View homeBadge=teamBadge(m,"home");teams.addView(homeBadge,new LinearLayout.LayoutParams(dp(compact?Math.max(27,compactBadgeSize):29),dp(compact?Math.max(27,compactBadgeSize):29)));
    TextView home=txt(team(m,"home"),compact?10:10,Color.WHITE,true);configureTeamName(home);home.setIncludeFontPadding(false);home.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);
-   LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(0,dp(compact?28:30),1f);hp.leftMargin=dp(5);teams.addView(home,hp);
-   LinearLayout centre=col();centre.setOrientation(LinearLayout.VERTICAL);centre.setGravity(Gravity.CENTER);centre.setClipChildren(false);centre.setClipToPadding(false);LinearLayout.LayoutParams centreP=new LinearLayout.LayoutParams(dp(compact?compactCentreWidth:62),dp(compact?40:46));centreP.gravity=Gravity.CENTER_VERTICAL;teams.addView(centre,centreP);
+   LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(0,dp(compact?32:34),1f);hp.leftMargin=dp(5);teams.addView(home,hp);
+   LinearLayout centre=col();centre.setOrientation(LinearLayout.VERTICAL);centre.setGravity(Gravity.CENTER);centre.setClipChildren(false);centre.setClipToPadding(false);LinearLayout.LayoutParams centreP=new LinearLayout.LayoutParams(dp(compact?compactCentreWidth:64),dp(compact?44:48));centreP.gravity=Gravity.CENTER_VERTICAL;teams.addView(centre,centreP);
    if(live){
-    TextView centreLabel=txt("Live",9,Color.WHITE,true);centreLabel.setGravity(Gravity.CENTER);centreLabel.setSingleLine(true);centreLabel.setIncludeFontPadding(false);centre.addView(centreLabel);
+    NativeIcon broadcast=new NativeIcon(this,"broadcast",LIVE_RED);broadcast.setIconColor(LIVE_RED);broadcast.setClickable(false);broadcast.setFocusable(false);broadcast.setContentDescription("Live broadcast");LinearLayout.LayoutParams broadcastP=new LinearLayout.LayoutParams(dp(13),dp(13));broadcastP.gravity=Gravity.CENTER;centre.addView(broadcast,broadcastP);animateLiveBroadcast(broadcast);
+    TextView centreLabel=txt("LIVE",8,LIVE_RED,true);centreLabel.setGravity(Gravity.CENTER);centreLabel.setSingleLine(true);centreLabel.setIncludeFontPadding(false);LinearLayout.LayoutParams liveLabelP=new LinearLayout.LayoutParams(-1,-2);liveLabelP.topMargin=dp(1);centre.addView(centreLabel,liveLabelP);
    }else{
     TextView centreLabel=txt(finished?"FT":new java.text.SimpleDateFormat("h:mm a",Locale.getDefault()).format(new Date(Math.max(0,m.optLong("date",0)))),10,finished?MUTED:TEXT_SECONDARY,true);centreLabel.setGravity(Gravity.CENTER);centreLabel.setSingleLine(true);centre.addView(centreLabel);
     if(upcoming){TextView matchDate=txt(m.optLong("date",0)>0?new java.text.SimpleDateFormat("dd/MM/yyyy",Locale.getDefault()).format(new Date(m.optLong("date",0))):"Date TBC",8,MUTED,false);matchDate.setGravity(Gravity.CENTER);LinearLayout.LayoutParams dateP=new LinearLayout.LayoutParams(-1,-2);dateP.topMargin=dp(1);centre.addView(matchDate,dateP);}
    }
    TextView away=txt(team(m,"away"),compact?10:10,Color.WHITE,true);configureTeamName(away);away.setIncludeFontPadding(false);away.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);
-   LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,dp(compact?28:26),1f);ap.rightMargin=dp(5);teams.addView(away,ap);
+   LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,dp(compact?32:34),1f);ap.rightMargin=dp(5);teams.addView(away,ap);
    View awayBadge=teamBadge(m,"away");teams.addView(awayBadge,new LinearLayout.LayoutParams(dp(compact?compactBadgeSize:27),dp(compact?compactBadgeSize:27)));card.addView(teams);
   }else{
    LinearLayout event=row();event.setGravity(Gravity.CENTER_VERTICAL);pad(event,0,compact?6:8,0,compact?5:7);LinearLayout eventText=col();LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(0,-2,1f);ep.leftMargin=dp(10);event.addView(eventText,ep);
@@ -937,14 +938,23 @@ public class MainActivity extends FragmentActivity {
    String sub=firstNonEmpty(m,"eventSubtitle","league","category");if(!sub.isEmpty()){TextView subtitle=txt(sub,9,MUTED,false);LinearLayout.LayoutParams subp=new LinearLayout.LayoutParams(-1,-2);subp.topMargin=dp(3);eventText.addView(subtitle,subp);}
    card.addView(event);
   }
-  LinearLayout timerRow=row();timerRow.setGravity(Gravity.CENTER);LinearLayout.LayoutParams timerRowP=new LinearLayout.LayoutParams(-1,-2);timerRowP.topMargin=dp(compact?0:2);card.addView(timerRow,timerRowP);
-  long kickoff=m.optLong("date",0L);TextView timer=txt(finished?"Match finished":live?("football".equals(selectedSport)?matchElapsed(m):"LIVE"):kickoff>0L?"Match starting in "+timerText(kickoff,false):"Kickoff TBC",compact?8:8,finished?MUTED:Color.WHITE,true);
-  timer.setGravity(Gravity.CENTER);timer.setBackground(shape(0xff1b202b,18));timer.setTextColor(finished?MUTED:Color.WHITE);pad(timer,compact?8:9,compact?3:4,compact?8:9,compact?3:4);timerRow.addView(timer);bindCompactStatus(timer,m,live,finished);
+  LinearLayout timerRow=row();timerRow.setGravity(Gravity.CENTER);LinearLayout.LayoutParams timerRowP=new LinearLayout.LayoutParams(-1,-2);timerRowP.topMargin=dp(compact?1:3);card.addView(timerRow,timerRowP);
+  long kickoff=m.optLong("date",0L);TextView timer=txt(finished?"Match finished":live?("football".equals(selectedSport)?matchElapsed(m):"LIVE"):kickoff>0L?"Match starting in "+timerText(kickoff,false):"Kickoff TBC",compact?9:9,finished?MUTED:Color.WHITE,true);
+  timer.setGravity(Gravity.CENTER);timer.setBackground(shape(0xff1b202b,18));timer.setTextColor(finished?MUTED:Color.WHITE);pad(timer,compact?9:10,compact?4:4,compact?9:10,compact?4:4);timerRow.addView(timer);bindCompactStatus(timer,m,live,finished);
   card.setOnClickListener(v->{if(setting("haptics",true))v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);pendingMotionOrigin=card;pendingMotionKind="container";selectMatch(m);});
   if(!setting("reduce_motion",false)){card.setAlpha(.94f);card.animate().alpha(1f).setDuration(180L).setInterpolator(new android.view.animation.PathInterpolator(.2f,0f,0f,1f)).start();}
   return card;
  }
 
+ private void animateLiveBroadcast(View icon){
+  if(icon==null)return;
+  android.animation.PropertyValuesHolder scaleX=android.animation.PropertyValuesHolder.ofFloat(View.SCALE_X,1f,1.28f,1f);
+  android.animation.PropertyValuesHolder scaleY=android.animation.PropertyValuesHolder.ofFloat(View.SCALE_Y,1f,1.28f,1f);
+  android.animation.PropertyValuesHolder alpha=android.animation.PropertyValuesHolder.ofFloat(View.ALPHA,1f,.58f,1f);
+  android.animation.ObjectAnimator pulse=android.animation.ObjectAnimator.ofPropertyValuesHolder(icon,scaleX,scaleY,alpha);
+  pulse.setDuration(1050L);pulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);pulse.setRepeatMode(android.animation.ValueAnimator.RESTART);
+  pulse.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());pulse.start();
+ }
  private long liveStartMillis(JSONObject match){
    if(match==null)return 0L;
    String[] keys={"actualStart","actual_start","startedAt","started_at","startTime","start_time","liveStartedAt","live_started_at","periodStart","period_start","elapsedStart","elapsed_start"};
