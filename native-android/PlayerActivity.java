@@ -404,8 +404,9 @@ public class PlayerActivity extends FragmentActivity {
                     webLoadHandler.removeCallbacks(webLoadWatchdog);
                     webLoadFailed = true;
                     if (!tryNextSourceSilently()) {
-                        status.setText("This source could not be reached. No other source is available.");
+                        status.setText("This source could not be reached. Waiting for connection recovery…");
                         status.setVisibility(View.VISIBLE);
+                        if (!userPausedPlayback) scheduleAutomaticRecovery(3000L);
                     }
                 }
             }
@@ -425,6 +426,7 @@ public class PlayerActivity extends FragmentActivity {
                         webLoadFailed = true;
                         status.setText("Stream media request failed. Waiting for recovery…");
                         status.setVisibility(View.VISIBLE);
+                        if (!userPausedPlayback) scheduleAutomaticRecovery(2500L);
                     }
                 }
             }
