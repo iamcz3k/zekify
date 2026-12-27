@@ -1482,10 +1482,16 @@ public class MainActivity extends FragmentActivity {
  private void checkForUpdates(boolean showUpToDate){
   if(isFinishing()||isDestroyed())return;
   ZekifyUpdateManager.check(this,(update,error)->{
-   startupUpdateReady=true;maybeFinishStartupSync();
    if(isFinishing()||isDestroyed())return;
-   if(error!=null&&!error.trim().isEmpty()){if(showUpToDate)Toast.makeText(this,"Update check failed: "+error,Toast.LENGTH_LONG).show();return;}
-   if(update!=null){requestUpdateNotificationPermission();ZekifyUpdateManager.showRequiredUpdate(this,update);return;}
+   if(error!=null&&!error.trim().isEmpty()){startupUpdateReady=true;maybeFinishStartupSync();if(showUpToDate)Toast.makeText(this,"Update check failed: "+error,Toast.LENGTH_LONG).show();return;}
+   if(update!=null){
+    startupUpdateReady=true;
+    if(startupSyncActive){startupSyncActive=false;if(startupTimeoutTask!=null)startupTimeoutHandler.removeCallbacks(startupTimeoutTask);hideStartupSplash();}
+    requestUpdateNotificationPermission();
+    ZekifyUpdateManager.showRequiredUpdate(this,update);
+    return;
+   }
+   startupUpdateReady=true;maybeFinishStartupSync();
    if(showUpToDate)showWebsiteUpdateDialog();
   });
  }
