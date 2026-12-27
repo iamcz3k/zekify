@@ -1182,7 +1182,7 @@ public class MainActivity extends FragmentActivity {
  }
 
  private FrameLayout eventBadge(JSONObject m){
-  FrameLayout frame=new FrameLayout(this);frame.setBackground(teamBadgeCircleSurface());frame.setClipToOutline(true);
+  FrameLayout frame=new FrameLayout(this);frame.setBackgroundColor(Color.TRANSPARENT);frame.setClipToOutline(false);
   ImageView fallback=new ImageView(this);setZekifyBadgeFallback(fallback);frame.addView(fallback,new FrameLayout.LayoutParams(-1,-1));
   JSONObject competition=m==null?null:m.optJSONObject("competition");if(competition==null&&m!=null)competition=m.optJSONObject("leagueData");if(competition==null&&m!=null)competition=m.optJSONObject("tournament");
   String competitionName=firstNonEmpty(competition,"name","title","displayName","league");if(competitionName.isEmpty())competitionName=m==null?"":leagueName(m);
@@ -1193,7 +1193,7 @@ public class MainActivity extends FragmentActivity {
   if(image==null)return;
   image.setScaleType(ImageView.ScaleType.FIT_CENTER);
   image.setAdjustViewBounds(true);
-  image.setPadding(dp(4),dp(4),dp(4),dp(4));
+  image.setPadding(0,0,0,0);
   image.setBackgroundColor(Color.TRANSPARENT);
   int logoId=R.drawable.zekify_splash_logo;
   if(logoId!=0){try{image.setImageResource(logoId);return;}catch(Exception ignored){}}
@@ -1207,7 +1207,7 @@ public class MainActivity extends FragmentActivity {
   GradientDrawable circle=new GradientDrawable();circle.setShape(GradientDrawable.OVAL);circle.setColor(0xff151515);circle.setStroke(dp(1),0x26ffffff);return circle;
  }
  private View teamBadge(JSONObject m,String side){
-  FrameLayout frame=new FrameLayout(this);frame.setBackground(teamBadgeCircleSurface());frame.setClipToOutline(true);frame.setElevation(0f);
+  FrameLayout frame=new FrameLayout(this);frame.setBackgroundColor(Color.TRANSPARENT);frame.setClipToOutline(false);frame.setElevation(0f);
   String name=team(m,side);ImageView fallback=new ImageView(this);setZekifyBadgeFallback(fallback);fallback.setContentDescription("Zekify TV logo placeholder");frame.addView(fallback,new FrameLayout.LayoutParams(-1,-1));
   JSONObject teams=m.optJSONObject("teams"),teamData=teams==null?null:teams.optJSONObject(side);if(teamData==null)teamData=m.optJSONObject(side);if(teamData==null)teamData=m.optJSONObject(side+"Team");if(teamData==null)teamData=m.optJSONObject(side.toLowerCase(Locale.ROOT)+"_team");String url=TeamBadgeCatalog.resolveBundledTeamBadge(this,teamData);if(url.isEmpty())url=badgeFromObject(teamData,"badge","badgeUrl","badge_url","logo","logoUrl","logo_url","image","imageUrl","image_url","crest","crestUrl","crest_url","teamBadge","team_badge","teamLogo","team_logo","icon","thumbnail","flag");if(url.isEmpty()&&teamData!=null){for(String nestedKey:new String[]{"team","club","participant","competitor","country","area","home","away"}){url=badgeFromObject(teamData.optJSONObject(nestedKey),"badge","badgeUrl","logo","logoUrl","image","imageUrl","crest","crestUrl","flag","flagUrl","icon","thumbnail");if(!url.isEmpty())break;}}if(url.isEmpty()){JSONObject event=m.optJSONObject("event");if(event!=null){JSONObject participants=event.optJSONObject("participants");JSONObject providerSide=participants==null?null:participants.optJSONObject(side);url=badgeFromObject(providerSide,"badge","logo","image","crest","flag","thumbnail");}}
   frame.setContentDescription(name.isEmpty()?"Team badge":name);frame.setClickable(false);frame.setFocusable(false);
@@ -1310,7 +1310,7 @@ public class MainActivity extends FragmentActivity {
  }
  private void showBadge(FrameLayout frame,Bitmap bitmap,String expectedUrl){
   if(bitmap==null||frame==null||!expectedUrl.equals(frame.getTag()))return;
-  ImageView image=new ImageView(this);image.setImageBitmap(bitmap);image.setScaleType(ImageView.ScaleType.FIT_CENTER);image.setAdjustViewBounds(true);image.setPadding(dp(3),dp(3),dp(3),dp(3));image.setBackgroundColor(Color.TRANSPARENT);image.setAlpha(0f);
+  ImageView image=new ImageView(this);image.setImageBitmap(bitmap);image.setScaleType(ImageView.ScaleType.FIT_CENTER);image.setAdjustViewBounds(true);image.setPadding(0,0,0,0);image.setBackgroundColor(Color.TRANSPARENT);image.setAlpha(0f);
   View placeholder=frame.getChildCount()>0?frame.getChildAt(0):null;frame.addView(image,new FrameLayout.LayoutParams(-1,-1));frame.setBackgroundColor(Color.TRANSPARENT);frame.setClipToOutline(false);image.animate().alpha(1f).setDuration(180L).withEndAction(()->{if(placeholder!=null&&placeholder.getParent()==frame)frame.removeView(placeholder);}).start();
  }
  private String date(long v){if(v<=0)return "Kickoff TBC";return new java.text.SimpleDateFormat("EEE, d MMM · HH:mm",Locale.getDefault()).format(new Date(v));}
