@@ -122,10 +122,11 @@ public final class UpdateHistoryActivity extends Activity {
 
     private void render(JSONArray releases) {
         entries.removeAllViews();
+        String installedVersion = installedVersionLabel();
         boolean currentVersionPublished = false;
         for (int i = 0; i < releases.length(); i++) {
             JSONObject item = releases.optJSONObject(i);
-            if (item != null && (safeVersion(item.optString("tag_name", "")).replaceFirst("^[vV]", "").equals("3.8.4") || safeVersion(item.optString("name", "")).toLowerCase(Locale.ROOT).contains("3.8.4"))) currentVersionPublished = true;
+            if (item != null && safeVersion(item.optString("tag_name", "")).replaceFirst("^[vV]", "").equals(installedVersion)) currentVersionPublished = true;
         }
         boolean previewAdded = !currentVersionPublished;
         if (previewAdded) addPreviewEntry();
@@ -174,25 +175,31 @@ public final class UpdateHistoryActivity extends Activity {
 
     private void addPreviewEntry() {
         LinkedHashMap<String, ArrayList<String>> notes = parseNotes(
-            "Added:\n- Installable Zekify TV 3.8.3 release with the latest native Android changes\n- Rounded Live and Upcoming match filters with live broadcast and upcoming calendar icons\n- Live and Upcoming tabs display automatically refreshed match counts\n- Match cards are slightly taller and more readable, targeting at least 4.5 visible cards on Home\n- League and competition names are centred at the top of each match card\n- Zekify TV branding across the app, launcher name, startup experience, settings and update logs\n- Refined compact sports selector and search experience\n- Eight recommended matches, with hot matches placed first\nFixed:\n- Internet reachability check so Wi-Fi or mobile data without working internet stays on the offline screen\n- Mini and fullscreen play/pause indicators follow the actual playback state\n- Lock and unlock icons, status feedback, and Cast device chooser integration\nImproved:\n- Mini-player controls, cast icon visibility, and fullscreen controls without the black control background\n- Dark AMOLED source picker with Zekify TV orange accents, consistent with the website visual language\n- Fullscreen rotation switches between landscape sides without forcing portrait\n- Offline team badge coverage with genuine provider-logo fallback when a bundled badge is unavailable\nRemoved:\n- Redundant settings icons from mini and fullscreen player controls\n- Follows screen and follow functionality"
+            "Added:\\n- Official navyicon.png branding for the launcher, splash screen and in-app logo marks\\n- A version-aware What's New popup that appears once after an app update\\nFixed:\\n- Streams automatically retry after network connectivity returns without requiring a server change\\n- Play and resume controls re-prepare streams after playback errors\\n- Mute state remains consistent between mini-player and fullscreen\\nImproved:\\n- Edge-to-edge system bars, compact match cards and smoother screen transitions\\n- Startup waits for fresh match data and shows the offline retry screen when loading fails\\n- Decoder fallback and embedded-player recovery safeguards"
         );
         LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(16), dp(15), dp(16), dp(16)); card.setBackground(shape(0xff111111, 20));
         LinearLayout.LayoutParams cardP = new LinearLayout.LayoutParams(-1, -2); cardP.bottomMargin = dp(12); entries.addView(card, cardP);
         LinearLayout heading = new LinearLayout(this); heading.setGravity(Gravity.CENTER_VERTICAL);
-        TextView versionText = text("3.8.3", 18, Color.WHITE, true); heading.addView(versionText, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView versionText = text(installedVersionLabel(), 18, Color.WHITE, true); heading.addView(versionText, new LinearLayout.LayoutParams(0, -2, 1));
         TextView preview = text("TEST BUILD", 9, 0xffffb27d, true); preview.setPadding(dp(10), dp(6), dp(10), dp(6)); preview.setBackground(shape(0xff382419, 18)); heading.addView(preview);
         card.addView(heading);
-        TextView note = text("Preview of Zekify TV 3.8.3 release notes", 10, 0xff858585, false);
+        TextView note = text("Preview of the installed build release notes", 10, 0xff858585, false);
         LinearLayout.LayoutParams noteP = new LinearLayout.LayoutParams(-1, -2); noteP.topMargin = dp(6); card.addView(note, noteP);
         View divider = new View(this); divider.setBackgroundColor(0xff292929);
         LinearLayout.LayoutParams dividerP = new LinearLayout.LayoutParams(-1, dp(1)); dividerP.topMargin = dp(13); dividerP.bottomMargin = dp(2); card.addView(divider, dividerP);
         addSection(card, "Added", notes.get("Added"), 0xff83d6a4);
         addSection(card, "Fixed", notes.get("Fixed"), ORANGE);
         addSection(card, "Improved", notes.get("Improved"), 0xff8dbdff);
-        addSection(card, "Removed", notes.get("Removed"), 0xffe28d8d);
         TextView footer = text("Release notes are also available from the public GitHub release.", 10, 0xff858585, false);
         LinearLayout.LayoutParams footerP = new LinearLayout.LayoutParams(-1, -2); footerP.topMargin = dp(14); card.addView(footer, footerP);
+    }
+
+    private String installedVersionLabel() {
+        try {
+            String value = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            return safeVersion(value);
+        } catch (Exception ignored) { return "Preview"; }
     }
 
     private String safeVersion(String value) {
