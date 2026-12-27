@@ -35,6 +35,7 @@ import androidx.media3.exoplayer.hls.HlsMediaSource;
 import androidx.media3.common.Player;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector;
 import androidx.media3.common.TrackSelectionOverride;
 import androidx.media3.common.TrackGroup;
@@ -311,7 +312,9 @@ public class PlayerActivity extends FragmentActivity {
         playerView.setOnTouchListener(new GestureSurface(true));
         root.addView(playerView, playerParams);
 
-        webView = new WebView(this);
+        webView = transferredWebView != null ? transferredWebView : new WebView(this);
+        transferredWebView = null;
+        if (webView.getParent() instanceof ViewGroup) ((ViewGroup) webView.getParent()).removeView(webView);
         webView.setBackgroundColor(0xff0d0d0f);
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         webView.setVerticalScrollBarEnabled(false);
@@ -379,6 +382,20 @@ public class PlayerActivity extends FragmentActivity {
             }
 
             @Override
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                webLoadHandler.removeCallbacks(webLoadWatchdog);
+                webLoadFailed = true;
+                recordPlaybackFailure("WEBVIEW_RENDERER", new RuntimeException(
+                    "WebView renderer exited. didCrash=" + (detail != null && detail.didCrash())));
+                if (view.getParent() instanceof ViewGroup) ((ViewGroup) view.getParent()).removeView(view);
+                view.destroy();
+                if (webView == view) webView = null;
+                status.setText("This stream's browser process stopped. Try another source.");
+                status.setVisibility(View.VISIBLE);
+                return true;
+            }
+
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request.isForMainFrame()) {
                     webLoadHandler.removeCallbacks(webLoadWatchdog);
@@ -1653,6 +1670,31 @@ public class PlayerActivity extends FragmentActivity {
         webView.postDelayed(this::applyMuteToWebView, 900L);
     }
 
+    private void recordPlaybackFailure(String source, Throwable error) {
+        try {
+            android.content.SharedPreferences prefs = getSharedPreferences("zekify_cache", MODE_PRIVATE);
+            JSONArray logs = new JSONArray(prefs.getString("bug_logs", "[]"));
+            JSONObject entry = new JSONObject();
+            String type = error == null ? "Error" : error.getClass().getSimpleName();
+            String message = error == null ? "Unknown playback error" : String.valueOf(error.getMessage());
+            String code = "ZEK-" + Long.toString(System.currentTimeMillis(), 36).toUpperCase(Locale.ROOT)
+                + "-" + Integer.toHexString((source + type + message).hashCode()).toUpperCase(Locale.ROOT);
+            entry.put("code", code);
+            entry.put("source", source);
+            entry.put("type", type);
+            entry.put("message", message);
+            entry.put("time", System.currentTimeMillis());
+            entry.put("details", error == null ? "" : android.util.Log.getStackTraceString(error));
+            logs.put(entry);
+            while (logs.length() > 50) {
+                JSONArray trimmed = new JSONArray();
+                for (int i = 1; i < logs.length(); i++) trimmed.put(logs.get(i));
+                logs = trimmed;
+            }
+            prefs.edit().putString("bug_logs", logs.toString()).apply();
+        } catch (Exception ignored) { }
+    }
+
     private void playDirectMedia(JSONObject source, String url) {
         webView.setVisibility(View.GONE);
         playerView.setResizeMode(stretchEnabled
@@ -1692,7 +1734,7 @@ public class PlayerActivity extends FragmentActivity {
 
         if (trackSelector == null) trackSelector = new DefaultTrackSelector(this);
         if (player == null) {
-            player = new ExoPlayer.Builder(this).setTrackSelector(trackSelector).build();
+            player = new ExoPlayer.Builder(this, new DefaultRenderersFactory(this).setEnableDecoderFallback(true)).setTrackSelector(trackSelector).build();
             player.addListener(new Player.Listener() {
             @Override
             public void onPlaybackStateChanged(int playbackState) {
@@ -1719,6 +1761,7 @@ public class PlayerActivity extends FragmentActivity {
 
             @Override
             public void onPlayerError(PlaybackException error) {
+                recordPlaybackFailure("EXOPLAYER", error);
                 if (retryCount < 2 && !isFinishing()) {
                     final int attempt = ++retryCount;
                     status.setText("Stream connection lost. Retrying (" + attempt + "/2)…");
@@ -1742,16 +1785,24 @@ public class PlayerActivity extends FragmentActivity {
             .setMimeType(isHls(source, url) ? MimeTypes.APPLICATION_M3U8 : null)
             .build();
 
-        if (isHls(source, url)) {
-            player.setMediaSource(new HlsMediaSource.Factory(data).createMediaSource(item));
-        } else {
-            player.setMediaSource(
-                new androidx.media3.exoplayer.source.ProgressiveMediaSource.Factory(data)
-                    .createMediaSource(item)
-            );
+        try {
+            if (isHls(source, url)) {
+                player.setMediaSource(new HlsMediaSource.Factory(data).createMediaSource(item));
+            } else {
+                player.setMediaSource(
+                    new androidx.media3.exoplayer.source.ProgressiveMediaSource.Factory(data)
+                        .createMediaSource(item)
+                );
+            }
+            player.prepare();
+            player.play();
+        } catch (RuntimeException playbackSetupError) {
+            recordPlaybackFailure("PLAYBACK_START", playbackSetupError);
+            if (!tryNextSourceSilently()) {
+                status.setText("This stream could not be started. Choose another source or retry.");
+                status.setVisibility(View.VISIBLE);
+            }
         }
-        player.prepare();
-        player.play();
     }
 
     private void retrySource() {
