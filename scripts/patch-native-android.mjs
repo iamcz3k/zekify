@@ -339,11 +339,14 @@ mainActivity = mainActivity.replace(
  'scheduled.setOnClickListener(v->{dialog.dismiss();showScheduledMatches();});',
  'scheduled.setOnClickListener(v->{dialog.dismiss();showScheduledMatches();});\n  LinearLayout updateRow=row();updateRow.setBackground(shape(0xff191919,14));pad(updateRow,14,13,14,13);LinearLayout.LayoutParams updateRowP=new LinearLayout.LayoutParams(-1,dp(54));updateRowP.topMargin=dp(8);panel.addView(updateRow,updateRowP);NativeIcon updateIcon=new NativeIcon(this,"refresh",ORANGE);updateRow.addView(updateIcon,new LinearLayout.LayoutParams(dp(23),dp(23)));TextView updateLabel=txt("Check for updates",13,Color.WHITE,true);LinearLayout.LayoutParams updateLabelP=new LinearLayout.LayoutParams(0,-2,1);updateLabelP.leftMargin=dp(12);updateRow.addView(updateLabel,updateLabelP);updateRow.setOnClickListener(v->{dialog.dismiss();checkForUpdates(true);});\n  String crashReport=appPrefs==null?"":appPrefs.getString("last_uncaught_error",appPrefs.getString("last_render_error",""));\n  if(crashReport!=null&&!crashReport.trim().isEmpty()){LinearLayout crashRow=row();crashRow.setBackground(shape(0xff191919,14));pad(crashRow,14,13,14,13);LinearLayout.LayoutParams crashP=new LinearLayout.LayoutParams(-1,dp(54));crashP.topMargin=dp(8);panel.addView(crashRow,crashP);NativeIcon crashIcon=new NativeIcon(this,"copy",ORANGE);crashRow.addView(crashIcon,new LinearLayout.LayoutParams(dp(23),dp(23)));TextView crashLabel=txt("Copy crash report",13,Color.WHITE,true);LinearLayout.LayoutParams crashLabelP=new LinearLayout.LayoutParams(0,-2,1);crashLabelP.leftMargin=dp(12);crashRow.addView(crashLabel,crashLabelP);crashRow.setOnClickListener(v->{android.content.ClipboardManager clipboard=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);clipboard.setPrimaryClip(ClipData.newPlainText("Zekify crash report",crashReport));Toast.makeText(this,"Crash report copied.",Toast.LENGTH_SHORT).show();});}'
 );
-mainActivity = mainActivity.replace(
- '@Override protected void onResume(){super.onResume();if(!SecurityGuard.verify(this)){SecurityGuard.showBlocked(this);return;}try{dataUsageIo.execute(()->DataUsageTracker.sample(MainActivity.this));}catch(java.util.concurrent.RejectedExecutionException ignored){}',
- '@Override protected void onResume(){super.onResume();if(!SecurityGuard.verify(this)){SecurityGuard.showBlocked(this);return;}ZekifyUpdateManager.resumeInstall(this);try{dataUsageIo.execute(()->DataUsageTracker.sample(MainActivity.this));}catch(java.util.concurrent.RejectedExecutionException ignored){}'
-);
-
+const onResumeAnchor = '@Override protected void onResume(){super.onResume();';
+if (!mainActivity.includes(onResumeAnchor)) throw new Error("MainActivity onResume insertion anchor is missing");
+if (!mainActivity.includes("SecurityGuard.verify(this)")) {
+ mainActivity = mainActivity.replace(onResumeAnchor, onResumeAnchor + 'if(!SecurityGuard.verify(this)){SecurityGuard.showBlocked(this);return;}');
+}
+if (!mainActivity.includes("ZekifyUpdateManager.resumeInstall(this)")) {
+ mainActivity = mainActivity.replace(onResumeAnchor, onResumeAnchor + 'ZekifyUpdateManager.resumeInstall(this);');
+}
 if (!mainActivity.includes("ZekifyUpdateManager.resumeInstall(this)")) throw new Error("Updater install resume hook was not injected into MainActivity.onResume");
 if (!mainActivity.includes("badgeWaiters")) {
  mainActivity = mainActivity.replace(
