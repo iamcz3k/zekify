@@ -1,5 +1,5 @@
 import sharp from "sharp";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, writeFile, copyFile } from "node:fs/promises";
 
 const sourceUrl = "https://zekify.cc.cd/navyicon.png";
 const response = await fetch(sourceUrl, { redirect: "follow", signal: AbortSignal.timeout(30000) });
@@ -24,4 +24,6 @@ await sharp(bytes)
   .resize(1024, 1024, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
   .webp({ lossless: true, method: 6 })
   .toFile("assets/zekify-tv-logo.webp");
+await mkdir("native-android/res/drawable-nodpi", { recursive: true });
+await copyFile("assets/zekify-tv-logo.webp", "native-android/res/drawable-nodpi/zekify_tv_logo.webp");
 console.log(`Fetched official navyicon.png (${metadata.width}x${metadata.height}) for Zekify launcher and in-app branding.`);
