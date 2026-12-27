@@ -1,13 +1,10 @@
 name: Zekify v3.8.9 signed test build
 on:
-  push:
-    branches:
-      - release/v3.8.9
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
-  group: zekify-v388-production-release
+  group: zekify-v389-test-build
   cancel-in-progress: false
 jobs:
   build:
