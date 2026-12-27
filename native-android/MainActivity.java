@@ -963,9 +963,6 @@ public class MainActivity extends FragmentActivity {
    @Override public void onViewAttachedToWindow(View view){startPulse();}
    @Override public void onViewDetachedFromWindow(View view){if(pulse!=null){pulse.cancel();pulse=null;}view.setScaleX(1f);view.setScaleY(1f);view.setAlpha(1f);}
   });
-  if(icon.isAttachedToWindow()){
-   icon.dispatchVisibilityChanged(icon,icon.getVisibility());
-  }
  }
  private long liveStartMillis(JSONObject match){
    if(match==null)return 0L;
