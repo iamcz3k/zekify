@@ -126,7 +126,7 @@ jobs:
           tag_name: v3.8.9-alpha
           name: Zekify TV v3.8.9 Alpha
           draft: false
-          prerelease: true
+          prerelease: false
           files: |
             Zekify-v3.8.9-alpha.apk
             Zekify-v3.8.9-alpha.apk.sha256
