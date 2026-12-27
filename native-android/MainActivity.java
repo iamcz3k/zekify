@@ -992,7 +992,7 @@ public class MainActivity extends FragmentActivity {
     broadcast.setClickable(false);
     broadcast.setFocusable(false);
     broadcast.setContentDescription("Live broadcast");
-    LinearLayout.LayoutParams broadcastP=new LinearLayout.LayoutParams(dp(16),dp(16));
+    LinearLayout.LayoutParams broadcastP=new LinearLayout.LayoutParams(dp(12),dp(12));
     broadcastP.gravity=Gravity.CENTER;
     centre.addView(broadcast,broadcastP);
     animateLiveBroadcast(broadcast);
@@ -1021,7 +1021,7 @@ public class MainActivity extends FragmentActivity {
    configureTeamName(away);
    away.setIncludeFontPadding(false);
    away.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);
-   LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,dp(40),1f);
+   LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,dp(34),1f);
    ap.rightMargin=dp(7);
    teams.addView(away,ap);
    View awayBadge=teamBadge(m,"away");
