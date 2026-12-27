@@ -459,7 +459,7 @@ public class MainActivity extends FragmentActivity {
  }
  private LinearLayout buildMatchStatusTab(String status,String icon,boolean active){
   LinearLayout tabView=row();tabView.setGravity(Gravity.CENTER);tabView.setBackground(statusTabSurface(active));pad(tabView,8,0,8,0);
-  NativeIcon glyph=new NativeIcon(this,icon,0xFFFFFFFF);glyph.setIconColor(0xFFFFFFFF);glyph.setClickable(false);glyph.setFocusable(false);glyph.setContentDescription("live".equals(status)?"Live broadcast":"Upcoming calendar");LinearLayout.LayoutParams glyphP=new LinearLayout.LayoutParams(dp(16),dp(16));glyphP.width=dp(16);glyphP.height=dp(16);tabView.addView(glyph,glyphP);
+  NativeIcon glyph=new NativeIcon(this,icon,0xFFFFFFFF);glyph.setIconColor(0xFFFFFFFF);glyph.setClickable(false);glyph.setFocusable(false);glyph.setContentDescription("live".equals(status)?"Live broadcast":"Upcoming calendar");LinearLayout.LayoutParams glyphP=new LinearLayout.LayoutParams(dp(12),dp(12));glyphP.width=dp(16);glyphP.height=dp(16);tabView.addView(glyph,glyphP);
   TextView label=txt("live".equals(status)?"Live":"Upcoming",11,active?Color.WHITE:0xffc0c6d2,true);LinearLayout.LayoutParams labelP=new LinearLayout.LayoutParams(-2,-2);labelP.leftMargin=dp(6);tabView.addView(label,labelP);
   TextView count=txt("0",10,active?Color.WHITE:0xffd0d5df,true);count.setGravity(Gravity.CENTER);count.setBackground(shape(active?0x2effffff:0x181c2633,12));pad(count,7,3,7,3);LinearLayout.LayoutParams countP=new LinearLayout.LayoutParams(-2,dp(22));countP.leftMargin=dp(7);tabView.addView(count,countP);
   if("live".equals(status))liveTabCount=count;else upcomingTabCount=count;
@@ -907,27 +907,27 @@ public class MainActivity extends FragmentActivity {
  private View matchCard(JSONObject m,boolean featured){
   android.util.DisplayMetrics cardMetrics=getResources().getDisplayMetrics();
   float cardWidthDp=cardMetrics.widthPixels/Math.max(1f,cardMetrics.density);
-  int teamBadgeSize=cardWidthDp<360f?32:35;
-  int centreWidth=cardWidthDp<360f?64:70;
+  int teamBadgeSize=cardWidthDp<360f?27:30;
+  int centreWidth=cardWidthDp<360f?54:58;
   boolean live=isLiveMatch(m),finished=isFinishedMatch(m),upcoming=!live&&!finished;
 
   LinearLayout card=col();
   card.setBackground(matchCardSurface(live));
   card.setElevation(0f);
-  pad(card,12,11,12,10);
+  pad(card,9,6,9,6);
   LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);
-  cp.bottomMargin=dp(9);
+  cp.bottomMargin=dp(5);
   card.setLayoutParams(cp);
 
   FrameLayout meta=new FrameLayout(this);
-  meta.setMinimumHeight(dp(28));
+  meta.setMinimumHeight(dp(22));
   LinearLayout leagueHeader=row();
   leagueHeader.setGravity(Gravity.CENTER);
   FrameLayout leagueLogo=eventBadge(m);
-  LinearLayout.LayoutParams logoP=new LinearLayout.LayoutParams(dp(22),dp(22));
-  logoP.rightMargin=dp(7);
+  LinearLayout.LayoutParams logoP=new LinearLayout.LayoutParams(dp(18),dp(18));
+  logoP.rightMargin=dp(5);
   leagueHeader.addView(leagueLogo,logoP);
-  TextView leagueLabel=txt(leagueName(m).toUpperCase(Locale.ROOT),9,Color.WHITE,true);
+  TextView leagueLabel=txt(leagueName(m).toUpperCase(Locale.ROOT),8,Color.WHITE,true);
   leagueLabel.setLetterSpacing(.07f);
   leagueLabel.setGravity(Gravity.CENTER_VERTICAL);
   leagueLabel.setSingleLine(true);
@@ -966,7 +966,7 @@ public class MainActivity extends FragmentActivity {
    teams.setGravity(Gravity.CENTER_VERTICAL);
    teams.setBaselineAligned(false);
    teams.setWeightSum(2f);
-   pad(teams,0,10,0,9);
+   pad(teams,0,5,0,4);
 
    View homeBadge=teamBadge(m,"home");
    teams.addView(homeBadge,new LinearLayout.LayoutParams(dp(teamBadgeSize),dp(teamBadgeSize)));
@@ -974,7 +974,7 @@ public class MainActivity extends FragmentActivity {
    configureTeamName(home);
    home.setIncludeFontPadding(false);
    home.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);
-   LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(0,dp(40),1f);
+   LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(0,dp(34),1f);
    hp.leftMargin=dp(7);
    teams.addView(home,hp);
 
@@ -983,7 +983,7 @@ public class MainActivity extends FragmentActivity {
    centre.setGravity(Gravity.CENTER);
    centre.setClipChildren(false);
    centre.setClipToPadding(false);
-   LinearLayout.LayoutParams centreP=new LinearLayout.LayoutParams(dp(centreWidth),dp(54));
+   LinearLayout.LayoutParams centreP=new LinearLayout.LayoutParams(dp(centreWidth),dp(42));
    centreP.gravity=Gravity.CENTER_VERTICAL;
    teams.addView(centre,centreP);
    if(live){
@@ -996,7 +996,7 @@ public class MainActivity extends FragmentActivity {
     broadcastP.gravity=Gravity.CENTER;
     centre.addView(broadcast,broadcastP);
     animateLiveBroadcast(broadcast);
-    TextView centreLabel=txt("LIVE",9,LIVE_RED,true);
+    TextView centreLabel=txt("LIVE",8,LIVE_RED,true);
     centreLabel.setGravity(Gravity.CENTER);
     centreLabel.setSingleLine(true);
     centreLabel.setIncludeFontPadding(false);
@@ -1030,7 +1030,7 @@ public class MainActivity extends FragmentActivity {
   }else{
    LinearLayout event=row();
    event.setGravity(Gravity.CENTER_VERTICAL);
-   pad(event,0,8,0,7);
+   pad(event,0,5,0,4);
    LinearLayout eventText=col();
    LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(0,-2,1f);
    ep.leftMargin=dp(10);
@@ -1057,9 +1057,9 @@ public class MainActivity extends FragmentActivity {
     eventBroadcast.setClickable(false);
     eventBroadcast.setFocusable(false);
     eventBroadcast.setContentDescription("Live broadcast");
-    eventLive.addView(eventBroadcast,new LinearLayout.LayoutParams(dp(15),dp(15)));
+    eventLive.addView(eventBroadcast,new LinearLayout.LayoutParams(dp(12),dp(12)));
     animateLiveBroadcast(eventBroadcast);
-    TextView eventLiveLabel=txt("LIVE",9,LIVE_RED,true);
+    TextView eventLiveLabel=txt("LIVE",8,LIVE_RED,true);
     LinearLayout.LayoutParams eventLiveLabelP=new LinearLayout.LayoutParams(-2,-2);
     eventLiveLabelP.leftMargin=dp(5);
     eventLive.addView(eventLiveLabel,eventLiveLabelP);
@@ -1069,14 +1069,14 @@ public class MainActivity extends FragmentActivity {
   LinearLayout timerRow=row();
   timerRow.setGravity(Gravity.CENTER);
   LinearLayout.LayoutParams timerRowP=new LinearLayout.LayoutParams(-1,-2);
-  timerRowP.topMargin=dp(3);
+  timerRowP.topMargin=dp(1);
   card.addView(timerRow,timerRowP);
   long kickoff=m.optLong("date",0L);
   TextView timer=txt(finished?"Match finished":live?("football".equals(selectedSport)?matchElapsed(m):"LIVE"):kickoff>0L?"Match starting in "+timerText(kickoff,false):"Kickoff TBC",10,finished?MUTED:Color.WHITE,true);
   timer.setGravity(Gravity.CENTER);
   timer.setBackground(shape(0xff1b202b,18));
   timer.setTextColor(finished?MUTED:Color.WHITE);
-  pad(timer,12,5,12,5);
+  pad(timer,9,3,9,3);
   timerRow.addView(timer);
   bindCompactStatus(timer,m,live,finished);
   card.setOnClickListener(v->{if(setting("haptics",true))v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);pendingMotionOrigin=card;pendingMotionKind="container";selectMatch(m);});
@@ -1093,11 +1093,11 @@ public class MainActivity extends FragmentActivity {
    private android.animation.ObjectAnimator pulse;
    private void startPulse(){
     if(pulse!=null)pulse.cancel();
-    android.animation.PropertyValuesHolder scaleX=android.animation.PropertyValuesHolder.ofFloat(View.SCALE_X,1f,1.28f,1f);
-    android.animation.PropertyValuesHolder scaleY=android.animation.PropertyValuesHolder.ofFloat(View.SCALE_Y,1f,1.28f,1f);
-    android.animation.PropertyValuesHolder alpha=android.animation.PropertyValuesHolder.ofFloat(View.ALPHA,1f,.58f,1f);
+    android.animation.PropertyValuesHolder scaleX=android.animation.PropertyValuesHolder.ofFloat(View.SCALE_X,1f,1.08f,1f);
+    android.animation.PropertyValuesHolder scaleY=android.animation.PropertyValuesHolder.ofFloat(View.SCALE_Y,1f,1.08f,1f);
+    android.animation.PropertyValuesHolder alpha=android.animation.PropertyValuesHolder.ofFloat(View.ALPHA,1f,.82f,1f);
     pulse=android.animation.ObjectAnimator.ofPropertyValuesHolder(icon,scaleX,scaleY,alpha);
-    pulse.setDuration(1050L);pulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);pulse.setRepeatMode(android.animation.ValueAnimator.RESTART);
+    pulse.setDuration(2200L);pulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);pulse.setRepeatMode(android.animation.ValueAnimator.RESTART);
     pulse.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());pulse.start();
    }
    @Override public void onViewAttachedToWindow(View view){startPulse();}
