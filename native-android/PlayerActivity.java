@@ -382,7 +382,6 @@ public class PlayerActivity extends FragmentActivity {
             }
 
             @Override
-            @Override
             public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
                 webLoadHandler.removeCallbacks(webLoadWatchdog);
                 webLoadFailed = true;
@@ -396,6 +395,7 @@ public class PlayerActivity extends FragmentActivity {
                 return true;
             }
 
+            @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request.isForMainFrame()) {
                     webLoadHandler.removeCallbacks(webLoadWatchdog);
@@ -1696,7 +1696,7 @@ public class PlayerActivity extends FragmentActivity {
     }
 
     private void playDirectMedia(JSONObject source, String url) {
-        webView.setVisibility(View.GONE);
+        if (webView != null) webView.setVisibility(View.GONE);
         playerView.setResizeMode(stretchEnabled
             ? AspectRatioFrameLayout.RESIZE_MODE_FILL
             : AspectRatioFrameLayout.RESIZE_MODE_FIT);
