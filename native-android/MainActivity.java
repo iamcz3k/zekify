@@ -64,7 +64,7 @@ public class MainActivity extends FragmentActivity {
  private boolean inlinePlaybackRecoveryNeeded=false,inlineNetworkWasLost=false,miniUserPaused=false;
  private final ExecutorService imageIo=Executors.newFixedThreadPool(2);
  private final ExecutorService shareIo=Executors.newSingleThreadExecutor();
- private final LruCache<String,Bitmap> badgeCache=new LruCache<>(64);
+ private final LruCache<String,Bitmap> badgeCache=new LruCache<String,Bitmap>(8*1024*1024){@Override protected int sizeOf(String key,Bitmap value){return value==null?0:Math.max(1,value.getByteCount());}};
  private final LruCache<String,Bitmap> sportIconCache=new LruCache<>(24);
  private android.content.SharedPreferences appPrefs;
  private static final String REMINDER_IDS="scheduled_match_ids";
@@ -488,7 +488,7 @@ public class MainActivity extends FragmentActivity {
    }
   private void loadLiveScoreMark(ImageView target){
   final String address="https://www.google.com/s2/favicons?domain=livescore.com&sz=128";target.setTag(address);
-  imageIo.execute(()->{Bitmap bitmap=null;HttpURLConnection connection=null;try{connection=(HttpURLConnection)new URL(address).openConnection();connection.setConnectTimeout(5000);connection.setReadTimeout(7000);connection.setInstanceFollowRedirects(true);try(InputStream input=connection.getInputStream()){bitmap=BitmapFactory.decodeStream(input);}}catch(Exception ignored){}finally{if(connection!=null)connection.disconnect();}Bitmap result=bitmap;if(result!=null&&!isFinishing())runOnUiThread(()->{if(address.equals(target.getTag()))target.setImageBitmap(result);});});
+  imageIo.execute(()->{Bitmap bitmap=null;HttpURLConnection connection=null;try{connection=(HttpURLConnection)new URL(address).openConnection();connection.setConnectTimeout(5000);connection.setReadTimeout(7000);connection.setInstanceFollowRedirects(true);try(InputStream input=connection.getInputStream();ByteArrayOutputStream bytes=new ByteArrayOutputStream()){byte[] chunk=new byte[4096];int count,total=0;while((count=input.read(chunk))!=-1){total+=count;if(total>2*1024*1024)throw new IOException("LiveScore icon image too large");bytes.write(chunk,0,count);}bitmap=decodeBadgeBytes(bytes.toByteArray());}}catch(Exception ignored){}finally{if(connection!=null)connection.disconnect();}Bitmap result=bitmap;if(result!=null&&!isFinishing())runOnUiThread(()->{if(address.equals(target.getTag()))target.setImageBitmap(result);});});
  }
  private void showDestination(String target){
   if(target==null)return;
@@ -1064,8 +1064,22 @@ public class MainActivity extends FragmentActivity {
   if(view instanceof android.view.ViewGroup){android.view.ViewGroup group=(android.view.ViewGroup)view;for(int i=0;i<group.getChildCount();i++)loadBadgesIn(group.getChildAt(i));}
  }
  private Bitmap decodeBadgeBytes(byte[] bytes){
-  if(bytes==null||bytes.length==0)return null;Bitmap bitmap=BitmapFactory.decodeByteArray(bytes,0,bytes.length);if(bitmap!=null)return bitmap;
-  try(InputStream input=new ByteArrayInputStream(bytes)){SVG svg=SVG.getFromInputStream(input);android.graphics.Picture picture=svg.renderToPicture();int width=Math.max(1,Math.min(512,picture.getWidth())),height=Math.max(1,Math.min(512,picture.getHeight()));if(width<=1||height<=1)return null;Bitmap rendered=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);new Canvas(rendered).drawPicture(picture,new Rect(0,0,width,height));return rendered;}catch(Exception ignored){return null;}
+  if(bytes==null||bytes.length==0)return null;
+  try{
+   BitmapFactory.Options bounds=new BitmapFactory.Options();bounds.inJustDecodeBounds=true;BitmapFactory.decodeByteArray(bytes,0,bytes.length,bounds);
+   if(bounds.outWidth>0&&bounds.outHeight>0){
+    final int maxDimension=512;int sample=1;
+    while((bounds.outWidth/sample)>maxDimension||(bounds.outHeight/sample)>maxDimension){if(sample>=(1<<29))return null;sample*=2;}
+    BitmapFactory.Options options=new BitmapFactory.Options();options.inSampleSize=sample;options.inPreferredConfig=Bitmap.Config.RGB_565;
+    Bitmap decoded=BitmapFactory.decodeByteArray(bytes,0,bytes.length,options);
+    if(decoded!=null){int width=decoded.getWidth(),height=decoded.getHeight();float scale=Math.min(1f,Math.min(maxDimension/(float)width,maxDimension/(float)height));if(scale<1f){Bitmap scaled=Bitmap.createScaledBitmap(decoded,Math.max(1,Math.round(width*scale)),Math.max(1,Math.round(height*scale)),true);if(scaled!=decoded)decoded.recycle();decoded=scaled;}return decoded;}
+   }
+  }catch(OutOfMemoryError memoryError){android.util.Log.w("Zekify TV","Rejected oversized badge bitmap",memoryError);return null;}catch(Exception ignored){}
+  try(InputStream input=new ByteArrayInputStream(bytes)){
+   SVG svg=SVG.getFromInputStream(input);android.graphics.Picture picture=svg.renderToPicture();int sourceWidth=picture.getWidth(),sourceHeight=picture.getHeight();if(sourceWidth<=0||sourceHeight<=0)return null;
+   float scale=Math.min(1f,Math.min(512f/sourceWidth,512f/sourceHeight));int width=Math.max(1,Math.round(sourceWidth*scale)),height=Math.max(1,Math.round(sourceHeight*scale));
+   Bitmap rendered=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);new Canvas(rendered).drawPicture(picture,new Rect(0,0,width,height));return rendered;
+  }catch(OutOfMemoryError memoryError){android.util.Log.w("Zekify TV","Rejected oversized SVG badge",memoryError);return null;}catch(Exception ignored){return null;}
  }
  private void requestBadge(FrameLayout frame,String badgeUrl){
   if(frame==null||!badgeUrl.equals(frame.getTag()))return;
