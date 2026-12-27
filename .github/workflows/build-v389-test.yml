@@ -1,5 +1,8 @@
 name: Zekify v3.8.9 signed test build
 on:
+  push:
+    branches:
+      - release/v3.8.9
   workflow_dispatch:
 permissions:
   contents: read
