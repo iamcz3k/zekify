@@ -42,7 +42,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class ZekifyUpdateManager {
-    private static final String RELEASE_API = "https://api.github.com/repos/iamcz3k/zekify/releases/latest";
+    private static final String RELEASE_API = "https://api.github.com/repos/iamcz3k/zekify/releases?per_page=30";
     private static final String PREFS = "zekify_updates";
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
     private static volatile boolean installPromptVisible = false;
@@ -77,11 +77,7 @@ public final class ZekifyUpdateManager {
             Update update = null;
             String error = null;
             try {
-                JSONObject release = getJson(RELEASE_API);
-                String tag = release.optString("tag_name", "").trim();
-                String latest = tag.startsWith("v") ? tag.substring(1) : tag;
-                String releaseName = release.optString("name", "").trim();
-                if (releaseName.matches("(?i)^Zekify(?:\\s+TV)?\\s+\\d+\\.\\d+\\.\\d+.*$")) latest = releaseName.replaceFirst("(?i)^Zekify(?:\\s+TV)?\\s+", "").trim();
+                JSONArray releases = getJsonArray(RELEASE_API);
                 String installed;
                 long installedBuildCode;
                 try {
@@ -89,6 +85,55 @@ public final class ZekifyUpdateManager {
                     installed = info.versionName == null ? "0.0.0" : info.versionName;
                     installedBuildCode = getVersionCode(info);
                 } catch (Exception e) { installed = "0.0.0"; installedBuildCode = 0L; }
+
+                JSONObject selectedRelease = null;
+                String selectedVersion = "";
+                String selectedNotes = "";
+                String selectedApk = "";
+                String selectedChecksum = "";
+                long selectedBuildCode = installedBuildCode;
+                if (releases != null) {
+                    for (int releaseIndex = 0; releaseIndex < releases.length(); releaseIndex++) {
+                        JSONObject release = releases.optJSONObject(releaseIndex);
+                        if (release == null || release.optBoolean("draft", false)) continue;
+                        String releaseNotes = release.optString("body", "Bug fixes and improvements.");
+                        long candidateBuildCode = parseBuildCode(releaseNotes);
+                        if (candidateBuildCode <= selectedBuildCode) continue;
+
+                        String tag = release.optString("tag_name", "").trim();
+                        String candidateVersion = tag.startsWith("v") ? tag.substring(1) : tag;
+                        String releaseName = release.optString("name", "").trim();
+                        if (releaseName.matches("(?i)^Zekify(?:\\s+TV)?\\s+\\d+\\.\\d+\\.\\d+.*$")) {
+                            candidateVersion = releaseName.replaceFirst("(?i)^Zekify(?:\\s+TV)?\\s+", "").trim();
+                        }
+                        if (candidateVersion.isEmpty()) continue;
+
+                        String candidateApk = "", candidateChecksum = "";
+                        JSONArray assets = release.optJSONArray("assets");
+                        if (assets != null) {
+                            for (int i = 0; i < assets.length(); i++) {
+                                JSONObject asset = assets.optJSONObject(i);
+                                if (asset == null) continue;
+                                String name = asset.optString("name", "").toLowerCase(Locale.ROOT);
+                                String url = asset.optString("browser_download_url", "");
+                                if (name.endsWith(".apk")) candidateApk = url;
+                                if (name.endsWith(".sha256") || name.endsWith(".sha256sum")) candidateChecksum = url;
+                            }
+                        }
+                        if (candidateApk.isEmpty() || candidateChecksum.isEmpty()) continue;
+
+                        selectedRelease = release;
+                        selectedVersion = candidateVersion;
+                        selectedNotes = releaseNotes;
+                        selectedApk = candidateApk;
+                        selectedChecksum = candidateChecksum;
+                        selectedBuildCode = candidateBuildCode;
+                    }
+                }
+                if (selectedRelease != null && selectedBuildCode > installedBuildCode) {
+                    update = new Update(selectedVersion, selectedBuildCode, selectedNotes, selectedApk, selectedChecksum);
+                }
+            } catch (Exception e) { installed = "0.0.0"; installedBuildCode = 0L; }
                 String releaseNotes = release.optString("body", "Bug fixes and improvements.");
                 long latestBuildCode = parseBuildCode(releaseNotes);
                 boolean newer = latestBuildCode > 0L
@@ -180,7 +225,7 @@ public final class ZekifyUpdateManager {
         catch (Exception ignored) { return 0; }
     }
 
-    private static JSONObject getJson(String address) throws Exception {
+    private static JSONArray getJsonArray(String address) throws Exception {
         HttpURLConnection connection = (HttpURLConnection) new URL(address).openConnection();
         connection.setConnectTimeout(9000);
         connection.setReadTimeout(12000);
@@ -191,7 +236,7 @@ public final class ZekifyUpdateManager {
             byte[] buffer = new byte[8192];
             int count;
             while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
-            return new JSONObject(output.toString("UTF-8"));
+            return new JSONArray(output.toString("UTF-8"));
         } finally { connection.disconnect(); }
     }
 
