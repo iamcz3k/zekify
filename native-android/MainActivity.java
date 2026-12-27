@@ -336,7 +336,7 @@ public class MainActivity extends FragmentActivity {
  private void setAnimatedScreen(View screen){
   if(screen==null)return;
   pendingMotionOrigin=null;
-  String motion=pendingMotionKind;pendingMotionKind="fade-through";
+  pendingMotionKind="fade-through";
   boolean reduce=setting("reduce_motion",false);
   if(getWindow()!=null)getWindow().setBackgroundDrawable(new ColorDrawable(BG));
   if(motionHost==null){
@@ -348,28 +348,27 @@ public class MainActivity extends FragmentActivity {
    androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(motionHost,(v,insets)->{androidx.core.graphics.Insets status=insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars());androidx.core.graphics.Insets navigation=insets.getInsetsIgnoringVisibility(androidx.core.view.WindowInsetsCompat.Type.navigationBars());int topDelta=status.top-systemTopInset;systemTopInset=status.top;systemBottomInset=navigation.bottom;if(topDelta!=0&&v instanceof ViewGroup&&((ViewGroup)v).getChildCount()>0)applyStatusBarInset(((ViewGroup)v).getChildAt(((ViewGroup)v).getChildCount()-1),topDelta);v.setPadding(v.getPaddingLeft(),0,v.getPaddingRight(),0);updateBottomNavigationInsets(v);return insets;});
    androidx.core.view.ViewCompat.requestApplyInsets(motionHost);
   }
-  for(int i=motionHost.getChildCount()-1;i>=0;i--){
-   View child=motionHost.getChildAt(i);
-   if(child==screen)continue;
-   child.animate().setListener(null);child.animate().cancel();
+  for(int i=motionHost.getChildCount()-2;i>=0;i--){
+   View stale=motionHost.getChildAt(i);
+   stale.animate().setListener(null);stale.animate().cancel();
+   motionHost.removeViewAt(i);
+   stale.setAlpha(1f);
   }
-  View outgoing=motionHost.getChildCount()>0?motionHost.getChildAt(motionHost.getChildCount()-1):null;
+  View outgoing=motionHost.getChildCount()>0?motionHost.getChildAt(0):null;
   if(outgoing==screen)return;
-  if(outgoing!=null&&outgoing.getParent()==motionHost){
-   motionHost.removeView(outgoing);
-   outgoing.setAlpha(1f);
-  }
+  if(outgoing!=null){outgoing.animate().setListener(null);outgoing.animate().cancel();outgoing.setAlpha(1f);}
   if(screen.getParent() instanceof ViewGroup)((ViewGroup)screen.getParent()).removeView(screen);
   screen.setBackgroundColor(BG);applyStatusBarInset(screen,systemTopInset);
+  boolean animate=outgoing!=null&&!reduce;
+  long duration=animate?180L:100L;
+  screen.setAlpha(animate?.18f:1f);
   motionHost.addView(screen,new FrameLayout.LayoutParams(-1,-1));
   androidx.core.view.ViewCompat.requestApplyInsets(motionHost);updateBottomNavigationInsets(motionHost);
   if(outgoing==null)return;
-  boolean animate=!reduce;
-  long duration=animate?180L:100L;
-  screen.setAlpha(animate?0.18f:1f);
-  screen.bringToFront();
-  screen.animate().cancel();
-  screen.animate().alpha(1f).setDuration(duration).setInterpolator(new android.view.animation.PathInterpolator(.2f,0f,0f,1f)).start();
+  if(!animate){motionHost.removeView(outgoing);return;}
+  android.view.animation.Interpolator easing=new android.view.animation.PathInterpolator(.2f,0f,0f,1f);
+  outgoing.animate().alpha(0f).setDuration(duration).setInterpolator(easing).withEndAction(()->{if(outgoing.getParent()==motionHost)motionHost.removeView(outgoing);outgoing.setAlpha(1f);}).start();
+  screen.animate().alpha(1f).setDuration(duration).setInterpolator(easing).start();
  }
  private void home(){
   destination="home";
