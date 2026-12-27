@@ -67,6 +67,8 @@ public class PlayerActivity extends FragmentActivity {
     static WebView returningWebView;
     static int returningSourceIndex = -1;
     static boolean returnToMainActivity;
+    static boolean transferredMuted;
+    static boolean returningMuted;
     private boolean handedOffFromMain;
     private boolean handedBackToMain;
     private ExoPlayer player;
@@ -187,9 +189,13 @@ public class PlayerActivity extends FragmentActivity {
         handedOffFromMain = returnToMainActivity;
         fullscreenRequested = handedOffFromMain;
         returnToMainActivity = false;
+        muted = transferredMuted;
+        transferredMuted = false;
         player = transferredPlayer;
         transferredPlayer = null;
         build();
+        updateMuteIcon();
+        applyMuteToWebView();
         registerNetworkRecovery();
         activeUrl = getIntent().getStringExtra("activeUrl");
         if (activeUrl == null) activeUrl = "";
@@ -1849,6 +1855,7 @@ public class PlayerActivity extends FragmentActivity {
             webView = null;
         }
         returningSourceIndex = sourceIndex;
+        returningMuted = muted;
         handedBackToMain = true;
     }
 
