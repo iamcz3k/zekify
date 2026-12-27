@@ -1,23 +1,16 @@
-import { createHash } from "node:crypto";
+import sharp from "sharp";
 import { mkdir, readFile, writeFile, copyFile } from "node:fs/promises";
-import { dirname } from "node:path";
 
-const decode = async (source, target, expectedSha) => {
-  const encoded = (await readFile(source, "utf8")).trim();
-  const bytes = Buffer.from(encoded, "base64");
-  const header = Buffer.concat([Buffer.from(`blob ${bytes.length}`), Buffer.from([0])]);
-  const sha = createHash("sha1").update(header).update(bytes).digest("hex");
-  if (sha !== expectedSha) throw new Error(`Brand asset checksum mismatch for ${source}: ${sha}`);
-  await mkdir(dirname(target), { recursive: true });
-  await writeFile(target, bytes);
-};
-
-// Use the current v3 Zekify TV brand artwork. This is the same orange TV mark
-// shown by the live website favicon, but the 512px source preserves sharp edges.
-// The launcher icon is restored separately by the workflow and remains untouched.
-await decode("assets/zekify-v3-brand.png.base64", "assets/zekify-icon-v3.png", "a1cb03894e4537afd460945c8a9caef2ff80ecfe");
-await decode("assets/zekify-touch-v3.png.base64", "assets/zekify-touch-v3.png", "993dfb2b4a69015e324f70342bf203063615e724");
-await decode("assets/zekify-favicon.png.base64", "assets/zekify-favicon.png", "be5116f7d957c52dc9940b135c5f59d1d08ccb57");
+// v3.8.9 uses the exact navyicon.png served by the official Zekify website
+// for the launcher, splash, in-app brand marks, favicon and touch icon.
+const navyIcon = await readFile("assets/navyicon.png");
+const navyMetadata = await sharp(navyIcon).metadata();
+if (navyMetadata.format !== "png" || !navyMetadata.width || navyMetadata.width !== navyMetadata.height || navyMetadata.width < 256) {
+  throw new Error("The official navyicon.png is invalid or is not a sufficiently large square PNG.");
+}
+await writeFile("assets/zekify-icon-v3.png", navyIcon);
+await writeFile("assets/zekify-touch-v3.png", navyIcon);
+await writeFile("assets/zekify-favicon.png", navyIcon);
 
 await mkdir("public", { recursive: true });
 await copyFile("assets/zekify-icon-v3.png", "public/zekify-logo-v3.png");
