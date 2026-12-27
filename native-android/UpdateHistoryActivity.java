@@ -175,7 +175,7 @@ public final class UpdateHistoryActivity extends Activity {
 
     private void addPreviewEntry() {
         LinkedHashMap<String, ArrayList<String>> notes = parseNotes(
-            "Added:\\n- Official navyicon.png branding for the launcher, splash screen and in-app logo marks\\n- A version-aware What's New popup that appears once after an app update\\nFixed:\\n- Streams automatically retry after network connectivity returns without requiring a server change\\n- Play and resume controls re-prepare streams after playback errors\\n- Mute state remains consistent between mini-player and fullscreen\\nImproved:\\n- Edge-to-edge system bars, compact match cards and smoother screen transitions\\n- Startup waits for fresh match data and shows the offline retry screen when loading fails\\n- Decoder fallback and embedded-player recovery safeguards"
+            "Added:\n- Official navyicon.png branding for the launcher, splash screen and in-app logo marks\n- A version-aware What's New popup that appears once after an app update\nFixed:\n- Streams automatically retry after network connectivity returns without requiring a server change\n- Play and resume controls re-prepare streams after playback errors\n- Mute state remains consistent between mini-player and fullscreen\nImproved:\n- Edge-to-edge system bars, compact match cards and smoother screen transitions\n- Startup waits for fresh match data and shows the offline retry screen when loading fails\n- Decoder fallback and embedded-player recovery safeguards"
         );
         LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(dp(16), dp(15), dp(16), dp(16)); card.setBackground(shape(0xff111111, 20));
@@ -214,7 +214,7 @@ public final class UpdateHistoryActivity extends Activity {
         result.put("Notes", new ArrayList<>());
         String body = sanitize(raw).replace("\r", "");
         String active = "";
-        for (String original : body.split("\\n+")) {
+        for (String original : body.split("\n+")) {
             String line = original.trim();
             if (line.isEmpty()) continue;
             String heading = line.replaceAll("^[#\\s>*_-]+", "").replaceAll("[:*]+$", "").trim().toLowerCase(Locale.ROOT);
