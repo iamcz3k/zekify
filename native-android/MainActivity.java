@@ -1070,7 +1070,7 @@ public class MainActivity extends FragmentActivity {
    if(bounds.outWidth>0&&bounds.outHeight>0){
     final int maxDimension=512;int sample=1;
     while((bounds.outWidth/sample)>maxDimension||(bounds.outHeight/sample)>maxDimension){if(sample>=(1<<29))return null;sample*=2;}
-    BitmapFactory.Options options=new BitmapFactory.Options();options.inSampleSize=sample;options.inPreferredConfig=Bitmap.Config.RGB_565;
+    BitmapFactory.Options options=new BitmapFactory.Options();options.inSampleSize=sample;options.inPreferredConfig=Bitmap.Config.ARGB_8888;
     Bitmap decoded=BitmapFactory.decodeByteArray(bytes,0,bytes.length,options);
     if(decoded!=null){int width=decoded.getWidth(),height=decoded.getHeight();float scale=Math.min(1f,Math.min(maxDimension/(float)width,maxDimension/(float)height));if(scale<1f){Bitmap scaled=Bitmap.createScaledBitmap(decoded,Math.max(1,Math.round(width*scale)),Math.max(1,Math.round(height*scale)),true);if(scaled!=decoded)decoded.recycle();decoded=scaled;}return decoded;}
    }
