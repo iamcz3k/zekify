@@ -84,18 +84,22 @@ public final class ZekifyUpdateManager {
                     PackageInfo info = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0);
                     installed = info.versionName == null ? "0.0.0" : info.versionName;
                     installedBuildCode = getVersionCode(info);
-                } catch (Exception e) { installed = "0.0.0"; installedBuildCode = 0L; }
+                } catch (Exception e) {
+                    installed = "0.0.0";
+                    installedBuildCode = 0L;
+                }
 
-                JSONObject selectedRelease = null;
                 String selectedVersion = "";
                 String selectedNotes = "";
                 String selectedApk = "";
                 String selectedChecksum = "";
                 long selectedBuildCode = installedBuildCode;
+
                 if (releases != null) {
                     for (int releaseIndex = 0; releaseIndex < releases.length(); releaseIndex++) {
                         JSONObject release = releases.optJSONObject(releaseIndex);
                         if (release == null || release.optBoolean("draft", false)) continue;
+
                         String releaseNotes = release.optString("body", "Bug fixes and improvements.");
                         long candidateBuildCode = parseBuildCode(releaseNotes);
                         if (candidateBuildCode <= selectedBuildCode) continue;
@@ -108,7 +112,8 @@ public final class ZekifyUpdateManager {
                         }
                         if (candidateVersion.isEmpty()) continue;
 
-                        String candidateApk = "", candidateChecksum = "";
+                        String candidateApk = "";
+                        String candidateChecksum = "";
                         JSONArray assets = release.optJSONArray("assets");
                         if (assets != null) {
                             for (int i = 0; i < assets.length(); i++) {
@@ -122,7 +127,6 @@ public final class ZekifyUpdateManager {
                         }
                         if (candidateApk.isEmpty() || candidateChecksum.isEmpty()) continue;
 
-                        selectedRelease = release;
                         selectedVersion = candidateVersion;
                         selectedNotes = releaseNotes;
                         selectedApk = candidateApk;
@@ -130,35 +134,15 @@ public final class ZekifyUpdateManager {
                         selectedBuildCode = candidateBuildCode;
                     }
                 }
-                if (selectedRelease != null && selectedBuildCode > installedBuildCode) {
+
+                if (!selectedApk.isEmpty() && !selectedChecksum.isEmpty()
+                    && selectedBuildCode > installedBuildCode) {
                     update = new Update(selectedVersion, selectedBuildCode, selectedNotes, selectedApk, selectedChecksum);
-                }
-            } catch (Exception e) { installed = "0.0.0"; installedBuildCode = 0L; }
-                String releaseNotes = release.optString("body", "Bug fixes and improvements.");
-                long latestBuildCode = parseBuildCode(releaseNotes);
-                boolean newer = latestBuildCode > 0L
-                    ? latestBuildCode > installedBuildCode
-                    : compareVersions(latest, installed) > 0;
-                JSONArray assets = release.optJSONArray("assets");
-                String apk = "", checksum = "";
-                if (assets != null) {
-                    for (int i = 0; i < assets.length(); i++) {
-                        JSONObject asset = assets.optJSONObject(i);
-                        if (asset == null) continue;
-                        String name = asset.optString("name", "").toLowerCase(Locale.ROOT);
-                        String url = asset.optString("browser_download_url", "");
-                        if (name.endsWith(".apk")) apk = url;
-                        if (name.endsWith(".sha256") || name.endsWith(".sha256sum")) checksum = url;
-                    }
-                }
-                if (newer && !apk.isEmpty() && !checksum.isEmpty()) {
-                    update = new Update(latest, latestBuildCode, releaseNotes, apk, checksum);
-                } else if (newer) {
-                    error = "The latest release is missing its APK or checksum file.";
                 }
             } catch (Exception e) {
                 error = e.getMessage() == null ? "Could not check for updates." : e.getMessage();
             }
+
             Update result = update;
             String failure = error;
             activity.runOnUiThread(() -> {
