@@ -931,12 +931,13 @@ public class MainActivity extends FragmentActivity {
    }
    TextView away=txt(team(m,"away"),compact?10:10,Color.WHITE,true);configureTeamName(away);away.setIncludeFontPadding(false);away.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);
    LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,dp(compact?32:34),1f);ap.rightMargin=dp(5);teams.addView(away,ap);
-   View awayBadge=teamBadge(m,"away");teams.addView(awayBadge,new LinearLayout.LayoutParams(dp(compact?compactBadgeSize:27),dp(compact?compactBadgeSize:27)));card.addView(teams);
+   View awayBadge=teamBadge(m,"away");teams.addView(awayBadge,new LinearLayout.LayoutParams(dp(compact?Math.max(27,compactBadgeSize):29),dp(compact?Math.max(27,compactBadgeSize):29)));card.addView(teams);
   }else{
    LinearLayout event=row();event.setGravity(Gravity.CENTER_VERTICAL);pad(event,0,compact?6:8,0,compact?5:7);LinearLayout eventText=col();LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(0,-2,1f);ep.leftMargin=dp(10);event.addView(eventText,ep);
    TextView eventName=txt(matchTitle(m),11,Color.WHITE,true);configureTeamName(eventName);eventText.addView(eventName);
    String sub=firstNonEmpty(m,"eventSubtitle","league","category");if(!sub.isEmpty()){TextView subtitle=txt(sub,9,MUTED,false);LinearLayout.LayoutParams subp=new LinearLayout.LayoutParams(-1,-2);subp.topMargin=dp(3);eventText.addView(subtitle,subp);}
    card.addView(event);
+   if(live){LinearLayout eventLive=row();eventLive.setGravity(Gravity.CENTER);LinearLayout.LayoutParams eventLiveP=new LinearLayout.LayoutParams(-1,-2);eventLiveP.topMargin=dp(2);card.addView(eventLive,eventLiveP);NativeIcon eventBroadcast=new NativeIcon(this,"broadcast",LIVE_RED);eventBroadcast.setIconColor(LIVE_RED);eventBroadcast.setClickable(false);eventBroadcast.setFocusable(false);eventBroadcast.setContentDescription("Live broadcast");eventLive.addView(eventBroadcast,new LinearLayout.LayoutParams(dp(13),dp(13)));animateLiveBroadcast(eventBroadcast);TextView eventLiveLabel=txt("LIVE",8,LIVE_RED,true);LinearLayout.LayoutParams eventLiveLabelP=new LinearLayout.LayoutParams(-2,-2);eventLiveLabelP.leftMargin=dp(4);eventLive.addView(eventLiveLabel,eventLiveLabelP);}
   }
   LinearLayout timerRow=row();timerRow.setGravity(Gravity.CENTER);LinearLayout.LayoutParams timerRowP=new LinearLayout.LayoutParams(-1,-2);timerRowP.topMargin=dp(compact?1:3);card.addView(timerRow,timerRowP);
   long kickoff=m.optLong("date",0L);TextView timer=txt(finished?"Match finished":live?("football".equals(selectedSport)?matchElapsed(m):"LIVE"):kickoff>0L?"Match starting in "+timerText(kickoff,false):"Kickoff TBC",compact?9:9,finished?MUTED:Color.WHITE,true);
@@ -948,12 +949,23 @@ public class MainActivity extends FragmentActivity {
 
  private void animateLiveBroadcast(View icon){
   if(icon==null)return;
-  android.animation.PropertyValuesHolder scaleX=android.animation.PropertyValuesHolder.ofFloat(View.SCALE_X,1f,1.28f,1f);
-  android.animation.PropertyValuesHolder scaleY=android.animation.PropertyValuesHolder.ofFloat(View.SCALE_Y,1f,1.28f,1f);
-  android.animation.PropertyValuesHolder alpha=android.animation.PropertyValuesHolder.ofFloat(View.ALPHA,1f,.58f,1f);
-  android.animation.ObjectAnimator pulse=android.animation.ObjectAnimator.ofPropertyValuesHolder(icon,scaleX,scaleY,alpha);
-  pulse.setDuration(1050L);pulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);pulse.setRepeatMode(android.animation.ValueAnimator.RESTART);
-  pulse.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());pulse.start();
+  icon.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+   private android.animation.ObjectAnimator pulse;
+   private void startPulse(){
+    if(pulse!=null)pulse.cancel();
+    android.animation.PropertyValuesHolder scaleX=android.animation.PropertyValuesHolder.ofFloat(View.SCALE_X,1f,1.28f,1f);
+    android.animation.PropertyValuesHolder scaleY=android.animation.PropertyValuesHolder.ofFloat(View.SCALE_Y,1f,1.28f,1f);
+    android.animation.PropertyValuesHolder alpha=android.animation.PropertyValuesHolder.ofFloat(View.ALPHA,1f,.58f,1f);
+    pulse=android.animation.ObjectAnimator.ofPropertyValuesHolder(icon,scaleX,scaleY,alpha);
+    pulse.setDuration(1050L);pulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);pulse.setRepeatMode(android.animation.ValueAnimator.RESTART);
+    pulse.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());pulse.start();
+   }
+   @Override public void onViewAttachedToWindow(View view){startPulse();}
+   @Override public void onViewDetachedFromWindow(View view){if(pulse!=null){pulse.cancel();pulse=null;}view.setScaleX(1f);view.setScaleY(1f);view.setAlpha(1f);}
+  });
+  if(icon.isAttachedToWindow()){
+   icon.dispatchVisibilityChanged(icon,icon.getVisibility());
+  }
  }
  private long liveStartMillis(JSONObject match){
    if(match==null)return 0L;
