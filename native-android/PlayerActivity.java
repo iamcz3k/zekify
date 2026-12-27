@@ -80,6 +80,9 @@ public class PlayerActivity extends FragmentActivity {
     private final Handler webLoadHandler = new Handler(Looper.getMainLooper());
     private ConnectivityManager connectivityManager;
     private ConnectivityManager.NetworkCallback networkCallback;
+    private boolean playbackRecoveryNeeded = false;
+    private boolean userPausedPlayback = false;
+    private boolean networkWasLost = false;
     private boolean webLoadFailed = false;
     // True once the provider's main document has rendered its first frame.
     // Some live providers never fire onPageFinished because of long-running requests.
@@ -1380,16 +1383,79 @@ public class PlayerActivity extends FragmentActivity {
         }
     }
 
+    private boolean hasValidatedInternet() {
+        if (connectivityManager == null) connectivityManager = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+        if (connectivityManager == null) return false;
+        try {
+            Network active = connectivityManager.getActiveNetwork();
+            if (active == null) return false;
+            android.net.NetworkCapabilities capabilities = connectivityManager.getNetworkCapabilities(active);
+            return capabilities != null
+                && capabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                && capabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+        } catch (RuntimeException ignored) { return false; }
+    }
+
+    private void scheduleAutomaticRecovery(long delayMs) {
+        recoveryHandler.removeCallbacks(automaticRecoveryTask);
+        recoveryHandler.postDelayed(automaticRecoveryTask, Math.max(500L, delayMs));
+    }
+
+    private final Runnable automaticRecoveryTask = () -> attemptAutomaticRecovery();
+
+    private void attemptAutomaticRecovery() {
+        if (isFinishing() || isDestroyed() || activeUrl.isEmpty() || userPausedPlayback) return;
+        if (!hasValidatedInternet()) {
+            scheduleAutomaticRecovery(4000L);
+            return;
+        }
+        if (webView != null && webView.getVisibility() == View.VISIBLE) {
+            if (webLoadFailed || networkWasLost) {
+                status.setText("Connection restored. Reconnecting stream…");
+                status.setVisibility(View.VISIBLE);
+                webLoadFailed = false;
+                networkWasLost = false;
+                webView.stopLoading();
+                webView.loadUrl(activeUrl);
+            } else {
+                webView.evaluateJavascript("(function(){var v=document.querySelector('video');if(v&&v.paused){var p=v.play();return !!p;}return true;})()", null);
+            }
+            return;
+        }
+        if (player != null) {
+            try {
+                if (playbackRecoveryNeeded || player.getPlaybackState() == Player.STATE_IDLE) {
+                    status.setText("Connection restored. Reconnecting stream…");
+                    status.setVisibility(View.VISIBLE);
+                    playbackRecoveryNeeded = false;
+                    player.prepare();
+                }
+                player.play();
+            } catch (RuntimeException error) {
+                playbackRecoveryNeeded = true;
+                recordPlaybackFailure("AUTO_RECOVERY", error);
+                scheduleAutomaticRecovery(4000L);
+            }
+        }
+    }
+
     private void registerNetworkRecovery() {
         connectivityManager = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
         if (connectivityManager == null) return;
         networkCallback = new ConnectivityManager.NetworkCallback() {
-            @Override public void onAvailable(Network network) {
-                recoveryHandler.postDelayed(() -> {
-                    if (isFinishing() || activeUrl.isEmpty()) return;
-                    if ((webView != null && webView.getVisibility() == View.VISIBLE && webLoadFailed)
-                        || (player != null && player.getPlaybackState() == Player.STATE_IDLE)) retrySource();
-                }, 1000L);
+            @Override public void onLost(Network network) {
+                networkWasLost = true;
+                if (player != null) playbackRecoveryNeeded = true;
+                if (!activeUrl.isEmpty()) recoveryHandler.post(() -> {
+                    if (isFinishing()) return;
+                    status.setText("Connection lost. Zekify will reconnect automatically…");
+                    status.setVisibility(View.VISIBLE);
+                });
+            }
+            @Override public void onAvailable(Network network) { scheduleAutomaticRecovery(1500L); }
+            @Override public void onCapabilitiesChanged(Network network, android.net.NetworkCapabilities capabilities) {
+                if (capabilities != null && capabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED))
+                    scheduleAutomaticRecovery(1000L);
             }
         };
         try { connectivityManager.registerDefaultNetworkCallback(networkCallback); }
