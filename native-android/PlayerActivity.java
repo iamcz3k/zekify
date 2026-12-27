@@ -1302,7 +1302,7 @@ public class PlayerActivity extends FragmentActivity {
         Toast.makeText(this, "Sending stream to Cast device…", Toast.LENGTH_SHORT).show();
     }
 
-    private void togglePlayback(){if(player!=null){if(player.isPlaying()){userPausedPlayback=true;player.pause();}else{userPausedPlayback=false;if(playbackRecoveryNeeded||player.getPlaybackState()==Player.STATE_IDLE){playbackRecoveryNeeded=false;status.setText("Resuming stream…");status.setVisibility(View.VISIBLE);player.prepare();}player.play();}updatePlayPauseIcon();}else if(webView!=null&&webView.getVisibility()==View.VISIBLE){webView.evaluateJavascript("(function(){var v=document.querySelector('video');if(v){if(v.paused){var p=v.play();if(p&&p.catch)p.catch(function(){});}else v.pause();return !!v&&!v.paused;}return false;})()",value->{boolean playing="true".equals(value);userPausedPlayback=!playing;applyPlayPauseIcon(playing);if(!playing&&webLoadFailed)retrySource();});}scheduleControlsHide();}
+    private void togglePlayback(){if(player!=null){if(player.isPlaying()){userPausedPlayback=true;player.pause();}else{userPausedPlayback=false;if(playbackRecoveryNeeded||player.getPlaybackState()==Player.STATE_IDLE){playbackRecoveryNeeded=false;status.setText("Resuming stream…");status.setVisibility(View.VISIBLE);player.prepare();}player.play();}updatePlayPauseIcon();}else if(webView!=null&&webView.getVisibility()==View.VISIBLE){webView.evaluateJavascript("(function(){var v=document.querySelector('video');if(v){if(v.paused){var p=v.play();if(p&&p.catch)p.catch(function(){});return 'play';}v.pause();return 'pause';}return 'none';})()",value->{boolean playRequested="\"play\"".equals(value);boolean pauseRequested="\"pause\"".equals(value);if(playRequested)userPausedPlayback=false;else if(pauseRequested)userPausedPlayback=true;applyPlayPauseIcon(playRequested);if(playRequested&&webLoadFailed)retrySource();});}scheduleControlsHide();}
     private void updatePlayPauseIcon(){if(player!=null){applyPlayPauseIcon(player.isPlaying());return;}if(webView!=null&&webView.getVisibility()==View.VISIBLE){webView.evaluateJavascript("(function(){var v=document.querySelector('video');return !!v&&!v.paused;})()",value->applyPlayPauseIcon("true".equals(value)));return;}applyPlayPauseIcon(webViewPlaying);}
     private void applyPlayPauseIcon(boolean playing){if(!(playPauseButton instanceof ViewGroup)||((ViewGroup)playPauseButton).getChildCount()==0)return;View child=((ViewGroup)playPauseButton).getChildAt(0);if(child instanceof ImageView){int icon=getResources().getIdentifier(playing?"zekify_ic_pause":"zekify_ic_play","drawable",getPackageName());if(icon!=0)((ImageView)child).setImageResource(icon);}if(playPauseButton!=null)playPauseButton.setContentDescription(playing?"Pause playback":"Play playback");}
 
@@ -1822,7 +1822,7 @@ public class PlayerActivity extends FragmentActivity {
                         if (player != null && !isFinishing() && player.getPlaybackState() == Player.STATE_BUFFERING) {
                             status.setText("Stream is buffering. Zekify will keep trying to reconnect.");
                             status.setVisibility(View.VISIBLE);
-                            if (networkWasLost || !hasValidatedInternet()) scheduleAutomaticRecovery(1000L);
+                            playbackRecoveryNeeded=true;scheduleAutomaticRecovery(1000L);
                         }
                     }, 15000L);
                 } else if (playbackState == Player.STATE_READY) {
