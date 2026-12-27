@@ -137,5 +137,5 @@ jobs:
             - Updated branding and Android system-bar handling.
             - More responsive match cards and smoother transitions.
             - Improved startup data loading and offline recovery.
-            - Version code: 394.
+            - Build code: 394.
             - Original Zekify signing certificate verified.
