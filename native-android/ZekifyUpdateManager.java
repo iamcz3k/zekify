@@ -294,8 +294,62 @@ public final class ZekifyUpdateManager {
         if (activity == null || activity.isFinishing() || activity.isDestroyed() || update == null) return;
         if (installPromptVisible) return;
         installPromptVisible = true;
-        Dialog dialog = requiredPage(activity, "Update available", "Zekify TV " + update.version + " is ready. Download the verified update and Android will handle installation.", "Update app", () -> download(activity, update));
+        Dialog dialog = requiredPage(activity, "Update available", "Zekify TV " + update.version + " is ready. Before downloading, Zekify TV will check Android's install permission. If it is disabled, enable it first and the update will continue when you return.", "Continue", () -> beginUpdateFlow(activity, update));
         dialog.setOnDismissListener(ignored -> installPromptVisible = false);
+    }
+
+    private static boolean canInstallPackages(Activity activity) {
+        return Build.VERSION.SDK_INT < 26 || activity.getPackageManager().canRequestPackageInstalls();
+    }
+
+    private static void beginUpdateFlow(Activity activity, Update update) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed() || update == null) return;
+        if (!canInstallPackages(activity)) {
+            android.content.SharedPreferences prefs = activity.getSharedPreferences(PREFS, Activity.MODE_PRIVATE);
+            prefs.edit()
+                .putBoolean("pending_update_permission", true)
+                .putString("pending_update_version", update.version)
+                .putLong("pending_update_build_code", update.buildCode)
+                .putString("pending_update_notes", update.notes == null ? "" : update.notes)
+                .putString("pending_update_apk_url", update.apkUrl)
+                .putString("pending_update_checksum_url", update.checksumUrl)
+                .apply();
+            showInstallPermissionPage(activity);
+            return;
+        }
+        download(activity, update);
+    }
+
+    private static void showInstallPermissionPage(Activity activity) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        requiredPage(activity, "Enable install permission",
+            "Android has not allowed Zekify TV to install apps yet. Enable \"Allow from this source\" for Zekify TV in Android settings. Return to Zekify TV afterwards and your update will continue automatically.",
+            "Open Android settings", () -> {
+                try {
+                    Intent settings = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + activity.getPackageName()));
+                    activity.startActivity(settings);
+                } catch (Exception error) {
+                    new AlertDialog.Builder(activity).setTitle("Settings unavailable")
+                        .setMessage("Open Android Settings, find Zekify TV under Install unknown apps, and enable Allow from this source.")
+                        .setPositiveButton("OK", null).show();
+                }
+            });
+    }
+
+    private static Update pendingUpdate(android.content.SharedPreferences prefs) {
+        String version = prefs.getString("pending_update_version", "");
+        String apkUrl = prefs.getString("pending_update_apk_url", "");
+        String checksumUrl = prefs.getString("pending_update_checksum_url", "");
+        if (version.isEmpty() || apkUrl.isEmpty() || checksumUrl.isEmpty()) return null;
+        return new Update(version, prefs.getLong("pending_update_build_code", 0L),
+            prefs.getString("pending_update_notes", ""), apkUrl, checksumUrl);
+    }
+
+    private static void clearPendingUpdate(android.content.SharedPreferences prefs) {
+        prefs.edit().remove("pending_update_permission").remove("pending_update_version")
+            .remove("pending_update_build_code").remove("pending_update_notes")
+            .remove("pending_update_apk_url").remove("pending_update_checksum_url").apply();
     }
 
     public static void download(Activity activity, Update update) {
@@ -538,7 +592,21 @@ public final class ZekifyUpdateManager {
     }
 
     public static void resumeInstall(Activity activity) {
-        if (activity == null || activity.isFinishing()) return;
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+        android.content.SharedPreferences updatePrefs = activity.getSharedPreferences(PREFS, Activity.MODE_PRIVATE);
+        if (updatePrefs.getBoolean("pending_update_permission", false)) {
+            Update pending = pendingUpdate(updatePrefs);
+            if (pending == null) {
+                clearPendingUpdate(updatePrefs);
+            } else if (canInstallPackages(activity)) {
+                clearPendingUpdate(updatePrefs);
+                download(activity, pending);
+                return;
+            } else {
+                showInstallPermissionPage(activity);
+                return;
+            }
+        }
         String path = activity.getSharedPreferences(PREFS, Activity.MODE_PRIVATE).getString("pending_apk", "");
         if (path == null || path.isEmpty()) return;
         File apk = new File(path);
