@@ -127,6 +127,7 @@ jobs:
           name: Zekify TV v3.8.9 Alpha
           draft: false
           prerelease: false
+          make_latest: true
           files: |
             Zekify-v3.8.9-alpha.apk
             Zekify-v3.8.9-alpha.apk.sha256
