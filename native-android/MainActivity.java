@@ -123,6 +123,16 @@ public class MainActivity extends FragmentActivity {
   androidx.core.view.WindowInsetsControllerCompat controller=androidx.core.view.WindowCompat.getInsetsController(window,decor);
   if(controller!=null){controller.setAppearanceLightStatusBars(false);controller.setAppearanceLightNavigationBars(false);}
  }
+ private void configureDialogEdgeToEdge(Window window){
+  if(window==null)return;
+  androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window,false);
+  window.setStatusBarColor(Color.TRANSPARENT);window.setNavigationBarColor(Color.TRANSPARENT);
+  if(Build.VERSION.SDK_INT>=29){window.setStatusBarContrastEnforced(false);window.setNavigationBarContrastEnforced(false);}
+  View decor=window.getDecorView();
+  decor.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN|View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+  androidx.core.view.WindowInsetsControllerCompat controller=androidx.core.view.WindowCompat.getInsetsController(window,decor);
+  if(controller!=null){controller.setAppearanceLightStatusBars(false);controller.setAppearanceLightNavigationBars(false);}
+ }
  private void applyStatusBarInset(View screen,int topDelta){if(screen==null||topDelta==0||!(screen instanceof ViewGroup))return;ViewGroup group=(ViewGroup)screen;if(group.getChildCount()==0)return;View header=group.getChildAt(0);header.setPadding(header.getPaddingLeft(),Math.max(0,header.getPaddingTop()+topDelta),header.getPaddingRight(),header.getPaddingBottom());}
  private void updateBottomNavigationInsets(View parent){
   if(parent==null)return;
@@ -206,7 +216,7 @@ public class MainActivity extends FragmentActivity {
   TextView refresh=txt("Refresh connection",13,Color.WHITE,true);refresh.setGravity(Gravity.CENTER);refresh.setBackground(solarEmber(14));LinearLayout.LayoutParams refreshP=new LinearLayout.LayoutParams(-1,dp(50));refreshP.topMargin=dp(26);body.addView(refresh,refreshP);refresh.setOnClickListener(v->{if(hasInternetConnection()){offlineDialog.dismiss();offlineDialog=null;internetReachable=true;showStartupSplash();load();}else Toast.makeText(this,"Still offline. Check your connection.",Toast.LENGTH_SHORT).show();});
   TextView wifi=txt("Open Wi-Fi settings",12,Color.WHITE,true);wifi.setGravity(Gravity.CENTER);GradientDrawable wifiSurface=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff242a36,0xff151a23});wifiSurface.setCornerRadius(dp(14));wifiSurface.setStroke(dp(1),0x26ffffff);wifi.setBackground(wifiSurface);LinearLayout.LayoutParams wifiP=new LinearLayout.LayoutParams(-1,dp(46));wifiP.topMargin=dp(9);body.addView(wifi,wifiP);wifi.setOnClickListener(v->{try{startActivity(new Intent(android.provider.Settings.ACTION_WIFI_SETTINGS));}catch(Exception e){startActivity(new Intent(android.provider.Settings.ACTION_WIRELESS_SETTINGS));}});
   TextView data=txt("Open mobile data settings",12,Color.WHITE,true);data.setGravity(Gravity.CENTER);data.setBackground(ripple(PANEL,14));LinearLayout.LayoutParams dataP=new LinearLayout.LayoutParams(-1,dp(46));dataP.topMargin=dp(8);body.addView(data,dataP);data.setOnClickListener(v->openMobileDataSettings());
-  offlineDialog.setContentView(page);offlineDialog.setCancelable(false);offlineDialog.setOnDismissListener(dialog->offlineMotion.cancel());offlineDialog.show();Window w=offlineDialog.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setLayout(-1,-1);w.setStatusBarColor(BG);w.setNavigationBarColor(BG);}
+  offlineDialog.setContentView(page);offlineDialog.setCancelable(false);offlineDialog.setOnDismissListener(dialog->offlineMotion.cancel());offlineDialog.show();Window w=offlineDialog.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setLayout(-1,-1);configureDialogEdgeToEdge(w);}
  }
  private void openMobileDataSettings(){String[] actions={"android.settings.DATA_USAGE_SETTINGS","android.settings.WIRELESS_SETTINGS","android.settings.SETTINGS"};for(String action:actions){try{Intent intent=new Intent(action);intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(intent);return;}catch(Exception ignored){}}Toast.makeText(this,"Open Android Settings to enable mobile data.",Toast.LENGTH_LONG).show();}
  private void hideOfflineGate(){if(offlineDialog!=null&&offlineDialog.isShowing()){offlineDialog.dismiss();offlineDialog=null;}}
