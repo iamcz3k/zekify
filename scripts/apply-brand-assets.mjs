@@ -4,6 +4,10 @@ import { mkdir, readFile, writeFile, copyFile } from "node:fs/promises";
 // Keep navyicon.png for the Android launcher and use navyicon2.png for all in-app branding and splash.
 const navyIcon = await readFile("assets/navyicon.png");
 const inAppIcon = await readFile("assets/navyicon2.png");
+const inAppMetadata = await sharp(inAppIcon).metadata();
+if (inAppMetadata.format !== "png" || !inAppMetadata.width || !inAppMetadata.height || inAppMetadata.width < 256 || inAppMetadata.height < 256) {
+  throw new Error("The official navyicon2.png is invalid or too small for in-app branding.");
+}
 const navyMetadata = await sharp(navyIcon).metadata();
 if (navyMetadata.format !== "png" || !navyMetadata.width || navyMetadata.width !== navyMetadata.height || navyMetadata.width < 256) {
   throw new Error("The official navyicon.png is invalid or is not a sufficiently large square PNG.");
@@ -11,6 +15,7 @@ if (navyMetadata.format !== "png" || !navyMetadata.width || navyMetadata.width !
 await writeFile("assets/zekify-icon-v3.png", navyIcon);
 await writeFile("assets/zekify-touch-v3.png", navyIcon);
 await writeFile("assets/zekify-favicon.png", navyIcon);
+await writeFile("assets/zekify_tv_logo.webp", await sharp(inAppIcon).resize(1024, 1024, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } }).webp({ lossless: true, method: 6 }).toBuffer());
 
 await mkdir("public", { recursive: true });
 await copyFile("assets/zekify-icon-v3.png", "public/zekify-logo-v3.png");
@@ -66,4 +71,4 @@ const additions = items.map(([name, value]) => `    <item name="${name}">${value
 block = block.replace("</style>", additions + "\n</style>");
 styles = styles.slice(0, launchStart) + block + styles.slice(launchEnd);
 await writeFile(stylesPath, styles);
-console.log("Kept navyicon.png for the launcher; applied navyicon2.png to splash and in-app brand marks.");
+console.log("Kept navyicon.png for launcher assets; generated the native in-app logo fallback and splash from navyicon2.png.");
