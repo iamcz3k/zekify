@@ -401,14 +401,14 @@ public class MainActivity extends FragmentActivity {
  private void home(){
   destination="home";
   root=col();root.setBackgroundColor(BG);
-  LinearLayout header=row();pad(header,14,7,14,5);header.setBackground(headerSurface());
-  LinearLayout brand=row();brand.addView(new Ball(this),new LinearLayout.LayoutParams(dp(34),dp(34)));brand.setOnClickListener(v->{long now=SystemClock.elapsedRealtime();if(now-lastLogoTap>1100)logoTapCount=0;lastLogoTap=now;if(++logoTapCount>=3){logoTapCount=0;new AlertDialog.Builder(this).setTitle("Secret game unlocked").setMessage("Step into the arena. Take down your rival and survive the rounds.").setNegativeButton("Not now",null).setPositiveButton("Play",(d,w)->launchShootingGame()).show();}});
-  LinearLayout brandWords=col();TextView name=txt("ZEKIFY TV",19,Color.WHITE,true);name.setLetterSpacing(.13f);brandWords.addView(name);
+  LinearLayout header=row();pad(header,14,7,14,7);header.setGravity(Gravity.CENTER_VERTICAL);header.setBackground(headerSurface());
+  LinearLayout brand=row();brand.setGravity(Gravity.CENTER_VERTICAL);brand.addView(new Ball(this),new LinearLayout.LayoutParams(dp(34),dp(34)));brand.setOnClickListener(v->{long now=SystemClock.elapsedRealtime();if(now-lastLogoTap>1100)logoTapCount=0;lastLogoTap=now;if(++logoTapCount>=3){logoTapCount=0;new AlertDialog.Builder(this).setTitle("Secret game unlocked").setMessage("Step into the arena. Take down your rival and survive the rounds.").setNegativeButton("Not now",null).setPositiveButton("Play",(d,w)->launchShootingGame()).show();}});
+  LinearLayout brandWords=col();TextView name=txt("ZEKIFY TV",18,TEXT_PRIMARY,true);name.setLetterSpacing(.075f);name.setIncludeFontPadding(false);brandWords.addView(name);
   LinearLayout.LayoutParams brandWordsP=new LinearLayout.LayoutParams(-2,-2);brandWordsP.leftMargin=dp(10);brand.addView(brandWords,brandWordsP);
   header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
 
-  NativeIcon searchAction=new NativeIcon(this,"search",Color.WHITE);searchAction.setContentDescription("Search matches");searchAction.setClickable(true);searchAction.setFocusable(true);searchAction.setBackgroundColor(Color.TRANSPARENT);LinearLayout.LayoutParams searchActionP=new LinearLayout.LayoutParams(dp(28),dp(28));searchActionP.leftMargin=dp(10);header.addView(searchAction,searchActionP);searchAction.setOnClickListener(v->showDestination("discover"));
-  ImageView menuAction=new ImageView(this);int menuIcon=getResources().getIdentifier("zekify_ic_home_menu","drawable",getPackageName());if(menuIcon!=0)menuAction.setImageResource(menuIcon);menuAction.setColorFilter(Color.WHITE);menuAction.setScaleType(ImageView.ScaleType.CENTER_INSIDE);menuAction.setContentDescription("Open menu");menuAction.setClickable(true);menuAction.setFocusable(true);menuAction.setBackground(ripple(0xff14171f,14));LinearLayout.LayoutParams menuP=new LinearLayout.LayoutParams(dp(42),dp(42));menuP.leftMargin=dp(3);header.addView(menuAction,menuP);menuAction.setOnClickListener(v->showDestination("profile"));
+  NativeIcon searchAction=new NativeIcon(this,"search",TEXT_PRIMARY);searchAction.setContentDescription("Search matches");searchAction.setClickable(true);searchAction.setFocusable(true);searchAction.setBackground(sheetSurface(12));LinearLayout.LayoutParams searchActionP=new LinearLayout.LayoutParams(dp(38),dp(38));searchActionP.leftMargin=dp(6);header.addView(searchAction,searchActionP);searchAction.setOnClickListener(v->showDestination("discover"));
+  NativeIcon menuAction=new NativeIcon(this,"menu",TEXT_PRIMARY);menuAction.setContentDescription("Open menu");menuAction.setClickable(true);menuAction.setFocusable(true);menuAction.setBackground(sheetSurface(12));LinearLayout.LayoutParams menuP=new LinearLayout.LayoutParams(dp(38),dp(38));menuP.leftMargin=dp(6);header.addView(menuAction,menuP);menuAction.setOnClickListener(v->showDestination("profile"));
   root.addView(header);
   // A single matte control surface keeps sport filters and match-state tabs visually connected.
   LinearLayout controlsPanel=col();
@@ -905,29 +905,20 @@ public class MainActivity extends FragmentActivity {
   cp.bottomMargin=dp(5);
   card.setLayoutParams(cp);
 
-  // Header: competition name on the left, only contextual actions on the right.
-  LinearLayout meta=row();
-  meta.setGravity(Gravity.CENTER_VERTICAL);
+  // Competition title is deliberately centered, matching the original match-card hierarchy.
+  FrameLayout meta=new FrameLayout(this);
+  meta.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(22)));
   TextView leagueLabel=txt(leagueName(m).toUpperCase(Locale.ROOT),10,TEXT_PRIMARY,true);
-  leagueLabel.setLetterSpacing(.035f);
+  leagueLabel.setGravity(Gravity.CENTER);
   leagueLabel.setSingleLine(true);
   leagueLabel.setEllipsize(TextUtils.TruncateAt.END);
-  LinearLayout.LayoutParams leagueP=new LinearLayout.LayoutParams(0,dp(20),1f);
+  leagueLabel.setLetterSpacing(.025f);
+  FrameLayout.LayoutParams leagueP=new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER);
   meta.addView(leagueLabel,leagueP);
-  if(isHotMatch(m)||featured){
-   TextView tag=txt(isHotMatch(m)?"HOT":"FEATURED",8,isHotMatch(m)?TEXT_SECONDARY:ORANGE,true);
-   tag.setSingleLine(true);
-   tag.setBackground(chipSurface(false));
-   pad(tag,7,3,7,3);
-   LinearLayout.LayoutParams tagP=new LinearLayout.LayoutParams(-2,-2);
-   tagP.leftMargin=dp(5);
-   meta.addView(tag,tagP);
-  }
   if(upcoming){
    NativeIcon bell=new NativeIcon(this,isMatchScheduled(m)?"bell-on":"bell",isMatchScheduled(m)?ORANGE:MUTED);
    bell.setContentDescription(isMatchScheduled(m)?"Remove match reminder":"Notify me about this match");
-   LinearLayout.LayoutParams bellP=new LinearLayout.LayoutParams(dp(22),dp(22));
-   bellP.leftMargin=dp(5);
+   FrameLayout.LayoutParams bellP=new FrameLayout.LayoutParams(dp(20),dp(20),Gravity.END|Gravity.CENTER_VERTICAL);
    meta.addView(bell,bellP);
    bell.setOnClickListener(v->{toggleMatchReminder(m);bell.setIconColor(isMatchScheduled(m)?ORANGE:MUTED);});
   }
@@ -1028,22 +1019,18 @@ public class MainActivity extends FragmentActivity {
    card.addView(event);
   }
 
-  // One predictable footer: state at the left, live clock / countdown at the right.
-  LinearLayout footer=row();
-  footer.setGravity(Gravity.CENTER_VERTICAL);
-  LinearLayout.LayoutParams footerP=new LinearLayout.LayoutParams(-1,-2);
-  footerP.topMargin=dp(3);
+  // Match clock / countdown stays centered along the bottom; no redundant "LIVE NOW" label.
+  FrameLayout footer=new FrameLayout(this);
+  LinearLayout.LayoutParams footerP=new LinearLayout.LayoutParams(-1,dp(23));
+  footerP.topMargin=dp(2);
   card.addView(footer,footerP);
-  TextView state=txt(live?"LIVE NOW":finished?"FULL TIME":"STARTS IN",9,live?LIVE_RED:TEXT_SECONDARY,true);
-  state.setLetterSpacing(.04f);
-  state.setSingleLine(true);
-  footer.addView(state,new LinearLayout.LayoutParams(0,-2,1f));
-  TextView timer=txt(finished?"Match finished":live?("football".equals(selectedSport)?matchElapsed(m):"LIVE"):m.optLong("date",0L)>0L?timerText(m.optLong("date",0L),false):"Kickoff TBC",10,TEXT_PRIMARY,true);
+  TextView timer=txt(finished?"FT":live?("football".equals(selectedSport)?matchElapsed(m):"LIVE"):m.optLong("date",0L)>0L?timerText(m.optLong("date",0L),false):"Kickoff TBC",10,TEXT_PRIMARY,true);
   timer.setGravity(Gravity.CENTER);
   timer.setSingleLine(true);
   timer.setBackground(subtleSurface(12));
-  pad(timer,8,3,8,3);
-  footer.addView(timer,new LinearLayout.LayoutParams(-2,-2));
+  pad(timer,9,3,9,3);
+  FrameLayout.LayoutParams timerP=new FrameLayout.LayoutParams(-2,-2,Gravity.CENTER);
+  footer.addView(timer,timerP);
   bindCompactStatus(timer,m,live,finished);
 
   card.setOnClickListener(v->{if(setting("haptics",true))v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);pendingMotionOrigin=card;pendingMotionKind="container";selectMatch(m);});
