@@ -407,7 +407,7 @@ public class MainActivity extends FragmentActivity {
   LinearLayout.LayoutParams brandWordsP=new LinearLayout.LayoutParams(-2,-2);brandWordsP.leftMargin=dp(10);brand.addView(brandWords,brandWordsP);
   header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
 
-  NativeIcon searchAction=new NativeIcon(this,"search",TEXT_PRIMARY);searchAction.setContentDescription("Search matches");searchAction.setClickable(true);searchAction.setFocusable(true);searchAction.setBackground(sheetSurface(12));LinearLayout.LayoutParams searchActionP=new LinearLayout.LayoutParams(dp(38),dp(38));searchActionP.leftMargin=dp(6);header.addView(searchAction,searchActionP);searchAction.setOnClickListener(v->showDestination("discover"));
+  NativeIcon searchAction=new NativeIcon(this,"search",TEXT_PRIMARY);searchAction.setContentDescription("Search matches");searchAction.setClickable(true);searchAction.setFocusable(true);searchAction.setBackgroundColor(Color.TRANSPARENT);LinearLayout.LayoutParams searchActionP=new LinearLayout.LayoutParams(dp(34),dp(38));searchActionP.leftMargin=dp(6);header.addView(searchAction,searchActionP);searchAction.setOnClickListener(v->showDestination("discover"));
   NativeIcon menuAction=new NativeIcon(this,"menu",TEXT_PRIMARY);menuAction.setContentDescription("Open menu");menuAction.setClickable(true);menuAction.setFocusable(true);menuAction.setBackground(sheetSurface(12));LinearLayout.LayoutParams menuP=new LinearLayout.LayoutParams(dp(38),dp(38));menuP.leftMargin=dp(6);header.addView(menuAction,menuP);menuAction.setOnClickListener(v->showDestination("profile"));
   root.addView(header);
   // A single matte control surface keeps sport filters and match-state tabs visually connected.
@@ -488,7 +488,7 @@ public class MainActivity extends FragmentActivity {
   root.addView(header);View headerDivider=new View(this);headerDivider.setBackgroundColor(0x0fffffff);root.addView(headerDivider,new LinearLayout.LayoutParams(-1,dp(1)));
   FrameLayout destinationContentHost=new FrameLayout(this);root.addView(destinationContentHost,new LinearLayout.LayoutParams(-1,0,1));
   FrameLayout page=new FrameLayout(this);destinationContentHost.addView(page,new FrameLayout.LayoutParams(-1,-1));
-  FrameLayout.LayoutParams navP=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);navP.setMargins(dp(14),dp(5),dp(14),dp(8)+systemBottomInset);View destinationNav=buildBottomNavigation("settings".equals(target)?"profile":target);destinationContentHost.addView(destinationNav,navP);
+  FrameLayout.LayoutParams navP=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);navP.setMargins(dp(14),dp(5),dp(14),dp(8)+systemBottomInset);View destinationNav=buildBottomNavigation("settings".equals(target)?"profile":target);destinationNav.setTag("destination-bottom-nav");destinationContentHost.addView(destinationNav,navP);
   setAnimatedScreen(root);
   if("discover".equals(target))renderDiscoverPage(page);
   else if("schedule".equals(target))renderSchedulePage(page);
@@ -503,6 +503,24 @@ public class MainActivity extends FragmentActivity {
   for(String[] sport:SPORTS){final String sportKey=sport[0];boolean active=selectedSport.equals(sportKey);LinearLayout chip=row();chip.setGravity(Gravity.CENTER_VERTICAL);chip.setBackground(chipSurface(active));pad(chip,11,0,13,0);ImageView icon=new ImageView(this);icon.setScaleType(ImageView.ScaleType.FIT_CENTER);chip.addView(icon,new LinearLayout.LayoutParams(dp(20),dp(20)));loadSportIcon(icon,sportKey);TextView name=txt(sport[1],11,active?Color.WHITE:MUTED,true);LinearLayout.LayoutParams nameP=new LinearLayout.LayoutParams(-2,-2);nameP.leftMargin=dp(7);chip.addView(name,nameP);LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-2,dp(38));cp.rightMargin=dp(8);chips.addView(chip,cp);chip.setOnClickListener(v->{selectSport(sportKey);showDestination("discover");});}
   TextView resultsTitle=txt("MATCH RESULTS",10,Color.WHITE,true);LinearLayout.LayoutParams rt=new LinearLayout.LayoutParams(-1,-2);rt.topMargin=dp(20);wrap.addView(resultsTitle,rt);
   ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);content=col();pad(content,0,10,0,18);safeScrollAdd(scroll,content);wrap.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));matchesScroll=scroll;
+  View nav=((ViewGroup)page.getParent()).findViewWithTag("destination-bottom-nav");
+  if(nav!=null){
+   final int[] lastScrollY={0};final boolean[] hidden={false};
+   scroll.setOnScrollChangeListener((View v,int sx,int sy,int oldSx,int oldSy)->{
+    int delta=sy-lastScrollY[0];
+    if(sy<=dp(4)&&hidden[0]){
+     hidden[0]=false;nav.setVisibility(View.VISIBLE);nav.animate().cancel();
+     nav.animate().translationY(0f).alpha(1f).setDuration(190L).setInterpolator(new android.view.animation.PathInterpolator(.2f,0f,0f,1f)).start();
+    }else if(delta>dp(6)&&!hidden[0]){
+     hidden[0]=true;nav.animate().cancel();
+     nav.animate().translationY(nav.getHeight()+dp(24)).alpha(0f).setDuration(190L).setInterpolator(new android.view.animation.PathInterpolator(.4f,0f,1f,1f)).withEndAction(()->{if(hidden[0])nav.setVisibility(View.INVISIBLE);}).start();
+    }else if(delta< -dp(6)&&hidden[0]){
+     hidden[0]=false;nav.setVisibility(View.VISIBLE);nav.animate().cancel();
+     nav.animate().translationY(0f).alpha(1f).setDuration(190L).setInterpolator(new android.view.animation.PathInterpolator(.2f,0f,0f,1f)).start();
+    }
+    lastScrollY[0]=sy;
+   });
+  }
   Runnable refresh=()->{query=input.getText().toString().trim().toLowerCase(Locale.ROOT);refreshDiscoverResults();};
   input.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){refresh.run();}public void afterTextChanged(Editable e){}});refresh.run();
  }
@@ -881,9 +899,11 @@ public class MainActivity extends FragmentActivity {
  private void configureTeamName(TextView name){
    name.setSingleLine(true);
    name.setMaxLines(1);
-   name.setEllipsize(TextUtils.TruncateAt.END);
-   name.setHorizontallyScrolling(false);
+   name.setEllipsize(TextUtils.TruncateAt.MARQUEE);
+   name.setMarqueeRepeatLimit(-1);
+   name.setHorizontallyScrolling(true);
    name.setFocusable(false);
+   name.setSelected(true);
    name.setIncludeFontPadding(false);
    androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
      name,9,12,1,android.util.TypedValue.COMPLEX_UNIT_SP
@@ -911,7 +931,10 @@ public class MainActivity extends FragmentActivity {
   TextView leagueLabel=txt(leagueName(m).toUpperCase(Locale.ROOT),10,TEXT_PRIMARY,true);
   leagueLabel.setGravity(Gravity.CENTER);
   leagueLabel.setSingleLine(true);
-  leagueLabel.setEllipsize(TextUtils.TruncateAt.END);
+  leagueLabel.setEllipsize(TextUtils.TruncateAt.MARQUEE);
+  leagueLabel.setMarqueeRepeatLimit(-1);
+  leagueLabel.setHorizontallyScrolling(true);
+  leagueLabel.setSelected(true);
   leagueLabel.setLetterSpacing(.025f);
   FrameLayout.LayoutParams leagueP=new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER);
   meta.addView(leagueLabel,leagueP);
