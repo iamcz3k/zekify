@@ -1,9 +1,9 @@
 import sharp from "sharp";
 import { mkdir, readFile, writeFile, copyFile } from "node:fs/promises";
 
-// v3.8.9 uses the exact navyicon.png served by the official Zekify website
-// for the launcher, splash, in-app brand marks, favicon and touch icon.
+// Keep navyicon.png for the Android launcher and use navyicon2.png for all in-app branding and splash.
 const navyIcon = await readFile("assets/navyicon.png");
+const inAppIcon = await readFile("assets/navyicon2.png");
 const navyMetadata = await sharp(navyIcon).metadata();
 if (navyMetadata.format !== "png" || !navyMetadata.width || navyMetadata.width !== navyMetadata.height || navyMetadata.width < 256) {
   throw new Error("The official navyicon.png is invalid or is not a sufficiently large square PNG.");
@@ -19,7 +19,7 @@ await copyFile("assets/zekify-touch-v3.png", "public/apple-touch-icon.png");
 
 const splashDir = "android/app/src/main/res/drawable-nodpi";
 await mkdir(splashDir, { recursive: true });
-await copyFile("assets/zekify-icon-v3.png", splashDir + "/zekify_splash_logo.png");
+await copyFile("assets/navyicon2.png", splashDir + "/zekify_splash_logo.png");
 await writeFile("android/app/src/main/res/drawable/zekify_splash_background.xml", `<?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@android:color/black" />
@@ -66,4 +66,4 @@ const additions = items.map(([name, value]) => `    <item name="${name}">${value
 block = block.replace("</style>", additions + "\n</style>");
 styles = styles.slice(0, launchStart) + block + styles.slice(launchEnd);
 await writeFile(stylesPath, styles);
-console.log("Applied the official navyicon.png to the launcher, splash, in-app brand marks, favicon and touch icon.");
+console.log("Kept navyicon.png for the launcher; applied navyicon2.png to splash and in-app brand marks.");
