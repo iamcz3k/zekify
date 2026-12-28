@@ -409,17 +409,23 @@ public class MainActivity extends FragmentActivity {
 
   NativeIcon searchAction=new NativeIcon(this,"search",Color.WHITE);searchAction.setContentDescription("Search matches");searchAction.setClickable(true);searchAction.setFocusable(true);searchAction.setBackgroundColor(Color.TRANSPARENT);LinearLayout.LayoutParams searchActionP=new LinearLayout.LayoutParams(dp(28),dp(28));searchActionP.leftMargin=dp(10);header.addView(searchAction,searchActionP);searchAction.setOnClickListener(v->showDestination("discover"));
   ImageView menuAction=new ImageView(this);int menuIcon=getResources().getIdentifier("zekify_ic_home_menu","drawable",getPackageName());if(menuIcon!=0)menuAction.setImageResource(menuIcon);menuAction.setColorFilter(Color.WHITE);menuAction.setScaleType(ImageView.ScaleType.CENTER_INSIDE);menuAction.setContentDescription("Open menu");menuAction.setClickable(true);menuAction.setFocusable(true);menuAction.setBackground(ripple(0xff14171f,14));LinearLayout.LayoutParams menuP=new LinearLayout.LayoutParams(dp(42),dp(42));menuP.leftMargin=dp(3);header.addView(menuAction,menuP);menuAction.setOnClickListener(v->showDestination("profile"));
-  root.addView(header);View headerDivider=new View(this);headerDivider.setBackgroundColor(0x0affffff);root.addView(headerDivider,new LinearLayout.LayoutParams(-1,dp(1)));
-  LinearLayout sportsWrap=col();pad(sportsWrap,14,1,14,1);
-  HorizontalScrollView sportsScroll=new HorizontalScrollView(this);sportsScroll.setHorizontalScrollBarEnabled(false);sportsScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-  sportRow=row();LinearLayout.LayoutParams srp=new LinearLayout.LayoutParams(-1,dp(32));srp.topMargin=dp(1);sportsWrap.addView(sportsScroll,srp);sportsScroll.addView(sportRow);root.addView(sportsWrap);renderSports();
-  LinearLayout tabs=row();tabs.setGravity(Gravity.CENTER_VERTICAL);tabs.setBackgroundColor(Color.TRANSPARENT);pad(tabs,dp(14),0,dp(14),0);
+  root.addView(header);
+  // A single matte control surface keeps sport filters and match-state tabs visually connected.
+  LinearLayout controlsPanel=col();
+  controlsPanel.setBackground(sheetSurface(18));
+  pad(controlsPanel,8,8,8,8);
+  LinearLayout sportsWrap=col();
+  HorizontalScrollView sportsScroll=new HorizontalScrollView(this);sportsScroll.setHorizontalScrollBarEnabled(false);sportsScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);sportsScroll.setClipToPadding(false);
+  sportRow=row();sportRow.setGravity(Gravity.CENTER_VERTICAL);
+  LinearLayout.LayoutParams srp=new LinearLayout.LayoutParams(-1,dp(38));sportsWrap.addView(sportsScroll,srp);sportsScroll.addView(sportRow);controlsPanel.addView(sportsWrap);renderSports();
+  LinearLayout tabs=row();tabs.setGravity(Gravity.CENTER_VERTICAL);tabs.setBackgroundColor(Color.TRANSPARENT);pad(tabs,0,0,0,0);
   LinearLayout live=buildMatchStatusTab("live","broadcast",tab.equals("live"));LinearLayout upcoming=buildMatchStatusTab("upcoming","calendar",tab.equals("upcoming"));
-  LinearLayout.LayoutParams liveP=new LinearLayout.LayoutParams(0,dp(36),1);liveP.rightMargin=dp(10);tabs.addView(live,liveP);
-  LinearLayout.LayoutParams upcomingP=new LinearLayout.LayoutParams(0,dp(36),1);upcomingP.leftMargin=dp(2);tabs.addView(upcoming,upcomingP);
+  LinearLayout.LayoutParams liveP=new LinearLayout.LayoutParams(0,dp(38),1);liveP.rightMargin=dp(6);tabs.addView(live,liveP);
+  LinearLayout.LayoutParams upcomingP=new LinearLayout.LayoutParams(0,dp(38),1);upcomingP.leftMargin=dp(6);tabs.addView(upcoming,upcomingP);
   live.setOnClickListener(v->{if(!tab.equals("live")){tab="live";home();render();}});upcoming.setOnClickListener(v->{if(!tab.equals("upcoming")){tab="upcoming";home();render();}});
   updateMatchTabCounts();
-  LinearLayout.LayoutParams tabsP=new LinearLayout.LayoutParams(-1,dp(44));tabsP.topMargin=dp(8);tabsP.bottomMargin=dp(4);root.addView(tabs,tabsP);
+  LinearLayout.LayoutParams tabsP=new LinearLayout.LayoutParams(-1,dp(42));tabsP.topMargin=dp(7);controlsPanel.addView(tabs,tabsP);
+  LinearLayout.LayoutParams controlsP=new LinearLayout.LayoutParams(-1,-2);controlsP.leftMargin=dp(12);controlsP.rightMargin=dp(12);controlsP.topMargin=dp(7);controlsP.bottomMargin=dp(7);root.addView(controlsPanel,controlsP);
   leagueRow=null;
   ScrollView sc=new ScrollView(this);matchesScroll=sc;sc.setFillViewport(true);sc.setVerticalScrollBarEnabled(false);
   content=col();pad(content,18,5,18,136);content.setClipToPadding(false);safeScrollAdd(sc,content);
@@ -432,9 +438,9 @@ public class MainActivity extends FragmentActivity {
  }
  private LinearLayout buildMatchStatusTab(String status,String icon,boolean active){
   LinearLayout tabView=row();tabView.setGravity(Gravity.CENTER);tabView.setBackground(statusTabSurface(active));pad(tabView,8,0,8,0);
-  NativeIcon glyph=new NativeIcon(this,icon,0xFFFFFFFF);glyph.setIconColor(0xFFFFFFFF);glyph.setClickable(false);glyph.setFocusable(false);glyph.setContentDescription("live".equals(status)?"Live broadcast":"Upcoming calendar");LinearLayout.LayoutParams glyphP=new LinearLayout.LayoutParams(dp(14),dp(14));tabView.addView(glyph,glyphP);
-  TextView label=txt("live".equals(status)?"Live":"Upcoming",11,active?Color.WHITE:0xffc0c6d2,true);LinearLayout.LayoutParams labelP=new LinearLayout.LayoutParams(-2,-2);labelP.leftMargin=dp(6);tabView.addView(label,labelP);
-  TextView count=txt("0",10,active?Color.WHITE:0xffd0d5df,true);count.setGravity(Gravity.CENTER);count.setBackground(shape(active?0x2effffff:0x181c2633,12));pad(count,7,3,7,3);LinearLayout.LayoutParams countP=new LinearLayout.LayoutParams(-2,dp(22));countP.leftMargin=dp(7);tabView.addView(count,countP);
+  NativeIcon glyph=new NativeIcon(this,icon,active?ORANGE:TEXT_SECONDARY);glyph.setIconColor(active?ORANGE:TEXT_SECONDARY);glyph.setClickable(false);glyph.setFocusable(false);glyph.setContentDescription("live".equals(status)?"Live broadcast":"Upcoming calendar");LinearLayout.LayoutParams glyphP=new LinearLayout.LayoutParams(dp(14),dp(14));tabView.addView(glyph,glyphP);
+  TextView label=txt("live".equals(status)?"Live":"Upcoming",12,active?TEXT_PRIMARY:TEXT_SECONDARY,true);LinearLayout.LayoutParams labelP=new LinearLayout.LayoutParams(-2,-2);labelP.leftMargin=dp(6);tabView.addView(label,labelP);
+  TextView count=txt("0",10,active?Color.WHITE:0xffd0d5df,true);count.setGravity(Gravity.CENTER);count.setBackground(shape(active?0x2EFB7A48:0xFF17283D,12));pad(count,7,3,7,3);LinearLayout.LayoutParams countP=new LinearLayout.LayoutParams(-2,dp(22));countP.leftMargin=dp(7);tabView.addView(count,countP);
   if("live".equals(status))liveTabCount=count;else upcomingTabCount=count;
   return tabView;
  }
@@ -743,10 +749,10 @@ public class MainActivity extends FragmentActivity {
    final String key=sport[0],label=sport[1];boolean active=key.equals(selectedSport);
    LinearLayout chip=row();chip.setGravity(Gravity.CENTER_VERTICAL);chip.setBackground(chipSurface(active));pad(chip,10,0,11,0);
    LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,dp(34));p.rightMargin=dp(7);sportRow.addView(chip,p);
-   FrameLayout iconFrame=new FrameLayout(this);iconFrame.setBackground(badgeWellSurface());iconFrame.setClipToOutline(true);pad(iconFrame,2,2,2,2);
+   FrameLayout iconFrame=new FrameLayout(this);iconFrame.setBackgroundColor(Color.TRANSPARENT);iconFrame.setClipToOutline(false);pad(iconFrame,1,1,1,1);
    chip.addView(iconFrame,new LinearLayout.LayoutParams(dp(20),dp(20)));
    ImageView sportImage=new ImageView(this);sportImage.setScaleType(ImageView.ScaleType.FIT_CENTER);iconFrame.addView(sportImage,new FrameLayout.LayoutParams(-1,-1));loadSportIcon(sportImage,key);
-   TextView title=txt(label,11,active?Color.WHITE:0xffc0c6d2,active);LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-2,-2);tp.leftMargin=dp(7);chip.addView(title,tp);
+   TextView title=txt(label,12,active?TEXT_PRIMARY:TEXT_SECONDARY,active);LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-2,-2);tp.leftMargin=dp(7);chip.addView(title,tp);
    chip.setContentDescription(label);chip.setOnClickListener(v->{v.animate().scaleX(.97f).scaleY(.97f).setDuration(75).withEndAction(()->v.animate().scaleX(1f).scaleY(1f).setDuration(130).start()).start();selectSport(key);});
   }
  }
@@ -895,7 +901,7 @@ public class MainActivity extends FragmentActivity {
   // Header: competition name on the left, only contextual actions on the right.
   LinearLayout meta=row();
   meta.setGravity(Gravity.CENTER_VERTICAL);
-  TextView leagueLabel=txt(leagueName(m).toUpperCase(Locale.ROOT),9,TEXT_SECONDARY,true);
+  TextView leagueLabel=txt(leagueName(m).toUpperCase(Locale.ROOT),10,TEXT_PRIMARY,true);
   leagueLabel.setLetterSpacing(.035f);
   leagueLabel.setSingleLine(true);
   leagueLabel.setEllipsize(TextUtils.TruncateAt.END);
@@ -927,7 +933,7 @@ public class MainActivity extends FragmentActivity {
    pad(teams,0,5,0,4);
    View homeBadge=teamBadge(m,"home");
    teams.addView(homeBadge,new LinearLayout.LayoutParams(dp(teamBadgeSize),dp(teamBadgeSize)));
-   TextView home=txt(team(m,"home"),11,TEXT_PRIMARY,true);
+   TextView home=txt(team(m,"home"),13,TEXT_PRIMARY,true);
    configureTeamName(home);
    home.setSingleLine(true);
    home.setMaxLines(1);
@@ -954,7 +960,7 @@ public class MainActivity extends FragmentActivity {
     broadcastP.gravity=Gravity.CENTER;
     centre.addView(broadcast,broadcastP);
     animateLiveBroadcast(broadcast);
-    TextView centreLabel=txt("LIVE",8,LIVE_RED,true);
+    TextView centreLabel=txt("LIVE",9,LIVE_RED,true);
     centreLabel.setGravity(Gravity.CENTER);
     centreLabel.setSingleLine(true);
     centreLabel.setIncludeFontPadding(false);
@@ -970,14 +976,14 @@ public class MainActivity extends FragmentActivity {
     centreLabel.setSingleLine(true);
     centre.addView(centreLabel);
     if(upcoming){
-     TextView matchDate=txt(date,8,MUTED,false);
+     TextView matchDate=txt(date,9,TEXT_SECONDARY,false);
      matchDate.setGravity(Gravity.CENTER);
      LinearLayout.LayoutParams dateP=new LinearLayout.LayoutParams(-1,-2);
      dateP.topMargin=dp(2);
      centre.addView(matchDate,dateP);
     }
    }
-   TextView away=txt(team(m,"away"),11,TEXT_PRIMARY,true);
+   TextView away=txt(team(m,"away"),13,TEXT_PRIMARY,true);
    configureTeamName(away);
    away.setSingleLine(true);
    away.setMaxLines(1);
@@ -1021,11 +1027,11 @@ public class MainActivity extends FragmentActivity {
   LinearLayout.LayoutParams footerP=new LinearLayout.LayoutParams(-1,-2);
   footerP.topMargin=dp(3);
   card.addView(footer,footerP);
-  TextView state=txt(live?"LIVE NOW":finished?"FULL TIME":"STARTS IN",8,live?LIVE_RED:MUTED,true);
+  TextView state=txt(live?"LIVE NOW":finished?"FULL TIME":"STARTS IN",9,live?LIVE_RED:TEXT_SECONDARY,true);
   state.setLetterSpacing(.04f);
   state.setSingleLine(true);
   footer.addView(state,new LinearLayout.LayoutParams(0,-2,1f));
-  TextView timer=txt(finished?"Match finished":live?("football".equals(selectedSport)?matchElapsed(m):"LIVE"):m.optLong("date",0L)>0L?timerText(m.optLong("date",0L),false):"Kickoff TBC",9,TEXT_PRIMARY,true);
+  TextView timer=txt(finished?"Match finished":live?("football".equals(selectedSport)?matchElapsed(m):"LIVE"):m.optLong("date",0L)>0L?timerText(m.optLong("date",0L),false):"Kickoff TBC",10,TEXT_PRIMARY,true);
   timer.setGravity(Gravity.CENTER);
   timer.setSingleLine(true);
   timer.setBackground(subtleSurface(12));
