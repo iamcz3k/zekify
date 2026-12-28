@@ -93,7 +93,7 @@ public class MainActivity extends FragmentActivity {
   @Override public void onSessionResumeFailed(CastSession session,int error){castSession=null;}
   @Override public void onSessionSuspended(CastSession session,int reason){}
  }; private Dialog updatesPromptDialog; private boolean updatesPromptQueued=false;
- private final int ORANGE=Color.rgb(255,122,26),BG=Color.rgb(9,10,13),PANEL=Color.rgb(22,25,34),MUTED=Color.rgb(81,88,102),TEXT_PRIMARY=Color.rgb(248,250,252),TEXT_SECONDARY=Color.rgb(142,149,165),CARD_TOP=Color.rgb(25,28,36),CARD_BOTTOM=Color.rgb(17,19,24),CARD_BORDER=Color.rgb(45,50,64),LIVE_RED=Color.rgb(255,59,92);
+ private final int ORANGE=Color.rgb(251,122,72),BG=Color.rgb(9,14,23),PANEL=Color.rgb(14,23,38),MUTED=Color.rgb(130,146,168),TEXT_PRIMARY=Color.rgb(237,242,250),TEXT_SECONDARY=Color.rgb(178,192,210),CARD_TOP=Color.rgb(19,31,48),CARD_BOTTOM=Color.rgb(14,23,38),CARD_BORDER=Color.rgb(38,56,79),LIVE_RED=Color.rgb(229,61,74);
  private String destination="home",settingsReturnDestination="profile",detailTab="overview";
  private String matchReturnDestination="home";
  private View pendingMotionOrigin;
@@ -347,40 +347,13 @@ public class MainActivity extends FragmentActivity {
  private GradientDrawable shape(int c,int r){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(Math.max(r,14)));d.setStroke(dp(1),Color.argb(c==Color.TRANSPARENT?12:28,255,255,255));return d;}
  private Drawable ripple(int c,int r){return new RippleDrawable(android.content.res.ColorStateList.valueOf(0x26ffffff),shape(c,r),null);}
  private GradientDrawable solarEmber(int radius){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{Color.rgb(255,94,0),Color.rgb(255,145,0)});d.setCornerRadius(dp(radius));return d;}
-  private Drawable headerSurface(){return new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff12151e,BG});}
- private GradientDrawable chipSurface(boolean active){
-  GradientDrawable d;
-  if(active){
-   d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xffff7a24,0xffd94d12});
-   d.setStroke(dp(1),0x66ffb27a);
-  }else{
-   d=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff202532,0xff12151d});
-   d.setStroke(dp(1),0x1affffff);
-  }
-  d.setCornerRadius(dp(18));return d;
- }
- private Drawable statusTabSurface(boolean active){
-  GradientDrawable d=active
-   ?new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xffff8736,0xffd94d12})
-   :new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff20242e,0xff12151b});
-  d.setCornerRadius(dp(22));d.setStroke(dp(1),active?0x66ffb27a:0x22ffffff);return d;
- }
- private Drawable badgeWellSurface(){
-  GradientDrawable base=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0x1affffff,0x08ffffff});
-  base.setCornerRadius(dp(12));base.setStroke(dp(1),0x14ffffff);
-  GradientDrawable halo=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0x18ff8736,0x00ff8736});halo.setGradientType(GradientDrawable.RADIAL_GRADIENT);halo.setGradientRadius(dp(28));halo.setGradientCenter(.5f,.32f);halo.setCornerRadius(dp(12));
-  GradientDrawable rim=new GradientDrawable();rim.setColor(Color.TRANSPARENT);rim.setCornerRadius(dp(12));rim.setStroke(dp(1),0x14ffffff);
-  return new android.graphics.drawable.LayerDrawable(new Drawable[]{base,halo,rim});
- }
- private Drawable matchCardSurface(boolean live){
-  GradientDrawable base=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff202632,0xff11151c});
-  base.setCornerRadius(dp(16));base.setStroke(dp(1),0x332d3544);
-  GradientDrawable glow=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{live?0x16ff8736:0x0aff8736,0x00ff8736});glow.setGradientType(GradientDrawable.RADIAL_GRADIENT);glow.setGradientRadius(dp(210));glow.setGradientCenter(.12f,.08f);glow.setCornerRadius(dp(16));
-  GradientDrawable rim=new GradientDrawable();rim.setColor(Color.TRANSPARENT);rim.setCornerRadius(dp(16));rim.setStroke(dp(1),live?0x26ff8736:0x12ffffff);
-  return new android.graphics.drawable.LayerDrawable(new Drawable[]{base,glow,rim});
- }
- private GradientDrawable sheetSurface(int radius){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff1a1e29,0xff161922});d.setCornerRadius(dp(radius));d.setStroke(dp(1),0x332d3240);return d;}
- private GradientDrawable subtleSurface(int radius){GradientDrawable d=new GradientDrawable();d.setColor(0xff14171f);d.setCornerRadius(dp(radius));d.setStroke(dp(1),0x1a2d3240);return d;}
+  private Drawable headerSurface(){GradientDrawable d=new GradientDrawable();d.setColor(PANEL);return d;}
+ private GradientDrawable chipSurface(boolean active){GradientDrawable d=new GradientDrawable();d.setColor(active?0x2EFB7A48:0xFF111F31);d.setCornerRadius(dp(18));d.setStroke(dp(1),active?0x66FB7A48:0xFF26384F);return d;}
+ private Drawable statusTabSurface(boolean active){GradientDrawable d=new GradientDrawable();d.setColor(active?0x2EFB7A48:0xFF111F31);d.setCornerRadius(dp(22));d.setStroke(dp(1),active?0x66FB7A48:0xFF26384F);return d;}
+ private Drawable badgeWellSurface(){GradientDrawable d=new GradientDrawable();d.setColor(0xFF14243A);d.setCornerRadius(dp(10));d.setStroke(dp(1),0xFF26384F);return d;}
+ private Drawable matchCardSurface(boolean live){GradientDrawable d=new GradientDrawable();d.setColor(0xFF131F30);d.setCornerRadius(dp(16));d.setStroke(dp(1),live?0x553C668C:0xFF26384F);return d;}
+ private GradientDrawable sheetSurface(int radius){GradientDrawable d=new GradientDrawable();d.setColor(0xFF111F31);d.setCornerRadius(dp(radius));d.setStroke(dp(1),0xFF26384F);return d;}
+ private GradientDrawable subtleSurface(int radius){GradientDrawable d=new GradientDrawable();d.setColor(0xFF101B2A);d.setCornerRadius(dp(radius));d.setStroke(dp(1),0xFF21334A);return d;}
  private TextView txt(String s,int z,int c,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(c);t.setTypeface(Typeface.create("sans-serif",bold?Typeface.BOLD:Typeface.NORMAL));t.setIncludeFontPadding(true);t.setTextIsSelectable(false);return t;}
  private LinearLayout row(){LinearLayout x=new LinearLayout(this);x.setGravity(Gravity.CENTER_VERTICAL);return x;}
  private LinearLayout col(){LinearLayout x=new LinearLayout(this);x.setOrientation(1);return x;}
@@ -415,7 +388,7 @@ public class MainActivity extends FragmentActivity {
   if(screen.getParent() instanceof ViewGroup)((ViewGroup)screen.getParent()).removeView(screen);
   screen.setBackgroundColor(BG);applyStatusBarInset(screen,systemTopInset);
   boolean animate=outgoing!=null&&!reduce;
-  long duration=animate?180L:100L;
+  long duration=animate?240L:100L;
   screen.setAlpha(animate ? 0.18f : 1f);
   motionHost.addView(screen,new FrameLayout.LayoutParams(-1,-1));
   androidx.core.view.ViewCompat.requestApplyInsets(motionHost);updateBottomNavigationInsets(motionHost);
@@ -459,7 +432,7 @@ public class MainActivity extends FragmentActivity {
  }
  private LinearLayout buildMatchStatusTab(String status,String icon,boolean active){
   LinearLayout tabView=row();tabView.setGravity(Gravity.CENTER);tabView.setBackground(statusTabSurface(active));pad(tabView,8,0,8,0);
-  NativeIcon glyph=new NativeIcon(this,icon,0xFFFFFFFF);glyph.setIconColor(0xFFFFFFFF);glyph.setClickable(false);glyph.setFocusable(false);glyph.setContentDescription("live".equals(status)?"Live broadcast":"Upcoming calendar");LinearLayout.LayoutParams glyphP=new LinearLayout.LayoutParams(dp(12),dp(12));glyphP.width=dp(16);glyphP.height=dp(16);tabView.addView(glyph,glyphP);
+  NativeIcon glyph=new NativeIcon(this,icon,0xFFFFFFFF);glyph.setIconColor(0xFFFFFFFF);glyph.setClickable(false);glyph.setFocusable(false);glyph.setContentDescription("live".equals(status)?"Live broadcast":"Upcoming calendar");LinearLayout.LayoutParams glyphP=new LinearLayout.LayoutParams(dp(14),dp(14));tabView.addView(glyph,glyphP);
   TextView label=txt("live".equals(status)?"Live":"Upcoming",11,active?Color.WHITE:0xffc0c6d2,true);LinearLayout.LayoutParams labelP=new LinearLayout.LayoutParams(-2,-2);labelP.leftMargin=dp(6);tabView.addView(label,labelP);
   TextView count=txt("0",10,active?Color.WHITE:0xffd0d5df,true);count.setGravity(Gravity.CENTER);count.setBackground(shape(active?0x2effffff:0x181c2633,12));pad(count,7,3,7,3);LinearLayout.LayoutParams countP=new LinearLayout.LayoutParams(-2,dp(22));countP.leftMargin=dp(7);tabView.addView(count,countP);
   if("live".equals(status))liveTabCount=count;else upcomingTabCount=count;
@@ -473,12 +446,12 @@ public class MainActivity extends FragmentActivity {
  }
  private View buildBottomNavigation(String active){
     LinearLayout bar=col();bar.setTag("zekify-bottom-navigation");android.graphics.drawable.GradientDrawable glass=new android.graphics.drawable.GradientDrawable();
-    glass.setColors(new int[]{0xE014171F,0xE014171F,0xE014171F});glass.setOrientation(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM);glass.setCornerRadius(dp(30));glass.setStroke(dp(1),0x1fffffff);
+    glass.setColor(0xF20E1726);glass.setCornerRadius(dp(22));glass.setStroke(dp(1),0xFF26384F);
     bar.setBackground(glass);bar.setElevation(dp(12));bar.setClipToOutline(true);pad(bar,5,4,5,4);
     LinearLayout items=row();items.setGravity(Gravity.CENTER);bar.addView(items,new LinearLayout.LayoutParams(-1,dp(62)));
     String[][] destinations={{"home","Home","home"},{"discover","Discover","compass"},{"schedule","Schedule","calendar"},{"livescore","LiveScore","activity"}};
     for(String[] item:destinations){boolean selectedTab=item[0].equals(active);LinearLayout cell=col();cell.setGravity(Gravity.CENTER);
-     cell.setBackground(ripple(selectedTab?0x1fff7a1a:Color.TRANSPARENT,24));pad(cell,dp(2),dp(2),dp(2),dp(1));if(selectedTab){cell.setAlpha(.72f);cell.setScaleX(.94f);cell.setScaleY(.94f);cell.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(240L).setInterpolator(new android.view.animation.PathInterpolator(.2f,0f,0f,1f)).start();}
+     cell.setBackground(ripple(selectedTab?0x2EFB7A48:Color.TRANSPARENT,20));pad(cell,dp(2),dp(2),dp(2),dp(1));if(selectedTab){cell.setAlpha(.72f);cell.animate().alpha(1f).setDuration(220L).setInterpolator(new android.view.animation.PathInterpolator(.2f,0f,0f,1f)).start();}
      if("livescore".equals(item[0])){ImageView liveMark=new ImageView(this);liveMark.setScaleType(ImageView.ScaleType.FIT_CENTER);cell.addView(liveMark,new LinearLayout.LayoutParams(dp(21),dp(21)));loadLiveScoreMark(liveMark);}
      else{NativeIcon glyph=new NativeIcon(this,item[2],selectedTab?ORANGE:TEXT_SECONDARY);glyph.setClickable(false);cell.addView(glyph,new LinearLayout.LayoutParams(dp(21),dp(21)));}
      if(selectedTab){TextView label=txt(item[1],9,Color.WHITE,true);label.setGravity(Gravity.CENTER);label.setMaxLines(1);label.setIncludeFontPadding(false);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(3);cell.addView(label,lp);}
@@ -921,20 +894,13 @@ public class MainActivity extends FragmentActivity {
 
   FrameLayout meta=new FrameLayout(this);
   meta.setMinimumHeight(dp(22));
-  LinearLayout leagueHeader=row();
-  leagueHeader.setGravity(Gravity.CENTER);
-  FrameLayout leagueLogo=eventBadge(m);
-  LinearLayout.LayoutParams logoP=new LinearLayout.LayoutParams(dp(18),dp(18));
-  logoP.rightMargin=dp(5);
-  leagueHeader.addView(leagueLogo,logoP);
-  TextView leagueLabel=txt(leagueName(m).toUpperCase(Locale.ROOT),8,Color.WHITE,true);
-  leagueLabel.setLetterSpacing(.07f);
+  TextView leagueLabel=txt(leagueName(m).toUpperCase(Locale.ROOT),8,TEXT_SECONDARY,true);
+  leagueLabel.setLetterSpacing(.045f);
   leagueLabel.setGravity(Gravity.CENTER_VERTICAL);
   leagueLabel.setSingleLine(true);
   leagueLabel.setEllipsize(TextUtils.TruncateAt.END);
-  leagueHeader.addView(leagueLabel,new LinearLayout.LayoutParams(-2,-2));
-  FrameLayout.LayoutParams leagueHeaderP=new FrameLayout.LayoutParams(-2,-1,Gravity.CENTER);
-  meta.addView(leagueHeader,leagueHeaderP);
+  FrameLayout.LayoutParams leagueHeaderP=new FrameLayout.LayoutParams(-1,-1,Gravity.LEFT|Gravity.CENTER_VERTICAL);
+  meta.addView(leagueLabel,leagueHeaderP);
 
   LinearLayout metaActions=row();
   metaActions.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);
