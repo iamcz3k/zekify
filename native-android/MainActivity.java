@@ -879,8 +879,15 @@ public class MainActivity extends FragmentActivity {
    }
  
  private void configureTeamName(TextView name){
-   name.setSingleLine(true);name.setMaxLines(1);name.setEllipsize(TextUtils.TruncateAt.MARQUEE);
-   name.setMarqueeRepeatLimit(-1);name.setSelected(true);name.setHorizontallyScrolling(true);name.setFocusable(true);
+   name.setSingleLine(true);
+   name.setMaxLines(1);
+   name.setEllipsize(TextUtils.TruncateAt.END);
+   name.setHorizontallyScrolling(false);
+   name.setFocusable(false);
+   name.setIncludeFontPadding(false);
+   androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+     name,9,12,1,android.util.TypedValue.COMPLEX_UNIT_SP
+   );
   }
   private View matchCard(JSONObject m){return matchCard(m,false);}
  private View matchCard(JSONObject m,boolean featured){
@@ -933,7 +940,7 @@ public class MainActivity extends FragmentActivity {
    pad(teams,0,5,0,4);
    View homeBadge=teamBadge(m,"home");
    teams.addView(homeBadge,new LinearLayout.LayoutParams(dp(teamBadgeSize),dp(teamBadgeSize)));
-   TextView home=txt(team(m,"home"),13,TEXT_PRIMARY,true);
+   TextView home=txt(team(m,"home"),12,TEXT_PRIMARY,true);
    configureTeamName(home);
    home.setSingleLine(true);
    home.setMaxLines(1);
@@ -983,7 +990,7 @@ public class MainActivity extends FragmentActivity {
      centre.addView(matchDate,dateP);
     }
    }
-   TextView away=txt(team(m,"away"),13,TEXT_PRIMARY,true);
+   TextView away=txt(team(m,"away"),12,TEXT_PRIMARY,true);
    configureTeamName(away);
    away.setSingleLine(true);
    away.setMaxLines(1);
