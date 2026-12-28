@@ -505,9 +505,9 @@ public class MainActivity extends FragmentActivity {
   content.removeAllViews();int n=0;
   for(JSONObject match:matches){if(match==null)continue;String hay=(matchTitle(match)+" "+leagueName(match)+" "+team(match,"home")+" "+team(match,"away")).toLowerCase(Locale.ROOT);if(query.isEmpty()||hay.contains(query)){content.addView(matchCard(match));if(++n>=60)break;}}
   if(n==0){
-   LinearLayout empty=col();empty.setGravity(Gravity.CENTER_HORIZONTAL);empty.setBackground(shape(0xff141414,22));pad(empty,18,24,18,24);LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(-1,-2);ep.topMargin=dp(8);content.addView(empty,ep);
+   LinearLayout empty=col();empty.setGravity(Gravity.CENTER_HORIZONTAL);empty.setBackground(subtleSurface(22));pad(empty,18,24,18,24);LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(-1,-2);ep.topMargin=dp(8);content.addView(empty,ep);
    if(matches.isEmpty()&&matchesLoading.get()){content.removeView(empty);addMatchSkeletons();}
-   else{TextView title=txt(matchesError.isEmpty()?"No "+sportLabel().toLowerCase(Locale.ROOT)+" matches found":"Could not load "+sportLabel().toLowerCase(Locale.ROOT)+" matches",14,Color.WHITE,true);title.setGravity(Gravity.CENTER);empty.addView(title);TextView note=txt(matchesError.isEmpty()?(query.isEmpty()?"There are no available events right now.":"Try another team or competition."):matchesError,11,MUTED,false);note.setGravity(Gravity.CENTER);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2);np.topMargin=dp(7);empty.addView(note,np);TextView retry=txt("Refresh matches",12,Color.WHITE,true);retry.setGravity(Gravity.CENTER);retry.setBackground(shape(0xff302016,16));pad(retry,16,12,16,12);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-2,-2);rp.topMargin=dp(16);empty.addView(retry,rp);retry.setOnClickListener(v->load());}
+   else{TextView title=txt(matchesError.isEmpty()?"No "+sportLabel().toLowerCase(Locale.ROOT)+" matches found":"Could not load "+sportLabel().toLowerCase(Locale.ROOT)+" matches",14,Color.WHITE,true);title.setGravity(Gravity.CENTER);empty.addView(title);TextView note=txt(matchesError.isEmpty()?(query.isEmpty()?"There are no available events right now.":"Try another team or competition."):matchesError,11,MUTED,false);note.setGravity(Gravity.CENTER);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2);np.topMargin=dp(7);empty.addView(note,np);TextView retry=txt("Refresh matches",12,Color.WHITE,true);retry.setGravity(Gravity.CENTER);retry.setBackground(chipSurface(true));pad(retry,16,12,16,12);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-2,-2);rp.topMargin=dp(16);empty.addView(retry,rp);retry.setOnClickListener(v->load());}
   }
   if(matchesScroll!=null)matchesScroll.post(this::loadVisibleBadges);
  }
@@ -518,7 +518,7 @@ public class MainActivity extends FragmentActivity {
   Set<String> ids=getScheduledIds();JSONObject records=getScheduledRecords();int count=0;
   for(JSONObject current:matches){String id=current.optString("id");if(ids.contains(id))try{records.put(id,current);}catch(Exception ignored){}}
   for(String id:new HashSet<>(ids)){JSONObject match=records.optJSONObject(id);if(match==null||matchHasStarted(match))continue;list.addView(matchCard(match));count++;}
-  if(count==0){LinearLayout empty=col();empty.setGravity(Gravity.CENTER);empty.setBackground(shape(0xff151515,24));pad(empty,22,28,22,28);LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(-1,-2);ep.topMargin=dp(12);list.addView(empty,ep);empty.addView(new NativeIcon(this,"calendar",ORANGE),new LinearLayout.LayoutParams(dp(34),dp(34)));TextView title=txt("Nothing scheduled yet",16,Color.WHITE,true);title.setGravity(Gravity.CENTER);LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-1,-2);tp.topMargin=dp(12);empty.addView(title,tp);TextView note=txt("Tap the reminder bell on an upcoming match to keep it here.",11,MUTED,false);note.setGravity(Gravity.CENTER);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2);np.topMargin=dp(5);empty.addView(note,np);}
+  if(count==0){LinearLayout empty=col();empty.setGravity(Gravity.CENTER);empty.setBackground(subtleSurface(24));pad(empty,22,28,22,28);LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(-1,-2);ep.topMargin=dp(12);list.addView(empty,ep);empty.addView(new NativeIcon(this,"calendar",ORANGE),new LinearLayout.LayoutParams(dp(34),dp(34)));TextView title=txt("Nothing scheduled yet",16,Color.WHITE,true);title.setGravity(Gravity.CENTER);LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-1,-2);tp.topMargin=dp(12);empty.addView(title,tp);TextView note=txt("Tap the reminder bell on an upcoming match to keep it here.",11,MUTED,false);note.setGravity(Gravity.CENTER);LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2);np.topMargin=dp(5);empty.addView(note,np);}
  }
  private void renderProfilePage(FrameLayout page){
   LinearLayout wrap=col();pad(wrap,18,4,18,18);
@@ -781,7 +781,7 @@ public class MainActivity extends FragmentActivity {
  private String leagueName(JSONObject m){String s=firstNonEmpty(m,"league","competitionName","competition_name","tournamentName","tournament_name");JSONObject c=m==null?null:m.optJSONObject("competition");if(s.isEmpty())s=firstNonEmpty(c,"name","title","displayName");if(s.isEmpty()){JSONObject l=m==null?null:m.optJSONObject("leagueData");s=firstNonEmpty(l,"name","title","displayName","league");}return s.trim().isEmpty()?"Other competitions":s.trim();}
  private void renderLeagues(){
   if(leagueRow==null)return;leagueRow.removeAllViews();LinkedHashSet<String> ls=new LinkedHashSet<>();ls.add("All");for(JSONObject m:matches)ls.add(leagueName(m));
-  for(String value:ls){final String item=value;boolean active=item.equals(league);TextView chip=txt(item,10,active?Color.WHITE:0xffb7b7b7,true);chip.setGravity(Gravity.CENTER);chip.setBackground(shape(active?0xff302016:0xff121212,22));pad(chip,13,0,13,0);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,dp(34));p.rightMargin=dp(7);leagueRow.addView(chip,p);chip.setOnClickListener(v->{league=item;renderLeagues();render();});}
+  for(String value:ls){final String item=value;boolean active=item.equals(league);TextView chip=txt(item,10,active?Color.WHITE:0xffb7b7b7,true);chip.setGravity(Gravity.CENTER);chip.setBackground(chipSurface(active));pad(chip,13,0,13,0);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,dp(34));p.rightMargin=dp(7);leagueRow.addView(chip,p);chip.setOnClickListener(v->{league=item;renderLeagues();render();});}
  }
   private void render(){
    try{renderContent();}
@@ -911,7 +911,7 @@ public class MainActivity extends FragmentActivity {
    metaActions.addView(hot);
   }else if(featured){
    TextView popular=txt("POPULAR",7,Color.WHITE,true);
-   popular.setBackground(shape(0xff252016,30));
+   popular.setBackground(chipSurface(true));
    pad(popular,8,3,8,3);
    metaActions.addView(popular);
   }
@@ -1509,7 +1509,7 @@ public class MainActivity extends FragmentActivity {
  private void renderSourceChoices(JSONArray sources){
   if(sourceList==null)return;sourceList.removeAllViews();if(sources==null||sources.length()==0)return;
   TextView heading=txt("CHOOSE A STREAM SOURCE",10,MUTED,true);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.bottomMargin=dp(8);sourceList.addView(heading,hp);
-  for(int i=0;i<sources.length();i++){final int index=i;JSONObject s=sources.optJSONObject(i);if(s==null)continue;boolean active=i==selectedSourceIndex;LinearLayout item=row();item.setBackground(shape(active?0xff302016:PANEL,13));pad(item,13,11,13,11);LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,dp(60));ip.bottomMargin=dp(7);sourceList.addView(item,ip);
+  for(int i=0;i<sources.length();i++){final int index=i;JSONObject s=sources.optJSONObject(i);if(s==null)continue;boolean active=i==selectedSourceIndex;LinearLayout item=row();item.setBackground(active?chipSurface(true):sheetSurface(13));pad(item,13,11,13,11);LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,dp(60));ip.bottomMargin=dp(7);sourceList.addView(item,ip);
    TextView radio=txt(active?"●":"○",18,Color.WHITE,true);item.addView(radio,new LinearLayout.LayoutParams(dp(22),-2));LinearLayout info=col();LinearLayout.LayoutParams inf=new LinearLayout.LayoutParams(0,-2,1);inf.leftMargin=dp(10);item.addView(info,inf);
    info.addView(txt(s.optString("source","Source "+(i+1)),13,Color.WHITE,true));String meta=s.optString("language","");if(s.optBoolean("hd"))meta+=(meta.isEmpty()?"":"  ·  ")+"HD";if(meta.isEmpty())meta="Stream "+(i+1);TextView sub=txt(meta,10,MUTED,false);LinearLayout.LayoutParams subp=new LinearLayout.LayoutParams(-1,-2);subp.topMargin=dp(3);info.addView(sub,subp);
    if(active)item.addView(txt("SELECTED",9,Color.WHITE,true));item.setOnClickListener(v->{selectedSourceIndex=index;renderSourceChoices(sources);if(matchPreview!=null){String previewUrl=firstNonEmpty(s,"streamUrl","mediaUrl","url","embedUrl");if(previewUrl.startsWith("/"))previewUrl=API+previewUrl;if(!previewUrl.isEmpty())matchPreview.loadUrl(previewUrl);}});
