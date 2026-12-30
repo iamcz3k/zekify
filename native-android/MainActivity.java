@@ -372,15 +372,18 @@ public class MainActivity extends FragmentActivity {
   }
   @Override protected void onSizeChanged(int w,int h,int oldw,int oldh){
    super.onSizeChanged(w,h,oldw,oldh);
-   if(w>0&&h>0)borderGradient=new LinearGradient(0f,0f,w,h,
-     new int[]{0x00FB7A48,0x66A84F32,0xFFFB7A48,0x88C65D36,0x00FB7A48},
-     new float[]{0f,.22f,.5f,.76f,1f},Shader.TileMode.CLAMP);
+   if(w>0&&h>0)borderGradient=new SweepGradient(w/2f,h/2f,
+     new int[]{0x88FB7A48,0xCCFB7A48,0xFFFF9A62,0xCCFB7A48,0x88C65D36,0x88FB7A48},
+     new float[]{0f,.18f,.36f,.54f,.78f,1f});;
   }
   @Override protected void onDraw(Canvas canvas){
    super.onDraw(canvas);
    float half=borderWidth/2f;
    cardRect.set(half,half,Math.max(half,getWidth()-half),Math.max(half,getHeight()-half));
    canvas.drawRoundRect(cardRect,cornerRadius,cornerRadius,fillPaint);
+   borderPaint.setShader(null);
+   borderPaint.setColor(0x665A392F);
+   canvas.drawRoundRect(cardRect,cornerRadius,cornerRadius,borderPaint);
    if(borderGradient!=null){
     gradientMatrix.setRotate(gradientPhase,getWidth()/2f,getHeight()/2f);
     borderGradient.setLocalMatrix(gradientMatrix);
@@ -388,7 +391,7 @@ public class MainActivity extends FragmentActivity {
     borderPaint.setShader(borderGradient);
     canvas.drawRoundRect(cardRect,cornerRadius,cornerRadius,glowPaint);
     canvas.drawRoundRect(cardRect,cornerRadius,cornerRadius,borderPaint);
-   }
+   }   }
   }
   private void startBorderAnimation(){
    if(borderAnimator!=null&&borderAnimator.isRunning())return;
@@ -499,7 +502,7 @@ public class MainActivity extends FragmentActivity {
    liveGlyph.addView(glyph,new FrameLayout.LayoutParams(dp(16),dp(16),Gravity.CENTER));
    LinearLayout.LayoutParams glyphP=new LinearLayout.LayoutParams(dp(22),dp(22));
    tabView.addView(liveGlyph,glyphP);
-   animateLiveBroadcast(liveGlyph);
+   /* static live-tab icon */
   }else{
    LinearLayout.LayoutParams glyphP=new LinearLayout.LayoutParams(dp(14),dp(14));
    tabView.addView(glyph,glyphP);
@@ -1032,13 +1035,12 @@ public class MainActivity extends FragmentActivity {
    LinearLayout.LayoutParams centreP=new LinearLayout.LayoutParams(dp(centreWidth),dp(40));
    teams.addView(centre,centreP);
    if(live){
-    LinearLayout liveStatus=row();liveStatus.setGravity(Gravity.CENTER);liveStatus.setClipChildren(false);liveStatus.setClipToPadding(false);
+    LinearLayout liveStatus=col();liveStatus.setGravity(Gravity.CENTER);liveStatus.setClipChildren(false);liveStatus.setClipToPadding(false);
     NativeIcon broadcast=new NativeIcon(this,"broadcast",LIVE_RED);broadcast.setClickable(false);broadcast.setFocusable(false);broadcast.setContentDescription("Live broadcast");
     liveStatus.addView(broadcast,new LinearLayout.LayoutParams(dp(16),dp(16)));
-    animateLiveBroadcast(broadcast);
     TextView centreLabel=txt("LIVE",9,LIVE_RED,true);centreLabel.setGravity(Gravity.CENTER);centreLabel.setSingleLine(true);centreLabel.setIncludeFontPadding(false);
-    LinearLayout.LayoutParams liveTextP=new LinearLayout.LayoutParams(-2,-2);liveTextP.leftMargin=dp(3);liveStatus.addView(centreLabel,liveTextP);
-    LinearLayout.LayoutParams liveLabelP=new LinearLayout.LayoutParams(-1,-2);liveLabelP.topMargin=dp(2);centre.addView(liveStatus,liveLabelP);
+    LinearLayout.LayoutParams liveTextP=new LinearLayout.LayoutParams(-2,-2);liveTextP.topMargin=dp(1);liveStatus.addView(centreLabel,liveTextP);
+    LinearLayout.LayoutParams liveLabelP=new LinearLayout.LayoutParams(-1,-1);centre.addView(liveStatus,liveLabelP);
    }else{
     long kickoff=m.optLong("date",0L);
     String time=kickoff>0?new java.text.SimpleDateFormat("h:mm a",Locale.getDefault()).format(new Date(kickoff)):"TBC";
@@ -1114,23 +1116,6 @@ public class MainActivity extends FragmentActivity {
   return card;
  }
 
- private void animateLiveBroadcast(View icon){
-  if(icon==null)return;
-  icon.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
-   private android.animation.ObjectAnimator pulse;
-   private void startPulse(){
-    if(pulse!=null)pulse.cancel();
-    android.animation.PropertyValuesHolder scaleX=android.animation.PropertyValuesHolder.ofFloat(View.SCALE_X,1f,1.08f,1f);
-    android.animation.PropertyValuesHolder scaleY=android.animation.PropertyValuesHolder.ofFloat(View.SCALE_Y,1f,1.08f,1f);
-    android.animation.PropertyValuesHolder alpha=android.animation.PropertyValuesHolder.ofFloat(View.ALPHA,1f,.82f,1f);
-    pulse=android.animation.ObjectAnimator.ofPropertyValuesHolder(icon,scaleX,scaleY,alpha);
-    pulse.setDuration(3000L);pulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);pulse.setRepeatMode(android.animation.ValueAnimator.RESTART);
-    pulse.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());pulse.start();
-   }
-   @Override public void onViewAttachedToWindow(View view){startPulse();}
-   @Override public void onViewDetachedFromWindow(View view){if(pulse!=null){pulse.cancel();pulse=null;}view.setScaleX(1f);view.setScaleY(1f);view.setAlpha(1f);}
-  });
- }
  private long liveStartMillis(JSONObject match){
    if(match==null)return 0L;
    String[] keys={"actualStart","actual_start","startedAt","started_at","startTime","start_time","liveStartedAt","live_started_at","periodStart","period_start","elapsedStart","elapsed_start"};
@@ -1857,14 +1842,13 @@ public class MainActivity extends FragmentActivity {
    switch(name){
     case "telegram":paint.setStyle(Paint.Style.FILL);paint.setColor(0xff229ED9);canvas.drawCircle(12,12,11,paint);paint.setColor(Color.WHITE);Path telegramPlane=new Path();telegramPlane.moveTo(4.2f,11.1f);telegramPlane.lineTo(19.8f,5.3f);telegramPlane.quadTo(20.8f,5f,20.2f,7f);telegramPlane.lineTo(17.5f,18.3f);telegramPlane.quadTo(17.1f,19.5f,16f,18.8f);telegramPlane.lineTo(11.9f,15.6f);telegramPlane.lineTo(9.7f,17.7f);telegramPlane.lineTo(9.8f,13.9f);telegramPlane.lineTo(17.1f,8.2f);telegramPlane.lineTo(8.3f,12.5f);telegramPlane.close();canvas.drawPath(telegramPlane,paint);break;
     case "broadcast":
-     canvas.drawCircle(12,12,1.8f,paint);
-     canvas.drawArc(7.2f,7.2f,16.8f,16.8f,-58,116,false,paint);
-     canvas.drawArc(7.2f,7.2f,16.8f,16.8f,122,116,false,paint);
-     canvas.drawArc(4.2f,4.2f,19.8f,19.8f,-58,116,false,paint);
-     canvas.drawArc(4.2f,4.2f,19.8f,19.8f,122,116,false,paint);
-     canvas.drawArc(1f,1f,23f,23f,-58,116,false,paint);
-     canvas.drawArc(1f,1f,23f,23f,122,116,false,paint);
-     break;
+     // Figma-generated broadcast geometry, drawn natively at any requested tint.
+     paint.setStyle(Paint.Style.FILL);canvas.drawCircle(12f,12f,2f,paint);paint.setStyle(Paint.Style.STROKE);
+     p.moveTo(8.464f,8.464f);p.cubicTo(7.99957f,8.92831f,7.63115f,9.47956f,7.3798f,10.0863f);p.cubicTo(7.12844f,10.693f,6.99907f,11.3433f,6.99907f,12f);p.cubicTo(6.99907f,12.6567f,7.12844f,13.307f,7.3798f,13.9137f);p.cubicTo(7.63115f,14.5204f,7.99957f,15.0717f,8.464f,15.536f);
+     p.moveTo(15.536f,8.464f);p.cubicTo(16.0004f,8.92831f,16.3688f,9.47956f,16.6202f,10.0863f);p.cubicTo(16.8716f,10.693f,17.0009f,11.3433f,17.0009f,12f);p.cubicTo(17.0009f,12.6567f,16.8716f,13.307f,16.6202f,13.9137f);p.cubicTo(16.3688f,14.5204f,16.0004f,15.0717f,15.536f,15.536f);
+     p.moveTo(5.636f,5.636f);p.cubicTo(4.80026f,6.47173f,4.13732f,7.46389f,3.68502f,8.55582f);p.cubicTo(3.23272f,9.64776f,2.99992f,10.8181f,2.99992f,12f);p.cubicTo(2.99992f,13.1819f,3.23272f,14.3522f,3.68502f,15.4442f);p.cubicTo(4.13732f,16.5361f,4.80026f,17.5283f,5.636f,18.364f);
+     p.moveTo(18.364f,5.636f);p.cubicTo(19.1997f,6.47173f,19.8627f,7.46389f,20.315f,8.55582f);p.cubicTo(20.7673f,9.64776f,21.0001f,10.8181f,21.0001f,12f);p.cubicTo(21.0001f,13.1819f,20.7673f,14.3522f,20.315f,15.4442f);p.cubicTo(19.8627f,16.5361f,19.1997f,17.5283f,18.364f,18.364f);
+     canvas.drawPath(p,paint);break;
      case "heart":case "heart-filled":p.moveTo(12,21);p.cubicTo(10,19,3,13,3,8);p.cubicTo(3,3,9,2,12,7);p.cubicTo(15,2,21,3,21,8);p.cubicTo(21,13,14,19,12,21);p.close();if(name.equals("heart-filled")){paint.setStyle(Paint.Style.FILL);canvas.drawPath(p,paint);paint.setStyle(Paint.Style.STROKE);}else canvas.drawPath(p,paint);break;
     case "home":p.moveTo(3,11);p.lineTo(12,4);p.lineTo(21,11);p.moveTo(5,10);p.lineTo(5,20);p.lineTo(19,20);p.lineTo(19,10);p.moveTo(10,20);p.lineTo(10,14);p.lineTo(14,14);p.lineTo(14,20);canvas.drawPath(p,paint);break;
     case "compass":canvas.drawCircle(12,12,9,paint);p.moveTo(15.5f,8.5f);p.lineTo(13,13);p.lineTo(8.5f,15.5f);p.lineTo(11,11);p.close();canvas.drawPath(p,paint);break;
