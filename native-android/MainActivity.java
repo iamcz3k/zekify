@@ -531,7 +531,7 @@ public class MainActivity extends FragmentActivity {
     String[][] destinations={{"home","Home","home"},{"schedule","Schedule","calendar"},{"livescore","LiveScore","activity"}};
     for(String[] item:destinations){
      boolean selectedTab=item[0].equals(active);
-     LinearLayout cell=row();cell.setGravity(Gravity.CENTER);cell.setOrientation(HORIZONTAL);
+     LinearLayout cell=row();cell.setGravity(Gravity.CENTER);cell.setOrientation(LinearLayout.HORIZONTAL);
      GradientDrawable selectedSurface=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xFF172538,0xFF101A29});
      selectedSurface.setCornerRadius(dp(28));selectedSurface.setStroke(dp(1),0x99FB7A48);
      if(selectedTab){cell.setBackground(ripple(0xFF172538,28));cell.setBackground(selectedSurface);cell.setElevation(dp(2));}
