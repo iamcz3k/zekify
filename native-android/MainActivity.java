@@ -528,7 +528,7 @@ public class MainActivity extends FragmentActivity {
    else cell.setBackgroundColor(Color.TRANSPARENT);
    pad(cell,selectedTab?dp(11):dp(5),dp(2),selectedTab?dp(11):dp(5),dp(2));
    if("livescore".equals(item[0])){
-    ImageView liveMark=new ImageView(this);liveMark.setScaleType(ImageView.ScaleType.FIT_CENTER);cell.addView(liveMark,new LinearLayout.LayoutParams(dp(22),dp(22)));loadLiveScoreMark(liveMark);
+    ImageView liveMark=new ImageView(this);liveMark.setScaleType(ImageView.ScaleType.FIT_CENTER);liveMark.setBackground(shape(0xFFFF6B00,5));liveMark.setPadding(dp(2),dp(2),dp(2),dp(2));cell.addView(liveMark,new LinearLayout.LayoutParams(dp(22),dp(22)));loadLiveScoreMark(liveMark);
    }else{
     NativeIcon glyph=new NativeIcon(this,item[2],Color.WHITE);glyph.setIconColor(Color.WHITE);glyph.setClickable(false);glyph.setFocusable(false);cell.addView(glyph,new LinearLayout.LayoutParams(dp(18),dp(18)));
    }
@@ -539,8 +539,8 @@ public class MainActivity extends FragmentActivity {
   return bar;
  }
   private void loadLiveScoreMark(ImageView target){
-  final String address="https://www.livescore.com/favicon.ico";target.setTag(address);
-  imageIo.execute(()->{Bitmap bitmap=null;HttpURLConnection connection=null;try{connection=(HttpURLConnection)new URL(address).openConnection();connection.setConnectTimeout(5000);connection.setReadTimeout(7000);connection.setInstanceFollowRedirects(true);try(InputStream input=connection.getInputStream();ByteArrayOutputStream bytes=new ByteArrayOutputStream()){byte[] chunk=new byte[4096];int count,total=0;while((count=input.read(chunk))!=-1){total+=count;if(total>2*1024*1024)throw new IOException("LiveScore icon image too large");bytes.write(chunk,0,count);}bitmap=decodeBadgeBytes(bytes.toByteArray());}}catch(Exception ignored){}finally{if(connection!=null)connection.disconnect();}Bitmap result=bitmap;if(result!=null&&!isFinishing())runOnUiThread(()->{if(address.equals(target.getTag())){target.setImageBitmap(result);target.clearColorFilter();}});});
+  final String address="https://upload.wikimedia.org/wikipedia/commons/c/cc/Logo_Live_Score.png";target.setTag(address);
+  imageIo.execute(()->{Bitmap bitmap=null;HttpURLConnection connection=null;try{connection=(HttpURLConnection)new URL(address).openConnection();connection.setConnectTimeout(8000);connection.setReadTimeout(10000);connection.setInstanceFollowRedirects(true);connection.setRequestProperty("User-Agent","Mozilla/5.0 Zekify-TV/3.9.1");connection.setRequestProperty("Accept","image/png,image/*;q=0.9,*/*;q=0.8");try(InputStream input=connection.getInputStream();ByteArrayOutputStream bytes=new ByteArrayOutputStream()){byte[] chunk=new byte[4096];int count,total=0;while((count=input.read(chunk))!=-1){total+=count;if(total>2*1024*1024)throw new IOException("LiveScore icon image too large");bytes.write(chunk,0,count);}bitmap=decodeBadgeBytes(bytes.toByteArray());}}catch(Exception error){android.util.Log.w("Zekify TV","LiveScore logo download failed",error);}finally{if(connection!=null)connection.disconnect();}Bitmap result=bitmap;if(result!=null&&!isFinishing())runOnUiThread(()->{if(address.equals(target.getTag())){target.setImageBitmap(result);target.setBackgroundColor(Color.TRANSPARENT);target.setPadding(0,0,0,0);target.clearColorFilter();}});});
  }
  private void showDestination(String target){
   if(target==null)return;
@@ -1002,7 +1002,7 @@ public class MainActivity extends FragmentActivity {
   // Competition title is deliberately centered, matching the original match-card hierarchy.
   FrameLayout meta=new FrameLayout(this);
   meta.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(16)));
-  TextView leagueLabel=txt(leagueName(m).toUpperCase(Locale.ROOT),6,TEXT_PRIMARY,true);
+  TextView leagueLabel=txt(leagueName(m).toUpperCase(Locale.ROOT),11,TEXT_PRIMARY,true);
   configureTeamName(leagueLabel);
   leagueLabel.setGravity(Gravity.CENTER);
   leagueLabel.setSingleLine(true);
