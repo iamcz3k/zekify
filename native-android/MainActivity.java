@@ -524,8 +524,9 @@ public class MainActivity extends FragmentActivity {
   for(String[] item:destinations){
    boolean selectedTab=item[0].equals(active);
    LinearLayout cell=row();cell.setGravity(Gravity.CENTER);cell.setOrientation(LinearLayout.HORIZONTAL);
-   cell.setBackground(ripple(Color.TRANSPARENT,18));
-   pad(cell,dp(5),dp(2),dp(5),dp(2));
+   if(selectedTab){GradientDrawable selectedSurface=new GradientDrawable();selectedSurface.setColor(0xFF172538);selectedSurface.setCornerRadius(dp(18));cell.setBackground(selectedSurface);}
+   else cell.setBackground(ripple(Color.TRANSPARENT,0));
+   pad(cell,selectedTab?dp(11):dp(5),dp(2),selectedTab?dp(11):dp(5),dp(2));
    if("livescore".equals(item[0])){
     ImageView liveMark=new ImageView(this);liveMark.setScaleType(ImageView.ScaleType.FIT_CENTER);if(selectedTab)liveMark.setColorFilter(Color.WHITE);cell.addView(liveMark,new LinearLayout.LayoutParams(dp(18),dp(18)));loadLiveScoreMark(liveMark);
    }else{
