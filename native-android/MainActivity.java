@@ -362,13 +362,13 @@ public class MainActivity extends FragmentActivity {
   private android.animation.ValueAnimator borderAnimator;
   private float gradientPhase=0f;
   private final float cornerRadius;
-  private final float borderWidth=dp(1.35f);
+  private final float borderWidth=dp(1)*1.35f;
   AnimatedMatchCardLayout(Context context){this(context,0xFF131F30,dp(18));}
   AnimatedMatchCardLayout(Context context,int surfaceColor,float radiusPx){
    super(context);cornerRadius=radiusPx;setOrientation(VERTICAL);setWillNotDraw(false);
    fillPaint.setStyle(Paint.Style.FILL);fillPaint.setColor(surfaceColor);
    borderPaint.setStyle(Paint.Style.STROKE);borderPaint.setStrokeWidth(borderWidth);borderPaint.setStrokeCap(Paint.Cap.ROUND);
-   glowPaint.setStyle(Paint.Style.STROKE);glowPaint.setStrokeWidth(dp(3.2f));glowPaint.setStrokeCap(Paint.Cap.ROUND);glowPaint.setAlpha(72);
+   glowPaint.setStyle(Paint.Style.STROKE);glowPaint.setStrokeWidth(dp(1)*3.2f);glowPaint.setStrokeCap(Paint.Cap.ROUND);glowPaint.setAlpha(72);
   }
   @Override protected void onSizeChanged(int w,int h,int oldw,int oldh){
    super.onSizeChanged(w,h,oldw,oldh);
