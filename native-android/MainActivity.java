@@ -358,7 +358,7 @@ public class MainActivity extends FragmentActivity {
   private final Paint glowPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
   private final RectF cardRect=new RectF();
   private final Matrix gradientMatrix=new Matrix();
-  private LinearGradient borderGradient;
+  private Shader borderGradient;
   private android.animation.ValueAnimator borderAnimator;
   private float gradientPhase=0f;
   private final float cornerRadius;
@@ -374,7 +374,7 @@ public class MainActivity extends FragmentActivity {
    super.onSizeChanged(w,h,oldw,oldh);
    if(w>0&&h>0)borderGradient=new SweepGradient(w/2f,h/2f,
      new int[]{0x88FB7A48,0xCCFB7A48,0xFFFF9A62,0xCCFB7A48,0x88C65D36,0x88FB7A48},
-     new float[]{0f,.18f,.36f,.54f,.78f,1f});;
+     new float[]{0f,.18f,.36f,.54f,.78f,1f});
   }
   @Override protected void onDraw(Canvas canvas){
    super.onDraw(canvas);
@@ -391,7 +391,7 @@ public class MainActivity extends FragmentActivity {
     borderPaint.setShader(borderGradient);
     canvas.drawRoundRect(cardRect,cornerRadius,cornerRadius,glowPaint);
     canvas.drawRoundRect(cardRect,cornerRadius,cornerRadius,borderPaint);
-   }   }
+   }
   }
   private void startBorderAnimation(){
    if(borderAnimator!=null&&borderAnimator.isRunning())return;
