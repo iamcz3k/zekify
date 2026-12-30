@@ -102,7 +102,6 @@ public final class ZekifyUpdateManager {
 
                         String releaseNotes = release.optString("body", "Bug fixes and improvements.");
                         long candidateBuildCode = parseBuildCode(releaseNotes);
-                        if (candidateBuildCode <= selectedBuildCode) continue;
 
                         String tag = release.optString("tag_name", "").trim();
                         String candidateVersion = tag.startsWith("v") ? tag.substring(1) : tag;
@@ -111,6 +110,19 @@ public final class ZekifyUpdateManager {
                             candidateVersion = releaseName.replaceFirst("(?i)^Zekify(?:\\s+TV)?\\s+", "").trim();
                         }
                         if (candidateVersion.isEmpty()) continue;
+
+                        // Prefer the explicit build code when present. Older/manual releases may
+                        // omit it, so fall back to semantic version comparison instead of skipping.
+                        boolean candidateIsNewer = candidateBuildCode > 0L
+                            ? candidateBuildCode > installedBuildCode
+                            : compareVersions(candidateVersion, installed) > 0;
+                        if (!candidateIsNewer) continue;
+                        if (!selectedVersion.isEmpty()) {
+                            boolean newerThanSelected = candidateBuildCode > 0L && selectedBuildCode > 0L
+                                ? candidateBuildCode > selectedBuildCode
+                                : compareVersions(candidateVersion, selectedVersion) > 0;
+                            if (!newerThanSelected) continue;
+                        }
 
                         String candidateApk = "";
                         String candidateChecksum = "";
@@ -135,8 +147,10 @@ public final class ZekifyUpdateManager {
                     }
                 }
 
-                if (!selectedApk.isEmpty() && !selectedChecksum.isEmpty()
-                    && selectedBuildCode > installedBuildCode) {
+                boolean selectedIsNewer = selectedBuildCode > 0L
+                    ? selectedBuildCode > installedBuildCode
+                    : !selectedVersion.isEmpty() && compareVersions(selectedVersion, installed) > 0;
+                if (!selectedApk.isEmpty() && !selectedChecksum.isEmpty() && selectedIsNewer) {
                     update = new Update(selectedVersion, selectedBuildCode, selectedNotes, selectedApk, selectedChecksum);
                 }
             } catch (Exception e) {
