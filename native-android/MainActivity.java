@@ -968,7 +968,7 @@ public class MainActivity extends FragmentActivity {
    name.setHorizontallyScrolling(true);
    name.setHorizontalFadingEdgeEnabled(true);
    name.setFadingEdgeLength(dp(10));
-   name.setFocusable(true);
+   name.setFocusable(false);
    name.setSelected(true);
    name.setIncludeFontPadding(false);
    androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
