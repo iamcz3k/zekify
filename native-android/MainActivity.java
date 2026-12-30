@@ -1124,7 +1124,7 @@ public class MainActivity extends FragmentActivity {
     android.animation.PropertyValuesHolder scaleY=android.animation.PropertyValuesHolder.ofFloat(View.SCALE_Y,1f,1.08f,1f);
     android.animation.PropertyValuesHolder alpha=android.animation.PropertyValuesHolder.ofFloat(View.ALPHA,1f,.82f,1f);
     pulse=android.animation.ObjectAnimator.ofPropertyValuesHolder(icon,scaleX,scaleY,alpha);
-    pulse.setDuration(1750L);pulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);pulse.setRepeatMode(android.animation.ValueAnimator.RESTART);
+    pulse.setDuration(3000L);pulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);pulse.setRepeatMode(android.animation.ValueAnimator.RESTART);
     pulse.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());pulse.start();
    }
    @Override public void onViewAttachedToWindow(View view){startPulse();}
