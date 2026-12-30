@@ -361,11 +361,12 @@ public class MainActivity extends FragmentActivity {
   private LinearGradient borderGradient;
   private android.animation.ValueAnimator borderAnimator;
   private float gradientPhase=0f;
-  private final float cornerRadius=dp(18);
+  private final float cornerRadius;
   private final float borderWidth=dp(1.35f);
-  AnimatedMatchCardLayout(Context context){
-   super(context);setOrientation(VERTICAL);setWillNotDraw(false);
-   fillPaint.setStyle(Paint.Style.FILL);fillPaint.setColor(0xFF131F30);
+  AnimatedMatchCardLayout(Context context){this(context,0xFF131F30,dp(18));}
+  AnimatedMatchCardLayout(Context context,int surfaceColor,float radiusPx){
+   super(context);cornerRadius=radiusPx;setOrientation(VERTICAL);setWillNotDraw(false);
+   fillPaint.setStyle(Paint.Style.FILL);fillPaint.setColor(surfaceColor);
    borderPaint.setStyle(Paint.Style.STROKE);borderPaint.setStrokeWidth(borderWidth);borderPaint.setStrokeCap(Paint.Cap.ROUND);
    glowPaint.setStyle(Paint.Style.STROKE);glowPaint.setStrokeWidth(dp(3.2f));glowPaint.setStrokeCap(Paint.Cap.ROUND);glowPaint.setAlpha(72);
   }
@@ -515,9 +516,8 @@ public class MainActivity extends FragmentActivity {
   if(upcomingTabCount!=null)upcomingTabCount.setText(String.valueOf(upcoming));
  }
  private View buildBottomNavigation(String active){
-    LinearLayout bar=col();bar.setTag("zekify-bottom-navigation");android.graphics.drawable.GradientDrawable glass=new android.graphics.drawable.GradientDrawable();
-    glass.setColor(0xF20E1726);glass.setCornerRadius(dp(22));glass.setStroke(dp(1),0xFF26384F);
-    bar.setBackground(glass);bar.setElevation(dp(12));bar.setClipToOutline(true);pad(bar,5,4,5,4);
+    AnimatedMatchCardLayout bar=new AnimatedMatchCardLayout(this,0xF20E1726,dp(22));bar.setTag("zekify-bottom-navigation");
+    bar.setElevation(dp(12));pad(bar,5,4,5,4);
     LinearLayout items=row();items.setGravity(Gravity.CENTER);bar.addView(items,new LinearLayout.LayoutParams(-1,dp(62)));
     String[][] destinations={{"home","Home","home"},{"discover","Discover","compass"},{"schedule","Schedule","calendar"},{"livescore","LiveScore","activity"}};
     for(String[] item:destinations){boolean selectedTab=item[0].equals(active);LinearLayout cell=col();cell.setGravity(Gravity.CENTER);
@@ -1365,7 +1365,7 @@ public class MainActivity extends FragmentActivity {
  private void rememberSelectedSource(int index){if(selected==null||selectedSources==null||index<0||index>=selectedSources.length())return;JSONObject s=selectedSources.optJSONObject(index);if(s!=null)appPrefs.edit().putString(sourcePreferenceKey(selected),s.optString("source","")).apply();}
  private void showMatchSourcePicker(){
   if(selectedSources==null||selectedSources.length()<=1){startInlineSource(0);return;}
-  Dialog dialog=new Dialog(this);LinearLayout shell=col();shell.setBackground(shape(0xff080808,24));pad(shell,18,17,18,15);
+  Dialog dialog=new Dialog(this);AnimatedMatchCardLayout shell=new AnimatedMatchCardLayout(this,0xff080808,dp(24));pad(shell,18,17,18,15);
   LinearLayout logo=new LinearLayout(this);logo.setGravity(Gravity.CENTER);logo.setBackground(shape(0xff111111,16));logo.addView(new Ball(this),new LinearLayout.LayoutParams(dp(42),dp(42)));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(54),dp(54));lp.gravity=Gravity.CENTER;lp.bottomMargin=dp(11);shell.addView(logo,lp);
   TextView title=txt("Multiple links available",18,Color.WHITE,true);title.setGravity(Gravity.CENTER);shell.addView(title);
   TextView subtitle=txt("Choose your preferred stream",12,0xff929292,false);subtitle.setGravity(Gravity.CENTER);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);sp.topMargin=dp(5);shell.addView(subtitle,sp);
