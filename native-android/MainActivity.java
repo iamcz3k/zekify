@@ -525,10 +525,10 @@ public class MainActivity extends FragmentActivity {
    boolean selectedTab=item[0].equals(active);
    LinearLayout cell=row();cell.setGravity(Gravity.CENTER);cell.setOrientation(LinearLayout.HORIZONTAL);
    if(selectedTab){GradientDrawable selectedSurface=new GradientDrawable();selectedSurface.setColor(0xFF172538);selectedSurface.setCornerRadius(dp(18));cell.setBackground(selectedSurface);}
-   else cell.setBackground(ripple(Color.TRANSPARENT,0));
+   else cell.setBackgroundColor(Color.TRANSPARENT);
    pad(cell,selectedTab?dp(11):dp(5),dp(2),selectedTab?dp(11):dp(5),dp(2));
    if("livescore".equals(item[0])){
-    ImageView liveMark=new ImageView(this);liveMark.setScaleType(ImageView.ScaleType.FIT_CENTER);if(selectedTab)liveMark.setColorFilter(Color.WHITE);cell.addView(liveMark,new LinearLayout.LayoutParams(dp(18),dp(18)));loadLiveScoreMark(liveMark);
+    ImageView liveMark=new ImageView(this);liveMark.setScaleType(ImageView.ScaleType.FIT_CENTER);liveMark.setColorFilter(Color.WHITE);cell.addView(liveMark,new LinearLayout.LayoutParams(dp(18),dp(18)));loadLiveScoreMark(liveMark);
    }else{
     NativeIcon glyph=new NativeIcon(this,item[2],Color.WHITE);glyph.setIconColor(Color.WHITE);glyph.setClickable(false);glyph.setFocusable(false);cell.addView(glyph,new LinearLayout.LayoutParams(dp(18),dp(18)));
    }
@@ -540,7 +540,7 @@ public class MainActivity extends FragmentActivity {
  }
   private void loadLiveScoreMark(ImageView target){
   final String address="https://www.google.com/s2/favicons?domain=livescore.com&sz=128";target.setTag(address);
-  imageIo.execute(()->{Bitmap bitmap=null;HttpURLConnection connection=null;try{connection=(HttpURLConnection)new URL(address).openConnection();connection.setConnectTimeout(5000);connection.setReadTimeout(7000);connection.setInstanceFollowRedirects(true);try(InputStream input=connection.getInputStream();ByteArrayOutputStream bytes=new ByteArrayOutputStream()){byte[] chunk=new byte[4096];int count,total=0;while((count=input.read(chunk))!=-1){total+=count;if(total>2*1024*1024)throw new IOException("LiveScore icon image too large");bytes.write(chunk,0,count);}bitmap=decodeBadgeBytes(bytes.toByteArray());}}catch(Exception ignored){}finally{if(connection!=null)connection.disconnect();}Bitmap result=bitmap;if(result!=null&&!isFinishing())runOnUiThread(()->{if(address.equals(target.getTag()))target.setImageBitmap(result);});});
+  imageIo.execute(()->{Bitmap bitmap=null;HttpURLConnection connection=null;try{connection=(HttpURLConnection)new URL(address).openConnection();connection.setConnectTimeout(5000);connection.setReadTimeout(7000);connection.setInstanceFollowRedirects(true);try(InputStream input=connection.getInputStream();ByteArrayOutputStream bytes=new ByteArrayOutputStream()){byte[] chunk=new byte[4096];int count,total=0;while((count=input.read(chunk))!=-1){total+=count;if(total>2*1024*1024)throw new IOException("LiveScore icon image too large");bytes.write(chunk,0,count);}bitmap=decodeBadgeBytes(bytes.toByteArray());}}catch(Exception ignored){}finally{if(connection!=null)connection.disconnect();}Bitmap result=bitmap;if(result!=null&&!isFinishing())runOnUiThread(()->{if(address.equals(target.getTag())){target.setImageBitmap(result);target.setColorFilter(Color.WHITE);}});});
  }
  private void showDestination(String target){
   if(target==null)return;
@@ -1002,10 +1002,12 @@ public class MainActivity extends FragmentActivity {
   // Competition title is deliberately centered, matching the original match-card hierarchy.
   FrameLayout meta=new FrameLayout(this);
   meta.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(18)));
-  TextView leagueLabel=txt(leagueName(m).toUpperCase(Locale.ROOT),8,TEXT_PRIMARY,true);
+  TextView leagueLabel=txt(leagueName(m).toUpperCase(Locale.ROOT),7,TEXT_PRIMARY,true);
   configureTeamName(leagueLabel);
   leagueLabel.setGravity(Gravity.CENTER);
-  leagueLabel.setLetterSpacing(.025f);
+  leagueLabel.setSingleLine(true);
+  leagueLabel.setEllipsize(TextUtils.TruncateAt.END);
+  leagueLabel.setLetterSpacing(.01f);
   FrameLayout.LayoutParams leagueP=new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER);
   meta.addView(leagueLabel,leagueP);
   if(upcoming){
