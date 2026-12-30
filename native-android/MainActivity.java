@@ -355,31 +355,39 @@ public class MainActivity extends FragmentActivity {
  private final class AnimatedMatchCardLayout extends LinearLayout{
   private final Paint fillPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
   private final Paint borderPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
+  private final Paint glowPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
   private final RectF cardRect=new RectF();
   private final Matrix gradientMatrix=new Matrix();
+  private LinearGradient borderGradient;
   private android.animation.ValueAnimator borderAnimator;
   private float gradientPhase=0f;
   private final float cornerRadius=dp(18);
   private final float borderWidth=dp(1.35f);
   AnimatedMatchCardLayout(Context context){
-   super(context);setOrientation(VERTICAL);setWillNotDraw(false);setLayerType(View.LAYER_TYPE_SOFTWARE,null);
+   super(context);setOrientation(VERTICAL);setWillNotDraw(false);
    fillPaint.setStyle(Paint.Style.FILL);fillPaint.setColor(0xFF131F30);
    borderPaint.setStyle(Paint.Style.STROKE);borderPaint.setStrokeWidth(borderWidth);borderPaint.setStrokeCap(Paint.Cap.ROUND);
-   borderPaint.setShadowLayer(dp(2),0f,0f,0x22FB7A48);
+   glowPaint.setStyle(Paint.Style.STROKE);glowPaint.setStrokeWidth(dp(3.2f));glowPaint.setStrokeCap(Paint.Cap.ROUND);glowPaint.setAlpha(72);
+  }
+  @Override protected void onSizeChanged(int w,int h,int oldw,int oldh){
+   super.onSizeChanged(w,h,oldw,oldh);
+   if(w>0&&h>0)borderGradient=new LinearGradient(0f,0f,w,h,
+     new int[]{0x00FB7A48,0x66A84F32,0xFFFB7A48,0x88C65D36,0x00FB7A48},
+     new float[]{0f,.22f,.5f,.76f,1f},Shader.TileMode.CLAMP);
   }
   @Override protected void onDraw(Canvas canvas){
    super.onDraw(canvas);
    float half=borderWidth/2f;
    cardRect.set(half,half,Math.max(half,getWidth()-half),Math.max(half,getHeight()-half));
    canvas.drawRoundRect(cardRect,cornerRadius,cornerRadius,fillPaint);
-   float w=Math.max(1f,getWidth()),h=Math.max(1f,getHeight());
-   LinearGradient gradient=new LinearGradient(0f,0f,w,h,
-     new int[]{0x00FB7A48,0x66A84F32,0xFFFB7A48,0x88C65D36,0x00FB7A48},
-     new float[]{0f,.22f,.5f,.76f,1f},Shader.TileMode.CLAMP);
-   gradientMatrix.setRotate(gradientPhase,w/2f,h/2f);
-   gradient.setLocalMatrix(gradientMatrix);
-   borderPaint.setShader(gradient);
-   canvas.drawRoundRect(cardRect,cornerRadius,cornerRadius,borderPaint);
+   if(borderGradient!=null){
+    gradientMatrix.setRotate(gradientPhase,getWidth()/2f,getHeight()/2f);
+    borderGradient.setLocalMatrix(gradientMatrix);
+    glowPaint.setShader(borderGradient);
+    borderPaint.setShader(borderGradient);
+    canvas.drawRoundRect(cardRect,cornerRadius,cornerRadius,glowPaint);
+    canvas.drawRoundRect(cardRect,cornerRadius,cornerRadius,borderPaint);
+   }
   }
   private void startBorderAnimation(){
    if(borderAnimator!=null&&borderAnimator.isRunning())return;
@@ -986,12 +994,8 @@ public class MainActivity extends FragmentActivity {
   FrameLayout meta=new FrameLayout(this);
   meta.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(22)));
   TextView leagueLabel=txt(leagueName(m).toUpperCase(Locale.ROOT),10,TEXT_PRIMARY,true);
+  configureTeamName(leagueLabel);
   leagueLabel.setGravity(Gravity.CENTER);
-  leagueLabel.setSingleLine(true);
-  leagueLabel.setEllipsize(TextUtils.TruncateAt.MARQUEE);
-  leagueLabel.setMarqueeRepeatLimit(-1);
-  leagueLabel.setHorizontallyScrolling(true);
-  leagueLabel.setSelected(true);
   leagueLabel.setLetterSpacing(.025f);
   FrameLayout.LayoutParams leagueP=new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER);
   meta.addView(leagueLabel,leagueP);
