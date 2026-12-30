@@ -525,16 +525,28 @@ public class MainActivity extends FragmentActivity {
   if(upcomingTabCount!=null)upcomingTabCount.setText(String.valueOf(upcoming));
  }
  private View buildBottomNavigation(String active){
-    AnimatedMatchCardLayout bar=new AnimatedMatchCardLayout(this,0xB81C2A3B,dp(22));bar.setTag("zekify-bottom-navigation");
-    bar.setElevation(dp(12));pad(bar,5,4,5,4);
-    LinearLayout items=row();items.setGravity(Gravity.CENTER);bar.addView(items,new LinearLayout.LayoutParams(-1,dp(62)));
+    AnimatedMatchCardLayout bar=new AnimatedMatchCardLayout(this,0xD9142130,dp(30));bar.setTag("zekify-bottom-navigation");
+    bar.setElevation(dp(12));pad(bar,dp(6),dp(6),dp(6),dp(6));
+    LinearLayout items=row();items.setGravity(Gravity.CENTER);bar.addView(items,new LinearLayout.LayoutParams(-1,dp(58)));
     String[][] destinations={{"home","Home","home"},{"schedule","Schedule","calendar"},{"livescore","LiveScore","activity"}};
-    for(String[] item:destinations){boolean selectedTab=item[0].equals(active);LinearLayout cell=col();cell.setGravity(Gravity.CENTER);
-     cell.setBackground(ripple(selectedTab?0x2EFB7A48:Color.TRANSPARENT,20));pad(cell,dp(2),dp(2),dp(2),dp(1));if(selectedTab){cell.setAlpha(.72f);cell.animate().alpha(1f).setDuration(220L).setInterpolator(new android.view.animation.PathInterpolator(.2f,0f,0f,1f)).start();}
-     if("livescore".equals(item[0])){ImageView liveMark=new ImageView(this);liveMark.setScaleType(ImageView.ScaleType.FIT_CENTER);cell.addView(liveMark,new LinearLayout.LayoutParams(dp(21),dp(21)));loadLiveScoreMark(liveMark);}
-     else{NativeIcon glyph=new NativeIcon(this,item[2],selectedTab?ORANGE:TEXT_SECONDARY);glyph.setClickable(false);cell.addView(glyph,new LinearLayout.LayoutParams(dp(21),dp(21)));}
-     if(selectedTab){TextView label=txt(item[1],9,Color.WHITE,true);label.setGravity(Gravity.CENTER);label.setMaxLines(1);label.setIncludeFontPadding(false);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(3);cell.addView(label,lp);}
-     LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(56),1);cp.setMargins(dp(2),0,dp(2),0);items.addView(cell,cp);
+    for(String[] item:destinations){
+     boolean selectedTab=item[0].equals(active);
+     LinearLayout cell=row();cell.setGravity(Gravity.CENTER);cell.setOrientation(HORIZONTAL);
+     GradientDrawable selectedSurface=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xFF172538,0xFF101A29});
+     selectedSurface.setCornerRadius(dp(28));selectedSurface.setStroke(dp(1),0x99FB7A48);
+     if(selectedTab){cell.setBackground(ripple(0xFF172538,28));cell.setBackground(selectedSurface);cell.setElevation(dp(2));}
+     else cell.setBackground(ripple(Color.TRANSPARENT,28));
+     pad(cell,selectedTab?dp(15):dp(4),dp(3),selectedTab?dp(15):dp(4),dp(3));
+     if("livescore".equals(item[0])){
+      ImageView liveMark=new ImageView(this);liveMark.setScaleType(ImageView.ScaleType.FIT_CENTER);cell.addView(liveMark,new LinearLayout.LayoutParams(dp(22),dp(22)));loadLiveScoreMark(liveMark);
+     }else{
+      NativeIcon glyph=new NativeIcon(this,item[2],selectedTab?Color.WHITE:TEXT_SECONDARY);glyph.setIconColor(selectedTab?Color.WHITE:TEXT_SECONDARY);glyph.setClickable(false);glyph.setFocusable(false);cell.addView(glyph,new LinearLayout.LayoutParams(dp(22),dp(22)));
+     }
+     if(selectedTab){
+      TextView label=txt(item[1],12,Color.WHITE,true);label.setGravity(Gravity.CENTER_VERTICAL);label.setIncludeFontPadding(false);label.setMaxLines(1);
+      LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.leftMargin=dp(9);cell.addView(label,lp);
+     }
+     LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(48),selectedTab?1.65f:1f);cp.setMargins(dp(3),0,dp(3),0);items.addView(cell,cp);
      cell.setOnClickListener(v->{if("livescore".equals(item[0]))startActivity(new Intent(this,LiveScoreActivity.class));else showDestination(item[0]);});
     }return bar;
    }
