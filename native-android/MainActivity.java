@@ -1046,8 +1046,8 @@ public class MainActivity extends FragmentActivity {
     liveStatus.addView(broadcast,new LinearLayout.LayoutParams(dp(16),dp(16)));
     animateLiveBroadcast(broadcast);
     TextView centreLabel=txt("LIVE",9,LIVE_RED,true);centreLabel.setGravity(Gravity.CENTER);centreLabel.setSingleLine(true);centreLabel.setIncludeFontPadding(false);
-    LinearLayout.LayoutParams liveTextP=new LinearLayout.LayoutParams(-2,-2);liveTextP.topMargin=dp(1);liveStatus.addView(centreLabel,liveTextP);
-    LinearLayout.LayoutParams liveLabelP=new LinearLayout.LayoutParams(-1,-1);centre.addView(liveStatus,liveLabelP);
+    LinearLayout.LayoutParams liveTextP=new LinearLayout.LayoutParams(-2,-2);liveTextP.leftMargin=dp(3);liveStatus.addView(centreLabel,liveTextP);
+    LinearLayout.LayoutParams liveLabelP=new LinearLayout.LayoutParams(-1,-2);liveLabelP.topMargin=dp(2);centre.addView(liveStatus,liveLabelP);
    }else{
     long kickoff=m.optLong("date",0L);
     String time=kickoff>0?new java.text.SimpleDateFormat("h:mm a",Locale.getDefault()).format(new Date(kickoff)):"TBC";
