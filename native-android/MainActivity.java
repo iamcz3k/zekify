@@ -351,7 +351,48 @@ public class MainActivity extends FragmentActivity {
  private GradientDrawable chipSurface(boolean active){GradientDrawable d=new GradientDrawable();d.setColor(active?0x2EFB7A48:0xFF111F31);d.setCornerRadius(dp(18));d.setStroke(dp(1),active?0x66FB7A48:0xFF26384F);return d;}
  private Drawable statusTabSurface(boolean active){GradientDrawable d=new GradientDrawable();d.setColor(active?0x2EFB7A48:0xFF111F31);d.setCornerRadius(dp(22));d.setStroke(dp(1),active?0x66FB7A48:0xFF26384F);return d;}
  private Drawable badgeWellSurface(){GradientDrawable d=new GradientDrawable();d.setColor(0xFF14243A);d.setCornerRadius(dp(10));d.setStroke(dp(1),0xFF26384F);return d;}
- private Drawable matchCardSurface(boolean live){GradientDrawable d=new GradientDrawable();d.setColor(0xFF131F30);d.setCornerRadius(dp(16));d.setStroke(dp(1),live?0x553C668C:0xFF26384F);return d;}
+ private Drawable matchCardSurface(boolean live){GradientDrawable d=new GradientDrawable();d.setColor(0xFF131F30);d.setCornerRadius(dp(18));d.setStroke(dp(1),live?0x553C668C:0xFF26384F);return d;}
+ private final class AnimatedMatchCardLayout extends LinearLayout{
+  private final Paint fillPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
+  private final Paint borderPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
+  private final RectF cardRect=new RectF();
+  private final Matrix gradientMatrix=new Matrix();
+  private android.animation.ValueAnimator borderAnimator;
+  private float gradientPhase=0f;
+  private final float cornerRadius=dp(18);
+  private final float borderWidth=dp(1.35f);
+  AnimatedMatchCardLayout(Context context){
+   super(context);setOrientation(VERTICAL);setWillNotDraw(false);setLayerType(View.LAYER_TYPE_SOFTWARE,null);
+   fillPaint.setStyle(Paint.Style.FILL);fillPaint.setColor(0xFF131F30);
+   borderPaint.setStyle(Paint.Style.STROKE);borderPaint.setStrokeWidth(borderWidth);borderPaint.setStrokeCap(Paint.Cap.ROUND);
+   borderPaint.setShadowLayer(dp(2),0f,0f,0x22FB7A48);
+  }
+  @Override protected void onDraw(Canvas canvas){
+   super.onDraw(canvas);
+   float half=borderWidth/2f;
+   cardRect.set(half,half,Math.max(half,getWidth()-half),Math.max(half,getHeight()-half));
+   canvas.drawRoundRect(cardRect,cornerRadius,cornerRadius,fillPaint);
+   float w=Math.max(1f,getWidth()),h=Math.max(1f,getHeight());
+   LinearGradient gradient=new LinearGradient(0f,0f,w,h,
+     new int[]{0x00FB7A48,0x66A84F32,0xFFFB7A48,0x88C65D36,0x00FB7A48},
+     new float[]{0f,.22f,.5f,.76f,1f},Shader.TileMode.CLAMP);
+   gradientMatrix.setRotate(gradientPhase,w/2f,h/2f);
+   gradient.setLocalMatrix(gradientMatrix);
+   borderPaint.setShader(gradient);
+   canvas.drawRoundRect(cardRect,cornerRadius,cornerRadius,borderPaint);
+  }
+  private void startBorderAnimation(){
+   if(borderAnimator!=null&&borderAnimator.isRunning())return;
+   borderAnimator=android.animation.ValueAnimator.ofFloat(0f,360f);
+   borderAnimator.setDuration(3600L);
+   borderAnimator.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+   borderAnimator.setInterpolator(new android.view.animation.LinearInterpolator());
+   borderAnimator.addUpdateListener(a->{gradientPhase=(Float)a.getAnimatedValue();invalidate();});
+   borderAnimator.start();
+  }
+  @Override protected void onAttachedToWindow(){super.onAttachedToWindow();startBorderAnimation();}
+  @Override protected void onDetachedFromWindow(){if(borderAnimator!=null){borderAnimator.cancel();borderAnimator=null;}super.onDetachedFromWindow();}
+ }
  private GradientDrawable sheetSurface(int radius){GradientDrawable d=new GradientDrawable();d.setColor(0xFF111F31);d.setCornerRadius(dp(radius));d.setStroke(dp(1),0xFF26384F);return d;}
  private GradientDrawable subtleSurface(int radius){GradientDrawable d=new GradientDrawable();d.setColor(0xFF101B2A);d.setCornerRadius(dp(radius));d.setStroke(dp(1),0xFF21334A);return d;}
  private TextView txt(String s,int z,int c,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(c);t.setTypeface(Typeface.create("sans-serif",bold?Typeface.BOLD:Typeface.NORMAL));t.setIncludeFontPadding(true);t.setTextIsSelectable(false);return t;}
@@ -408,7 +449,7 @@ public class MainActivity extends FragmentActivity {
   header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
 
   NativeIcon searchAction=new NativeIcon(this,"search",TEXT_PRIMARY);searchAction.setContentDescription("Search matches");searchAction.setClickable(true);searchAction.setFocusable(true);searchAction.setBackgroundColor(Color.TRANSPARENT);LinearLayout.LayoutParams searchActionP=new LinearLayout.LayoutParams(dp(34),dp(38));searchActionP.leftMargin=dp(6);header.addView(searchAction,searchActionP);searchAction.setOnClickListener(v->showDestination("discover"));
-  NativeIcon menuAction=new NativeIcon(this,"menu",TEXT_PRIMARY);menuAction.setContentDescription("Open menu");menuAction.setClickable(true);menuAction.setFocusable(true);menuAction.setBackground(sheetSurface(12));LinearLayout.LayoutParams menuP=new LinearLayout.LayoutParams(dp(38),dp(38));menuP.leftMargin=dp(6);header.addView(menuAction,menuP);menuAction.setOnClickListener(v->showDestination("profile"));
+  NativeIcon menuAction=new NativeIcon(this,"menu",TEXT_PRIMARY);menuAction.setContentDescription("Open menu");menuAction.setClickable(true);menuAction.setFocusable(true);menuAction.setBackgroundColor(Color.TRANSPARENT);LinearLayout.LayoutParams menuP=new LinearLayout.LayoutParams(dp(34),dp(38));menuP.leftMargin=dp(6);header.addView(menuAction,menuP);menuAction.setOnClickListener(v->showDestination("profile"));
   root.addView(header);
   // A single matte control surface keeps sport filters and match-state tabs visually connected.
   LinearLayout controlsPanel=col();
@@ -438,7 +479,22 @@ public class MainActivity extends FragmentActivity {
  }
  private LinearLayout buildMatchStatusTab(String status,String icon,boolean active){
   LinearLayout tabView=row();tabView.setGravity(Gravity.CENTER);tabView.setBackground(statusTabSurface(active));pad(tabView,8,0,8,0);
-  NativeIcon glyph=new NativeIcon(this,icon,active?ORANGE:TEXT_SECONDARY);glyph.setIconColor(active?ORANGE:TEXT_SECONDARY);glyph.setClickable(false);glyph.setFocusable(false);glyph.setContentDescription("live".equals(status)?"Live broadcast":"Upcoming calendar");LinearLayout.LayoutParams glyphP=new LinearLayout.LayoutParams(dp(14),dp(14));tabView.addView(glyph,glyphP);
+  NativeIcon glyph=new NativeIcon(this,icon,active&&"live".equals(status)?Color.WHITE:TEXT_SECONDARY);
+  glyph.setIconColor(active&&"live".equals(status)?Color.WHITE:TEXT_SECONDARY);
+  glyph.setClickable(false);glyph.setFocusable(false);
+  glyph.setContentDescription("live".equals(status)?"Live broadcast":"Upcoming calendar");
+  if("live".equals(status)&&active){
+   FrameLayout liveGlyph=new FrameLayout(this);
+   GradientDrawable liveGlyphBg=new GradientDrawable();liveGlyphBg.setColor(ORANGE);liveGlyphBg.setCornerRadius(dp(11));
+   liveGlyph.setBackground(liveGlyphBg);
+   liveGlyph.addView(glyph,new FrameLayout.LayoutParams(dp(16),dp(16),Gravity.CENTER));
+   LinearLayout.LayoutParams glyphP=new LinearLayout.LayoutParams(dp(22),dp(22));
+   tabView.addView(liveGlyph,glyphP);
+   animateLiveBroadcast(liveGlyph);
+  }else{
+   LinearLayout.LayoutParams glyphP=new LinearLayout.LayoutParams(dp(14),dp(14));
+   tabView.addView(glyph,glyphP);
+  }
   TextView label=txt("live".equals(status)?"Live":"Upcoming",12,active?TEXT_PRIMARY:TEXT_SECONDARY,true);LinearLayout.LayoutParams labelP=new LinearLayout.LayoutParams(-2,-2);labelP.leftMargin=dp(6);tabView.addView(label,labelP);
   TextView count=txt("0",10,active?Color.WHITE:0xffd0d5df,true);count.setGravity(Gravity.CENTER);count.setBackground(shape(active?0x2EFB7A48:0xFF17283D,12));pad(count,7,3,7,3);LinearLayout.LayoutParams countP=new LinearLayout.LayoutParams(-2,dp(22));countP.leftMargin=dp(7);tabView.addView(count,countP);
   if("live".equals(status))liveTabCount=count;else upcomingTabCount=count;
@@ -902,7 +958,9 @@ public class MainActivity extends FragmentActivity {
    name.setEllipsize(TextUtils.TruncateAt.MARQUEE);
    name.setMarqueeRepeatLimit(-1);
    name.setHorizontallyScrolling(true);
-   name.setFocusable(false);
+   name.setHorizontalFadingEdgeEnabled(true);
+   name.setFadingEdgeLength(dp(10));
+   name.setFocusable(true);
    name.setSelected(true);
    name.setIncludeFontPadding(false);
    androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
@@ -917,8 +975,7 @@ public class MainActivity extends FragmentActivity {
   int centreWidth=cardWidthDp<360f?56:62;
   boolean live=isLiveMatch(m),finished=isFinishedMatch(m),upcoming=!live&&!finished;
 
-  LinearLayout card=col();
-  card.setBackground(matchCardSurface(live));
+  AnimatedMatchCardLayout card=new AnimatedMatchCardLayout(this);
   card.setElevation(0f);
   pad(card,10,7,10,7);
   LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);
@@ -958,7 +1015,6 @@ public class MainActivity extends FragmentActivity {
    configureTeamName(home);
    home.setSingleLine(true);
    home.setMaxLines(1);
-   home.setEllipsize(TextUtils.TruncateAt.END);
    home.setIncludeFontPadding(false);
    home.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);
    LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(0,dp(34),1f);
@@ -972,15 +1028,7 @@ public class MainActivity extends FragmentActivity {
    LinearLayout.LayoutParams centreP=new LinearLayout.LayoutParams(dp(centreWidth),dp(40));
    teams.addView(centre,centreP);
    if(live){
-    NativeIcon broadcast=new NativeIcon(this,"broadcast",LIVE_RED);
-    broadcast.setIconColor(LIVE_RED);
-    broadcast.setClickable(false);
-    broadcast.setFocusable(false);
-    broadcast.setContentDescription("Live broadcast");
-    LinearLayout.LayoutParams broadcastP=new LinearLayout.LayoutParams(dp(12),dp(12));
-    broadcastP.gravity=Gravity.CENTER;
-    centre.addView(broadcast,broadcastP);
-    animateLiveBroadcast(broadcast);
+    // Keep match cards clean: live state is text-only here. Broadcast artwork belongs to the Live tab.
     TextView centreLabel=txt("LIVE",9,LIVE_RED,true);
     centreLabel.setGravity(Gravity.CENTER);
     centreLabel.setSingleLine(true);
@@ -1008,7 +1056,6 @@ public class MainActivity extends FragmentActivity {
    configureTeamName(away);
    away.setSingleLine(true);
    away.setMaxLines(1);
-   away.setEllipsize(TextUtils.TruncateAt.END);
    away.setIncludeFontPadding(false);
    away.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);
    LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,dp(34),1f);
@@ -1074,7 +1121,7 @@ public class MainActivity extends FragmentActivity {
     android.animation.PropertyValuesHolder scaleY=android.animation.PropertyValuesHolder.ofFloat(View.SCALE_Y,1f,1.08f,1f);
     android.animation.PropertyValuesHolder alpha=android.animation.PropertyValuesHolder.ofFloat(View.ALPHA,1f,.82f,1f);
     pulse=android.animation.ObjectAnimator.ofPropertyValuesHolder(icon,scaleX,scaleY,alpha);
-    pulse.setDuration(2200L);pulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);pulse.setRepeatMode(android.animation.ValueAnimator.RESTART);
+    pulse.setDuration(1750L);pulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);pulse.setRepeatMode(android.animation.ValueAnimator.RESTART);
     pulse.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());pulse.start();
    }
    @Override public void onViewAttachedToWindow(View view){startPulse();}
@@ -1806,7 +1853,15 @@ public class MainActivity extends FragmentActivity {
   @Override protected void onDraw(Canvas canvas){super.onDraw(canvas);float side=Math.min(getWidth(),getHeight());canvas.save();canvas.translate((getWidth()-side)/2f,(getHeight()-side)/2f);canvas.scale(side/24f,side/24f);paint.setStyle(Paint.Style.STROKE);Path p=new Path();
    switch(name){
     case "telegram":paint.setStyle(Paint.Style.FILL);paint.setColor(0xff229ED9);canvas.drawCircle(12,12,11,paint);paint.setColor(Color.WHITE);Path telegramPlane=new Path();telegramPlane.moveTo(4.2f,11.1f);telegramPlane.lineTo(19.8f,5.3f);telegramPlane.quadTo(20.8f,5f,20.2f,7f);telegramPlane.lineTo(17.5f,18.3f);telegramPlane.quadTo(17.1f,19.5f,16f,18.8f);telegramPlane.lineTo(11.9f,15.6f);telegramPlane.lineTo(9.7f,17.7f);telegramPlane.lineTo(9.8f,13.9f);telegramPlane.lineTo(17.1f,8.2f);telegramPlane.lineTo(8.3f,12.5f);telegramPlane.close();canvas.drawPath(telegramPlane,paint);break;
-    case "broadcast":canvas.drawCircle(12,12,2,paint);canvas.drawArc(5,5,19,19,-55,110,false,paint);canvas.drawArc(5,5,19,19,125,110,false,paint);canvas.drawArc(1,1,23,23,-55,110,false,paint);canvas.drawArc(1,1,23,23,125,110,false,paint);break;
+    case "broadcast":
+     canvas.drawCircle(12,12,1.8f,paint);
+     canvas.drawArc(7.2f,7.2f,16.8f,16.8f,-58,116,false,paint);
+     canvas.drawArc(7.2f,7.2f,16.8f,16.8f,122,116,false,paint);
+     canvas.drawArc(4.2f,4.2f,19.8f,19.8f,-58,116,false,paint);
+     canvas.drawArc(4.2f,4.2f,19.8f,19.8f,122,116,false,paint);
+     canvas.drawArc(1f,1f,23f,23f,-58,116,false,paint);
+     canvas.drawArc(1f,1f,23f,23f,122,116,false,paint);
+     break;
      case "heart":case "heart-filled":p.moveTo(12,21);p.cubicTo(10,19,3,13,3,8);p.cubicTo(3,3,9,2,12,7);p.cubicTo(15,2,21,3,21,8);p.cubicTo(21,13,14,19,12,21);p.close();if(name.equals("heart-filled")){paint.setStyle(Paint.Style.FILL);canvas.drawPath(p,paint);paint.setStyle(Paint.Style.STROKE);}else canvas.drawPath(p,paint);break;
     case "home":p.moveTo(3,11);p.lineTo(12,4);p.lineTo(21,11);p.moveTo(5,10);p.lineTo(5,20);p.lineTo(19,20);p.lineTo(19,10);p.moveTo(10,20);p.lineTo(10,14);p.lineTo(14,14);p.lineTo(14,20);canvas.drawPath(p,paint);break;
     case "compass":canvas.drawCircle(12,12,9,paint);p.moveTo(15.5f,8.5f);p.lineTo(13,13);p.lineTo(8.5f,15.5f);p.lineTo(11,11);p.close();canvas.drawPath(p,paint);break;
