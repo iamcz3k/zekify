@@ -524,13 +524,12 @@ public class MainActivity extends FragmentActivity {
   for(String[] item:destinations){
    boolean selectedTab=item[0].equals(active);
    LinearLayout cell=row();cell.setGravity(Gravity.CENTER);cell.setOrientation(LinearLayout.HORIZONTAL);
-   if(selectedTab){GradientDrawable selectedSurface=new GradientDrawable();selectedSurface.setColor(0xFF172538);selectedSurface.setCornerRadius(dp(18));cell.setBackground(selectedSurface);}
-   else cell.setBackground(ripple(Color.TRANSPARENT,18));
-   pad(cell,selectedTab?dp(11):dp(5),dp(2),selectedTab?dp(11):dp(5),dp(2));
+   cell.setBackground(ripple(Color.TRANSPARENT,18));
+   pad(cell,dp(5),dp(2),dp(5),dp(2));
    if("livescore".equals(item[0])){
-    ImageView liveMark=new ImageView(this);liveMark.setScaleType(ImageView.ScaleType.FIT_CENTER);cell.addView(liveMark,new LinearLayout.LayoutParams(dp(18),dp(18)));loadLiveScoreMark(liveMark);
+    ImageView liveMark=new ImageView(this);liveMark.setScaleType(ImageView.ScaleType.FIT_CENTER);if(selectedTab)liveMark.setColorFilter(Color.WHITE);cell.addView(liveMark,new LinearLayout.LayoutParams(dp(18),dp(18)));loadLiveScoreMark(liveMark);
    }else{
-    NativeIcon glyph=new NativeIcon(this,item[2],selectedTab?ORANGE:TEXT_SECONDARY);glyph.setIconColor(selectedTab?ORANGE:TEXT_SECONDARY);glyph.setClickable(false);glyph.setFocusable(false);cell.addView(glyph,new LinearLayout.LayoutParams(dp(18),dp(18)));
+    NativeIcon glyph=new NativeIcon(this,item[2],Color.WHITE);glyph.setIconColor(Color.WHITE);glyph.setClickable(false);glyph.setFocusable(false);cell.addView(glyph,new LinearLayout.LayoutParams(dp(18),dp(18)));
    }
    if(selectedTab){TextView label=txt(item[1],10,Color.WHITE,true);label.setGravity(Gravity.CENTER_VERTICAL);label.setIncludeFontPadding(false);label.setMaxLines(1);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.leftMargin=dp(6);cell.addView(label,lp);}
    LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(40),selectedTab?1.35f:1f);cp.setMargins(dp(2),0,dp(2),0);items.addView(cell,cp);
@@ -878,7 +877,7 @@ public class MainActivity extends FragmentActivity {
  private String leagueName(JSONObject m){String s=firstNonEmpty(m,"league","competitionName","competition_name","tournamentName","tournament_name");JSONObject c=m==null?null:m.optJSONObject("competition");if(s.isEmpty())s=firstNonEmpty(c,"name","title","displayName");if(s.isEmpty()){JSONObject l=m==null?null:m.optJSONObject("leagueData");s=firstNonEmpty(l,"name","title","displayName","league");}return s.trim().isEmpty()?"Other competitions":s.trim();}
  private void renderLeagues(){
   if(leagueRow==null)return;leagueRow.removeAllViews();LinkedHashSet<String> ls=new LinkedHashSet<>();ls.add("All");for(JSONObject m:matches)ls.add(leagueName(m));
-  for(String value:ls){final String item=value;boolean active=item.equals(league);TextView chip=txt(item,10,active?Color.WHITE:0xffb7b7b7,true);chip.setGravity(Gravity.CENTER);chip.setBackground(chipSurface(active));pad(chip,13,0,13,0);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,dp(34));p.rightMargin=dp(7);leagueRow.addView(chip,p);chip.setOnClickListener(v->{league=item;renderLeagues();render();});}
+  for(String value:ls){final String item=value;boolean active=item.equals(league);TextView chip=txt(item,9,active?Color.WHITE:0xffb7b7b7,true);chip.setGravity(Gravity.CENTER);chip.setBackground(chipSurface(active));pad(chip,13,0,13,0);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,dp(34));p.rightMargin=dp(7);leagueRow.addView(chip,p);chip.setOnClickListener(v->{league=item;renderLeagues();render();});}
  }
   private void render(){
    try{renderContent();}
@@ -1002,7 +1001,7 @@ public class MainActivity extends FragmentActivity {
   // Competition title is deliberately centered, matching the original match-card hierarchy.
   FrameLayout meta=new FrameLayout(this);
   meta.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(18)));
-  TextView leagueLabel=txt(leagueName(m).toUpperCase(Locale.ROOT),9,TEXT_PRIMARY,true);
+  TextView leagueLabel=txt(leagueName(m).toUpperCase(Locale.ROOT),8,TEXT_PRIMARY,true);
   configureTeamName(leagueLabel);
   leagueLabel.setGravity(Gravity.CENTER);
   leagueLabel.setLetterSpacing(.025f);
@@ -1091,7 +1090,7 @@ public class MainActivity extends FragmentActivity {
    eventText.addView(eventName);
    String sub=firstNonEmpty(m,"eventSubtitle","league","category");
    if(!sub.isEmpty()){
-    TextView subtitle=txt(sub,9,MUTED,false);
+    TextView subtitle=txt(sub,8,MUTED,false);
     subtitle.setSingleLine(true);
     subtitle.setEllipsize(TextUtils.TruncateAt.END);
     LinearLayout.LayoutParams subp=new LinearLayout.LayoutParams(-1,-2);
