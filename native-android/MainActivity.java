@@ -513,6 +513,14 @@ public class MainActivity extends FragmentActivity {
   glyph.setIconColor("live".equals(status)?(active?ORANGE:TEXT_SECONDARY):TEXT_SECONDARY);
   LinearLayout.LayoutParams glyphP=new LinearLayout.LayoutParams(dp(18),dp(18));
   tabView.addView(glyph,glyphP);
+  if("live".equals(status)&&!setting("reduce_motion",false)){
+   android.animation.ObjectAnimator pulseScaleX=android.animation.ObjectAnimator.ofFloat(glyph,"scaleX",0.92f,1.08f);
+   android.animation.ObjectAnimator pulseScaleY=android.animation.ObjectAnimator.ofFloat(glyph,"scaleY",0.92f,1.08f);
+   android.animation.ObjectAnimator pulseAlpha=android.animation.ObjectAnimator.ofFloat(glyph,"alpha",0.72f,1f);
+   android.animation.AnimatorSet broadcastPulse=new android.animation.AnimatorSet();broadcastPulse.playTogether(pulseScaleX,pulseScaleY,pulseAlpha);broadcastPulse.setDuration(1050L);broadcastPulse.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());broadcastPulse.setStartDelay(120L);
+   for(android.animation.ObjectAnimator animator:new android.animation.ObjectAnimator[]{pulseScaleX,pulseScaleY,pulseAlpha}){animator.setRepeatCount(android.animation.ValueAnimator.INFINITE);animator.setRepeatMode(android.animation.ValueAnimator.REVERSE);}
+   broadcastPulse.start();glyph.setTag(broadcastPulse);
+  }
   TextView label=txt("live".equals(status)?"Live":"Upcoming",12,active?TEXT_PRIMARY:TEXT_SECONDARY,true);LinearLayout.LayoutParams labelP=new LinearLayout.LayoutParams(-2,-2);labelP.leftMargin=dp(6);tabView.addView(label,labelP);
   TextView count=txt("0",10,active?Color.WHITE:0xffd0d5df,true);count.setGravity(Gravity.CENTER);count.setBackground(shape(active?0x2EFB7A48:0xFF17283D,12));pad(count,7,3,7,3);LinearLayout.LayoutParams countP=new LinearLayout.LayoutParams(-2,dp(22));countP.leftMargin=dp(7);tabView.addView(count,countP);
   if("live".equals(status))liveTabCount=count;else upcomingTabCount=count;
