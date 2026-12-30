@@ -931,7 +931,7 @@ public class MainActivity extends FragmentActivity {
    ArrayList<JSONObject> visibleMatches=new ArrayList<>();
    for(JSONObject match:matches){if(match==null)continue;try{
     String status=isLiveMatch(match)?"live":(isFinishedMatch(match)?"finished":"upcoming");
-    if(query.isEmpty()&&(!status.equals(tab)||(!league.equals("All")&&!league.equals(leagueName(match)))))continue;
+    if(query.isEmpty()&&!homeSearchOpen&&(!status.equals(tab)||(!league.equals("All")&&!league.equals(leagueName(match)))))continue;
     String hay=(match.optString("title")+" "+matchTitle(match)+" "+leagueName(match)+" "+team(match,"home")+" "+team(match,"away")).toLowerCase(Locale.ROOT);
     if(!hay.contains(query))continue;visibleMatches.add(match);
    }catch(RuntimeException cardError){android.util.Log.w("Zekify TV","Skipped malformed match card",cardError);}}
