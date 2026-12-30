@@ -351,7 +351,7 @@ public class MainActivity extends FragmentActivity {
  private GradientDrawable chipSurface(boolean active){GradientDrawable d=new GradientDrawable();d.setColor(active?0x2EFB7A48:0xFF111F31);d.setCornerRadius(dp(18));d.setStroke(dp(1),active?0x66FB7A48:0xFF26384F);return d;}
  private Drawable statusTabSurface(boolean active){GradientDrawable d=new GradientDrawable();d.setColor(active?0x2EFB7A48:0xFF111F31);d.setCornerRadius(dp(22));d.setStroke(dp(1),active?0x66FB7A48:0xFF26384F);return d;}
  private Drawable badgeWellSurface(){GradientDrawable d=new GradientDrawable();d.setColor(0xFF14243A);d.setCornerRadius(dp(10));d.setStroke(dp(1),0xFF26384F);return d;}
- private Drawable matchCardSurface(boolean live){GradientDrawable d=new GradientDrawable();d.setColor(0xFF131F30);d.setCornerRadius(dp(18));d.setStroke(dp(1),live?0x553C668C:0xFF26384F);return d;}
+ private Drawable matchCardSurface(boolean live){GradientDrawable d=new GradientDrawable();d.setColor(0xFF172234);d.setCornerRadius(dp(16));d.setStroke(dp(1),0xFFB65A38);return d;}
  private final class AnimatedMatchCardLayout extends LinearLayout{
   private final Paint fillPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
   private final Paint borderPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -517,8 +517,8 @@ public class MainActivity extends FragmentActivity {
   if(upcomingTabCount!=null)upcomingTabCount.setText(String.valueOf(upcoming));
  }
  private View buildBottomNavigation(String active){
-  AnimatedMatchCardLayout bar=new AnimatedMatchCardLayout(this,0xF20E1726,dp(22));bar.setTag("zekify-bottom-navigation");
-  bar.setElevation(dp(8));pad(bar,dp(5),dp(4),dp(5),dp(4));
+  LinearLayout bar=new LinearLayout(this);bar.setOrientation(LinearLayout.VERTICAL);bar.setTag("zekify-bottom-navigation");GradientDrawable navSurface=new GradientDrawable();navSurface.setColor(0xFF111F31);navSurface.setCornerRadius(dp(22));navSurface.setStroke(dp(1),0xFF9A4C32);bar.setBackground(navSurface);
+  bar.setElevation(dp(5));pad(bar,dp(4),dp(3),dp(4),dp(3));
   LinearLayout items=row();items.setGravity(Gravity.CENTER);bar.addView(items,new LinearLayout.LayoutParams(-1,dp(48)));
   String[][] destinations={{"home","Home","home"},{"schedule","Schedule","calendar"},{"livescore","LiveScore","activity"}};
   for(String[] item:destinations){
@@ -988,21 +988,21 @@ public class MainActivity extends FragmentActivity {
  private View matchCard(JSONObject m,boolean featured){
   android.util.DisplayMetrics cardMetrics=getResources().getDisplayMetrics();
   float cardWidthDp=cardMetrics.widthPixels/Math.max(1f,cardMetrics.density);
-  int teamBadgeSize=cardWidthDp<360f?27:30;
-  int centreWidth=cardWidthDp<360f?56:62;
+  int teamBadgeSize=cardWidthDp<360f?25:27;
+  int centreWidth=cardWidthDp<360f?48:54;
   boolean live=isLiveMatch(m),finished=isFinishedMatch(m),upcoming=!live&&!finished;
 
-  AnimatedMatchCardLayout card=new AnimatedMatchCardLayout(this);
+  LinearLayout card=col();card.setOrientation(LinearLayout.VERTICAL);card.setBackground(matchCardSurface(live));
   card.setElevation(0f);
-  pad(card,10,7,10,7);
+  pad(card,9,5,9,5);
   LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);
   cp.bottomMargin=dp(5);
   card.setLayoutParams(cp);
 
   // Competition title is deliberately centered, matching the original match-card hierarchy.
   FrameLayout meta=new FrameLayout(this);
-  meta.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(22)));
-  TextView leagueLabel=txt(leagueName(m).toUpperCase(Locale.ROOT),10,TEXT_PRIMARY,true);
+  meta.setLayoutParams(new LinearLayout.LayoutParams(-1,dp(18)));
+  TextView leagueLabel=txt(leagueName(m).toUpperCase(Locale.ROOT),9,TEXT_PRIMARY,true);
   configureTeamName(leagueLabel);
   leagueLabel.setGravity(Gravity.CENTER);
   leagueLabel.setLetterSpacing(.025f);
@@ -1021,16 +1021,16 @@ public class MainActivity extends FragmentActivity {
    LinearLayout teams=row();
    teams.setGravity(Gravity.CENTER_VERTICAL);
    teams.setBaselineAligned(false);
-   pad(teams,0,5,0,4);
+   pad(teams,0,3,0,2);
    View homeBadge=teamBadge(m,"home");
    teams.addView(homeBadge,new LinearLayout.LayoutParams(dp(teamBadgeSize),dp(teamBadgeSize)));
-   TextView home=txt(team(m,"home"),12,TEXT_PRIMARY,true);
+   TextView home=txt(team(m,"home"),11,TEXT_PRIMARY,true);
    configureTeamName(home);
    home.setSingleLine(true);
    home.setMaxLines(1);
    home.setIncludeFontPadding(false);
    home.setGravity(Gravity.CENTER_VERTICAL|Gravity.LEFT);
-   LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(0,dp(34),1f);
+   LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(0,dp(30),1f);
    hp.leftMargin=dp(7);
    teams.addView(home,hp);
 
@@ -1038,15 +1038,15 @@ public class MainActivity extends FragmentActivity {
    centre.setGravity(Gravity.CENTER);
    centre.setClipChildren(false);
    centre.setClipToPadding(false);
-   LinearLayout.LayoutParams centreP=new LinearLayout.LayoutParams(dp(centreWidth),dp(40));
+   LinearLayout.LayoutParams centreP=new LinearLayout.LayoutParams(dp(centreWidth),dp(34));
    teams.addView(centre,centreP);
    if(live){
     LinearLayout liveStatus=col();liveStatus.setGravity(Gravity.CENTER);liveStatus.setClipChildren(false);liveStatus.setClipToPadding(false);
     NativeIcon broadcast=new NativeIcon(this,"broadcast",LIVE_RED);broadcast.setClickable(false);broadcast.setFocusable(false);broadcast.setContentDescription("Live broadcast");
-    liveStatus.addView(broadcast,new LinearLayout.LayoutParams(dp(16),dp(16)));
+    liveStatus.addView(broadcast,new LinearLayout.LayoutParams(dp(14),dp(14)));
     animateLiveBroadcast(broadcast);
-    TextView centreLabel=txt("LIVE",9,LIVE_RED,true);centreLabel.setGravity(Gravity.CENTER);centreLabel.setSingleLine(true);centreLabel.setIncludeFontPadding(false);
-    LinearLayout.LayoutParams liveTextP=new LinearLayout.LayoutParams(-2,-2);liveTextP.leftMargin=dp(3);liveStatus.addView(centreLabel,liveTextP);
+    TextView centreLabel=txt("LIVE",8,LIVE_RED,true);centreLabel.setGravity(Gravity.CENTER);centreLabel.setSingleLine(true);centreLabel.setIncludeFontPadding(false);
+    LinearLayout.LayoutParams liveTextP=new LinearLayout.LayoutParams(-2,-2);liveStatus.addView(centreLabel,liveTextP);
     LinearLayout.LayoutParams liveLabelP=new LinearLayout.LayoutParams(-1,-2);liveLabelP.topMargin=dp(2);centre.addView(liveStatus,liveLabelP);
    }else{
     long kickoff=m.optLong("date",0L);
@@ -1064,13 +1064,13 @@ public class MainActivity extends FragmentActivity {
      centre.addView(matchDate,dateP);
     }
    }
-   TextView away=txt(team(m,"away"),12,TEXT_PRIMARY,true);
+   TextView away=txt(team(m,"away"),11,TEXT_PRIMARY,true);
    configureTeamName(away);
    away.setSingleLine(true);
    away.setMaxLines(1);
    away.setIncludeFontPadding(false);
    away.setGravity(Gravity.CENTER_VERTICAL|Gravity.RIGHT);
-   LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,dp(34),1f);
+   LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,dp(30),1f);
    ap.rightMargin=dp(7);
    teams.addView(away,ap);
    View awayBadge=teamBadge(m,"away");
@@ -1103,10 +1103,10 @@ public class MainActivity extends FragmentActivity {
 
   // Match clock / countdown stays centered along the bottom; no redundant "LIVE NOW" label.
   FrameLayout footer=new FrameLayout(this);
-  LinearLayout.LayoutParams footerP=new LinearLayout.LayoutParams(-1,dp(23));
-  footerP.topMargin=dp(2);
+  LinearLayout.LayoutParams footerP=new LinearLayout.LayoutParams(-1,dp(20));
+  footerP.topMargin=dp(1);
   card.addView(footer,footerP);
-  TextView timer=txt(finished?"FT":live?("football".equals(selectedSport)?matchElapsed(m):"LIVE"):m.optLong("date",0L)>0L?timerText(m.optLong("date",0L),false):"Kickoff TBC",10,TEXT_PRIMARY,true);
+  TextView timer=txt(finished?"FT":live?("football".equals(selectedSport)?matchElapsed(m):"LIVE"):m.optLong("date",0L)>0L?timerText(m.optLong("date",0L),false):"Kickoff TBC",9,TEXT_PRIMARY,true);
   timer.setGravity(Gravity.CENTER);
   timer.setSingleLine(true);
   timer.setBackground(subtleSurface(12));
