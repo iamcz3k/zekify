@@ -506,21 +506,11 @@ public class MainActivity extends FragmentActivity {
  }
  private LinearLayout buildMatchStatusTab(String status,String icon,boolean active){
   LinearLayout tabView=row();tabView.setGravity(Gravity.CENTER);tabView.setBackground(statusTabSurface(active));pad(tabView,8,0,8,0);
-  NativeIcon glyph=new NativeIcon(this,icon,active&&"live".equals(status)?Color.WHITE:TEXT_SECONDARY);
-  glyph.setIconColor(active&&"live".equals(status)?Color.WHITE:TEXT_SECONDARY);
+  NativeIcon glyph=new NativeIcon(this,icon,active&&"live".equals(status)?ORANGE:TEXT_SECONDARY);
+  glyph.setIconColor(active&&"live".equals(status)?ORANGE:TEXT_SECONDARY);
   glyph.setClickable(false);glyph.setFocusable(false);
   glyph.setContentDescription("live".equals(status)?"Live broadcast":"Upcoming calendar");
-  glyph.setIconColor("live".equals(status)?(active?ORANGE:TEXT_SECONDARY):TEXT_SECONDARY);
-  LinearLayout.LayoutParams glyphP=new LinearLayout.LayoutParams(dp(18),dp(18));
-  tabView.addView(glyph,glyphP);
-  if("live".equals(status)&&!setting("reduce_motion",false)){
-   android.animation.ObjectAnimator pulseScaleX=android.animation.ObjectAnimator.ofFloat(glyph,"scaleX",0.92f,1.08f);
-   android.animation.ObjectAnimator pulseScaleY=android.animation.ObjectAnimator.ofFloat(glyph,"scaleY",0.92f,1.08f);
-   android.animation.ObjectAnimator pulseAlpha=android.animation.ObjectAnimator.ofFloat(glyph,"alpha",0.72f,1f);
-   android.animation.AnimatorSet broadcastPulse=new android.animation.AnimatorSet();broadcastPulse.playTogether(pulseScaleX,pulseScaleY,pulseAlpha);broadcastPulse.setDuration(1050L);broadcastPulse.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());broadcastPulse.setStartDelay(120L);
-   for(android.animation.ObjectAnimator animator:new android.animation.ObjectAnimator[]{pulseScaleX,pulseScaleY,pulseAlpha}){animator.setRepeatCount(android.animation.ValueAnimator.INFINITE);animator.setRepeatMode(android.animation.ValueAnimator.REVERSE);}
-   broadcastPulse.start();glyph.setTag(broadcastPulse);
-  }
+  LinearLayout.LayoutParams glyphP=new LinearLayout.LayoutParams(dp(18),dp(18));tabView.addView(glyph,glyphP);
   TextView label=txt("live".equals(status)?"Live":"Upcoming",12,active?TEXT_PRIMARY:TEXT_SECONDARY,true);LinearLayout.LayoutParams labelP=new LinearLayout.LayoutParams(-2,-2);labelP.leftMargin=dp(6);tabView.addView(label,labelP);
   TextView count=txt("0",10,active?Color.WHITE:0xffd0d5df,true);count.setGravity(Gravity.CENTER);count.setBackground(shape(active?0x2EFB7A48:0xFF17283D,12));pad(count,7,3,7,3);LinearLayout.LayoutParams countP=new LinearLayout.LayoutParams(-2,dp(22));countP.leftMargin=dp(7);tabView.addView(count,countP);
   if("live".equals(status))liveTabCount=count;else upcomingTabCount=count;
@@ -533,31 +523,27 @@ public class MainActivity extends FragmentActivity {
   if(upcomingTabCount!=null)upcomingTabCount.setText(String.valueOf(upcoming));
  }
  private View buildBottomNavigation(String active){
-    AnimatedMatchCardLayout bar=new AnimatedMatchCardLayout(this,0xD9142130,dp(30));bar.setTag("zekify-bottom-navigation");
-    bar.setElevation(dp(12));pad(bar,dp(6),dp(6),dp(6),dp(6));
-    LinearLayout items=row();items.setGravity(Gravity.CENTER);bar.addView(items,new LinearLayout.LayoutParams(-1,dp(58)));
-    String[][] destinations={{"home","Home","home"},{"schedule","Schedule","calendar"},{"livescore","LiveScore","activity"}};
-    for(String[] item:destinations){
-     boolean selectedTab=item[0].equals(active);
-     LinearLayout cell=row();cell.setGravity(Gravity.CENTER);cell.setOrientation(LinearLayout.HORIZONTAL);
-     GradientDrawable selectedSurface=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xFF172538,0xFF101A29});
-     selectedSurface.setCornerRadius(dp(28));selectedSurface.setStroke(dp(1),0x99FB7A48);
-     if(selectedTab){cell.setBackground(ripple(0xFF172538,28));cell.setBackground(selectedSurface);cell.setElevation(dp(2));}
-     else cell.setBackground(ripple(Color.TRANSPARENT,28));
-     pad(cell,selectedTab?dp(15):dp(4),dp(3),selectedTab?dp(15):dp(4),dp(3));
-     if("livescore".equals(item[0])){
-      ImageView liveMark=new ImageView(this);liveMark.setScaleType(ImageView.ScaleType.FIT_CENTER);cell.addView(liveMark,new LinearLayout.LayoutParams(dp(22),dp(22)));loadLiveScoreMark(liveMark);
-     }else{
-      NativeIcon glyph=new NativeIcon(this,item[2],selectedTab?Color.WHITE:TEXT_SECONDARY);glyph.setIconColor(selectedTab?Color.WHITE:TEXT_SECONDARY);glyph.setClickable(false);glyph.setFocusable(false);cell.addView(glyph,new LinearLayout.LayoutParams(dp(22),dp(22)));
-     }
-     if(selectedTab){
-      TextView label=txt(item[1],12,Color.WHITE,true);label.setGravity(Gravity.CENTER_VERTICAL);label.setIncludeFontPadding(false);label.setMaxLines(1);
-      LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.leftMargin=dp(9);cell.addView(label,lp);
-     }
-     LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(48),selectedTab?1.65f:1f);cp.setMargins(dp(3),0,dp(3),0);items.addView(cell,cp);
-     cell.setOnClickListener(v->{if("livescore".equals(item[0]))startActivity(new Intent(this,LiveScoreActivity.class));else showDestination(item[0]);});
-    }return bar;
+  AnimatedMatchCardLayout bar=new AnimatedMatchCardLayout(this,0xF20E1726,dp(22));bar.setTag("zekify-bottom-navigation");
+  bar.setElevation(dp(8));pad(bar,dp(5),dp(4),dp(5),dp(4));
+  LinearLayout items=row();items.setGravity(Gravity.CENTER);bar.addView(items,new LinearLayout.LayoutParams(-1,dp(48)));
+  String[][] destinations={{"home","Home","home"},{"schedule","Schedule","calendar"},{"livescore","LiveScore","activity"}};
+  for(String[] item:destinations){
+   boolean selectedTab=item[0].equals(active);
+   LinearLayout cell=row();cell.setGravity(Gravity.CENTER);cell.setOrientation(LinearLayout.HORIZONTAL);
+   if(selectedTab){GradientDrawable selectedSurface=new GradientDrawable();selectedSurface.setColor(0xFF172538);selectedSurface.setCornerRadius(dp(18));cell.setBackground(selectedSurface);}
+   else cell.setBackground(ripple(Color.TRANSPARENT,18));
+   pad(cell,selectedTab?dp(11):dp(5),dp(2),selectedTab?dp(11):dp(5),dp(2));
+   if("livescore".equals(item[0])){
+    ImageView liveMark=new ImageView(this);liveMark.setScaleType(ImageView.ScaleType.FIT_CENTER);cell.addView(liveMark,new LinearLayout.LayoutParams(dp(18),dp(18)));loadLiveScoreMark(liveMark);
+   }else{
+    NativeIcon glyph=new NativeIcon(this,item[2],selectedTab?ORANGE:TEXT_SECONDARY);glyph.setIconColor(selectedTab?ORANGE:TEXT_SECONDARY);glyph.setClickable(false);glyph.setFocusable(false);cell.addView(glyph,new LinearLayout.LayoutParams(dp(18),dp(18)));
    }
+   if(selectedTab){TextView label=txt(item[1],10,Color.WHITE,true);label.setGravity(Gravity.CENTER_VERTICAL);label.setIncludeFontPadding(false);label.setMaxLines(1);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.leftMargin=dp(6);cell.addView(label,lp);}
+   LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(40),selectedTab?1.35f:1f);cp.setMargins(dp(2),0,dp(2),0);items.addView(cell,cp);
+   cell.setOnClickListener(v->{if("livescore".equals(item[0]))startActivity(new Intent(this,LiveScoreActivity.class));else showDestination(item[0]);});
+  }
+  return bar;
+ }
   private void loadLiveScoreMark(ImageView target){
   final String address="https://www.google.com/s2/favicons?domain=livescore.com&sz=128";target.setTag(address);
   imageIo.execute(()->{Bitmap bitmap=null;HttpURLConnection connection=null;try{connection=(HttpURLConnection)new URL(address).openConnection();connection.setConnectTimeout(5000);connection.setReadTimeout(7000);connection.setInstanceFollowRedirects(true);try(InputStream input=connection.getInputStream();ByteArrayOutputStream bytes=new ByteArrayOutputStream()){byte[] chunk=new byte[4096];int count,total=0;while((count=input.read(chunk))!=-1){total+=count;if(total>2*1024*1024)throw new IOException("LiveScore icon image too large");bytes.write(chunk,0,count);}bitmap=decodeBadgeBytes(bytes.toByteArray());}}catch(Exception ignored){}finally{if(connection!=null)connection.disconnect();}Bitmap result=bitmap;if(result!=null&&!isFinishing())runOnUiThread(()->{if(address.equals(target.getTag()))target.setImageBitmap(result);});});
@@ -1064,6 +1050,7 @@ public class MainActivity extends FragmentActivity {
     LinearLayout liveStatus=col();liveStatus.setGravity(Gravity.CENTER);liveStatus.setClipChildren(false);liveStatus.setClipToPadding(false);
     NativeIcon broadcast=new NativeIcon(this,"broadcast",LIVE_RED);broadcast.setClickable(false);broadcast.setFocusable(false);broadcast.setContentDescription("Live broadcast");
     liveStatus.addView(broadcast,new LinearLayout.LayoutParams(dp(16),dp(16)));
+    animateLiveBroadcast(broadcast);
     TextView centreLabel=txt("LIVE",9,LIVE_RED,true);centreLabel.setGravity(Gravity.CENTER);centreLabel.setSingleLine(true);centreLabel.setIncludeFontPadding(false);
     LinearLayout.LayoutParams liveTextP=new LinearLayout.LayoutParams(-2,-2);liveTextP.topMargin=dp(1);liveStatus.addView(centreLabel,liveTextP);
     LinearLayout.LayoutParams liveLabelP=new LinearLayout.LayoutParams(-1,-1);centre.addView(liveStatus,liveLabelP);
@@ -1142,6 +1129,23 @@ public class MainActivity extends FragmentActivity {
   return card;
  }
 
+ private void animateLiveBroadcast(View icon){
+  if(icon==null)return;
+  icon.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+   private android.animation.ObjectAnimator pulse;
+   private void startPulse(){
+    if(pulse!=null)pulse.cancel();
+    android.animation.PropertyValuesHolder scaleX=android.animation.PropertyValuesHolder.ofFloat(View.SCALE_X,1f,1.08f,1f);
+    android.animation.PropertyValuesHolder scaleY=android.animation.PropertyValuesHolder.ofFloat(View.SCALE_Y,1f,1.08f,1f);
+    android.animation.PropertyValuesHolder alpha=android.animation.PropertyValuesHolder.ofFloat(View.ALPHA,1f,.82f,1f);
+    pulse=android.animation.ObjectAnimator.ofPropertyValuesHolder(icon,scaleX,scaleY,alpha);
+    pulse.setDuration(1750L);pulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);pulse.setRepeatMode(android.animation.ValueAnimator.RESTART);
+    pulse.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());pulse.start();
+   }
+   @Override public void onViewAttachedToWindow(View view){startPulse();}
+   @Override public void onViewDetachedFromWindow(View view){if(pulse!=null){pulse.cancel();pulse=null;}view.setScaleX(1f);view.setScaleY(1f);view.setAlpha(1f);}
+  });
+ }
  private long liveStartMillis(JSONObject match){
    if(match==null)return 0L;
    String[] keys={"actualStart","actual_start","startedAt","started_at","startTime","start_time","liveStartedAt","live_started_at","periodStart","period_start","elapsedStart","elapsed_start"};
