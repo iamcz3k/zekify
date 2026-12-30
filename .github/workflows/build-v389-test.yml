@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - release/v3.9.1
+      - release/v3.8.9
   workflow_dispatch:
 permissions:
   contents: write
@@ -134,9 +135,9 @@ jobs:
           body: |
             Zekify TV v3.9.1
 
-            - Improved stream recovery and resume handling.
-            - Updated branding and Android system-bar handling.
-            - More responsive match cards and smoother transitions.
-            - Improved startup data loading and offline recovery.
+            - Restored the original navy UI surfaces and removed the unwanted glass sheen.
+            - Restored a compact three-tab navigation bar: Home, Schedule and LiveScore.
+            - Kept Home match search with a working close control.
+            - Restored the animated broadcast icon on live match cards.
             - Build code: 396.
             - Original Zekify signing certificate verified.
