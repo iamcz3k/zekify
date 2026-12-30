@@ -77,7 +77,7 @@ public class MainActivity extends FragmentActivity {
  private int systemBottomInset=0,systemTopInset=0;
  private FrameLayout motionHost;
  private ScrollView matchesScroll;
- private EditText search;
+ private EditText search; private boolean homeSearchOpen=false;
  private String tab="live",league="All",query="",selectedSport="football";
  private TextView sportTitle; private LinearLayout sportRow; private TextView liveTabCount,upcomingTabCount; private int matchesGeneration=0; private String matchesError="";
  private JSONObject selected,detail; private boolean sourceChoicePending=false; private LinearLayout sourceList; private WebView matchPreview; private int selectedSourceIndex=0; private JSONArray selectedSources; private FrameLayout inlineFrame,inlineSurface; private PlayerView inlinePlayerView; private ExoPlayer inlinePlayer; private Player.Listener inlinePlayerListener; private DefaultTrackSelector inlineTrackSelector; private WebView inlineWebView; private TextView inlineStatus; private ProgressBar miniLoadingSpinner; private boolean miniStreamStarted=false; private LinearLayout inlineSources; private SeekBar miniSeek; private TextView miniTime; private NativeIcon miniPlayButton; private View miniDimOverlay; private LinearLayout miniTopControls,miniBottomControls; private ImageView miniMuteButton,miniLockButton; private FrameLayout miniUnlockControl; private TextView miniWatermark; private TextView miniCurrentTime,miniDurationTime; private boolean miniControlsVisible=false,miniUserSeeking=false; private final Handler miniControlsHandler=new Handler(Looper.getMainLooper()); private final Runnable hideMiniControlsTask=()->setMiniControlsVisible(false); private boolean miniMuted=false,miniLocked=false,miniDimmed=false,miniFill=true; private final Handler miniTimelineHandler=new Handler(Looper.getMainLooper()); private final Runnable miniTimelineTicker=new Runnable(){public void run(){updateMiniTimeline();if(inlinePlayer!=null&&miniSeek!=null)miniTimelineHandler.postDelayed(this,500L);}}; private boolean inlineLoading=false; private Dialog startupDialog; private boolean mainPipActive=false;
@@ -455,13 +455,22 @@ public class MainActivity extends FragmentActivity {
   destination="home";
   root=col();root.setBackgroundColor(BG);
   LinearLayout header=row();pad(header,14,7,14,7);header.setGravity(Gravity.CENTER_VERTICAL);header.setBackground(headerSurface());
-  LinearLayout brand=row();brand.setGravity(Gravity.CENTER_VERTICAL);brand.addView(new Ball(this),new LinearLayout.LayoutParams(dp(34),dp(34)));brand.setOnClickListener(v->{long now=SystemClock.elapsedRealtime();if(now-lastLogoTap>1100)logoTapCount=0;lastLogoTap=now;if(++logoTapCount>=3){logoTapCount=0;new AlertDialog.Builder(this).setTitle("Secret game unlocked").setMessage("Step into the arena. Take down your rival and survive the rounds.").setNegativeButton("Not now",null).setPositiveButton("Play",(d,w)->launchShootingGame()).show();}});
-  LinearLayout brandWords=col();TextView name=txt("ZEKIFY TV",18,TEXT_PRIMARY,true);name.setLetterSpacing(.075f);name.setIncludeFontPadding(false);brandWords.addView(name);
-  LinearLayout.LayoutParams brandWordsP=new LinearLayout.LayoutParams(-2,-2);brandWordsP.leftMargin=dp(10);brand.addView(brandWords,brandWordsP);
-  header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
-
-  NativeIcon searchAction=new NativeIcon(this,"search",TEXT_PRIMARY);searchAction.setContentDescription("Search matches");searchAction.setClickable(true);searchAction.setFocusable(true);searchAction.setBackgroundColor(Color.TRANSPARENT);LinearLayout.LayoutParams searchActionP=new LinearLayout.LayoutParams(dp(34),dp(38));searchActionP.leftMargin=dp(6);header.addView(searchAction,searchActionP);searchAction.setOnClickListener(v->showDestination("discover"));
-  NativeIcon menuAction=new NativeIcon(this,"menu",TEXT_PRIMARY);menuAction.setContentDescription("Open menu");menuAction.setClickable(true);menuAction.setFocusable(true);menuAction.setBackgroundColor(Color.TRANSPARENT);LinearLayout.LayoutParams menuP=new LinearLayout.LayoutParams(dp(34),dp(38));menuP.leftMargin=dp(6);header.addView(menuAction,menuP);menuAction.setOnClickListener(v->showDestination("profile"));
+  if(homeSearchOpen){
+   LinearLayout searchField=row();searchField.setGravity(Gravity.CENTER_VERTICAL);searchField.setBackground(subtleSurface(15));pad(searchField,11,0,8,0);
+   NativeIcon searchGlyph=new NativeIcon(this,"search",TEXT_SECONDARY);searchGlyph.setClickable(false);searchGlyph.setFocusable(false);searchField.addView(searchGlyph,new LinearLayout.LayoutParams(dp(20),dp(20)));
+   search=new EditText(this);search.setSingleLine(true);search.setTextSize(14);search.setTextColor(TEXT_PRIMARY);search.setHintTextColor(MUTED);search.setHint("Search matches, teams or leagues");search.setBackgroundColor(Color.TRANSPARENT);search.setIncludeFontPadding(false);search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);search.setInputType(android.text.InputType.TYPE_CLASS_TEXT);pad(search,10,0,4,0);searchField.addView(search,new LinearLayout.LayoutParams(0,dp(46),1));search.setText(query);search.setSelection(search.length());
+   NativeIcon cancelSearch=new NativeIcon(this,"close",TEXT_SECONDARY);cancelSearch.setContentDescription("Clear and close search");searchField.addView(cancelSearch,new LinearLayout.LayoutParams(dp(30),dp(34)));cancelSearch.setOnClickListener(v->{query="";homeSearchOpen=false;search=null;((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(v.getWindowToken(),0);home();render();});
+   header.addView(searchField,new LinearLayout.LayoutParams(0,dp(46),1));
+   search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int count,int after){}public void onTextChanged(CharSequence s,int st,int before,int count){query=s.toString().trim().toLowerCase(Locale.ROOT);render();}public void afterTextChanged(Editable e){}});
+   search.post(()->{if(search!=null&&search.getWindowToken()!=null){search.requestFocus();((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(search,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);}});
+  }else{
+   LinearLayout brand=row();brand.setGravity(Gravity.CENTER_VERTICAL);brand.addView(new Ball(this),new LinearLayout.LayoutParams(dp(34),dp(34)));brand.setOnClickListener(v->{long now=SystemClock.elapsedRealtime();if(now-lastLogoTap>1100)logoTapCount=0;lastLogoTap=now;if(++logoTapCount>=3){logoTapCount=0;new AlertDialog.Builder(this).setTitle("Secret game unlocked").setMessage("Step into the arena. Take down your rival and survive the rounds.").setNegativeButton("Not now",null).setPositiveButton("Play",(d,w)->launchShootingGame()).show();}});
+   LinearLayout brandWords=col();TextView name=txt("ZEKIFY TV",18,TEXT_PRIMARY,true);name.setLetterSpacing(.075f);name.setIncludeFontPadding(false);brandWords.addView(name);
+   LinearLayout.LayoutParams brandWordsP=new LinearLayout.LayoutParams(-2,-2);brandWordsP.leftMargin=dp(10);brand.addView(brandWords,brandWordsP);
+   header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
+   NativeIcon searchAction=new NativeIcon(this,"search",TEXT_PRIMARY);searchAction.setContentDescription("Search matches");LinearLayout.LayoutParams searchActionP=new LinearLayout.LayoutParams(dp(34),dp(38));searchActionP.leftMargin=dp(6);header.addView(searchAction,searchActionP);searchAction.setOnClickListener(v->{homeSearchOpen=true;home();});
+  }
+  NativeIcon menuAction=new NativeIcon(this,"menu",TEXT_PRIMARY);menuAction.setContentDescription("Open menu");LinearLayout.LayoutParams menuP=new LinearLayout.LayoutParams(dp(34),dp(38));menuP.leftMargin=dp(6);header.addView(menuAction,menuP);menuAction.setOnClickListener(v->showDestination("profile"));
   root.addView(header);
   // A single matte control surface keeps sport filters and match-state tabs visually connected.
   LinearLayout controlsPanel=col();
@@ -495,18 +504,9 @@ public class MainActivity extends FragmentActivity {
   glyph.setIconColor(active&&"live".equals(status)?Color.WHITE:TEXT_SECONDARY);
   glyph.setClickable(false);glyph.setFocusable(false);
   glyph.setContentDescription("live".equals(status)?"Live broadcast":"Upcoming calendar");
-  if("live".equals(status)&&active){
-   FrameLayout liveGlyph=new FrameLayout(this);
-   GradientDrawable liveGlyphBg=new GradientDrawable();liveGlyphBg.setColor(ORANGE);liveGlyphBg.setCornerRadius(dp(11));
-   liveGlyph.setBackground(liveGlyphBg);
-   liveGlyph.addView(glyph,new FrameLayout.LayoutParams(dp(16),dp(16),Gravity.CENTER));
-   LinearLayout.LayoutParams glyphP=new LinearLayout.LayoutParams(dp(22),dp(22));
-   tabView.addView(liveGlyph,glyphP);
-   /* static live-tab icon */
-  }else{
-   LinearLayout.LayoutParams glyphP=new LinearLayout.LayoutParams(dp(14),dp(14));
-   tabView.addView(glyph,glyphP);
-  }
+  glyph.setIconColor("live".equals(status)?(active?ORANGE:TEXT_SECONDARY):TEXT_SECONDARY);
+  LinearLayout.LayoutParams glyphP=new LinearLayout.LayoutParams(dp(18),dp(18));
+  tabView.addView(glyph,glyphP);
   TextView label=txt("live".equals(status)?"Live":"Upcoming",12,active?TEXT_PRIMARY:TEXT_SECONDARY,true);LinearLayout.LayoutParams labelP=new LinearLayout.LayoutParams(-2,-2);labelP.leftMargin=dp(6);tabView.addView(label,labelP);
   TextView count=txt("0",10,active?Color.WHITE:0xffd0d5df,true);count.setGravity(Gravity.CENTER);count.setBackground(shape(active?0x2EFB7A48:0xFF17283D,12));pad(count,7,3,7,3);LinearLayout.LayoutParams countP=new LinearLayout.LayoutParams(-2,dp(22));countP.leftMargin=dp(7);tabView.addView(count,countP);
   if("live".equals(status))liveTabCount=count;else upcomingTabCount=count;
@@ -519,10 +519,10 @@ public class MainActivity extends FragmentActivity {
   if(upcomingTabCount!=null)upcomingTabCount.setText(String.valueOf(upcoming));
  }
  private View buildBottomNavigation(String active){
-    AnimatedMatchCardLayout bar=new AnimatedMatchCardLayout(this,0xF20E1726,dp(22));bar.setTag("zekify-bottom-navigation");
+    AnimatedMatchCardLayout bar=new AnimatedMatchCardLayout(this,0xB81C2A3B,dp(22));bar.setTag("zekify-bottom-navigation");
     bar.setElevation(dp(12));pad(bar,5,4,5,4);
     LinearLayout items=row();items.setGravity(Gravity.CENTER);bar.addView(items,new LinearLayout.LayoutParams(-1,dp(62)));
-    String[][] destinations={{"home","Home","home"},{"discover","Discover","compass"},{"schedule","Schedule","calendar"},{"livescore","LiveScore","activity"}};
+    String[][] destinations={{"home","Home","home"},{"schedule","Schedule","calendar"},{"livescore","LiveScore","activity"}};
     for(String[] item:destinations){boolean selectedTab=item[0].equals(active);LinearLayout cell=col();cell.setGravity(Gravity.CENTER);
      cell.setBackground(ripple(selectedTab?0x2EFB7A48:Color.TRANSPARENT,20));pad(cell,dp(2),dp(2),dp(2),dp(1));if(selectedTab){cell.setAlpha(.72f);cell.animate().alpha(1f).setDuration(220L).setInterpolator(new android.view.animation.PathInterpolator(.2f,0f,0f,1f)).start();}
      if("livescore".equals(item[0])){ImageView liveMark=new ImageView(this);liveMark.setScaleType(ImageView.ScaleType.FIT_CENTER);cell.addView(liveMark,new LinearLayout.LayoutParams(dp(21),dp(21)));loadLiveScoreMark(liveMark);}
@@ -925,7 +925,7 @@ public class MainActivity extends FragmentActivity {
    ArrayList<JSONObject> visibleMatches=new ArrayList<>();
    for(JSONObject match:matches){if(match==null)continue;try{
     String status=isLiveMatch(match)?"live":(isFinishedMatch(match)?"finished":"upcoming");
-    if(!status.equals(tab)||(!league.equals("All")&&!league.equals(leagueName(match))))continue;
+    if(query.isEmpty()&&(!status.equals(tab)||(!league.equals("All")&&!league.equals(leagueName(match)))))continue;
     String hay=(match.optString("title")+" "+matchTitle(match)+" "+leagueName(match)+" "+team(match,"home")+" "+team(match,"away")).toLowerCase(Locale.ROOT);
     if(!hay.contains(query))continue;visibleMatches.add(match);
    }catch(RuntimeException cardError){android.util.Log.w("Zekify TV","Skipped malformed match card",cardError);}}
