@@ -992,7 +992,7 @@ public class MainActivity extends FragmentActivity {
   int centreWidth=cardWidthDp<360f?48:54;
   boolean live=isLiveMatch(m),finished=isFinishedMatch(m),upcoming=!live&&!finished;
 
-  LinearLayout card=col();card.setOrientation(LinearLayout.VERTICAL);card.setBackground(matchCardSurface(live));
+  AnimatedMatchCardLayout card=new AnimatedMatchCardLayout(this,0xFF172234,dp(16));card.setOrientation(LinearLayout.VERTICAL);
   card.setElevation(0f);
   pad(card,9,5,9,5);
   LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,-2);
