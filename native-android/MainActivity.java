@@ -393,7 +393,7 @@ public class MainActivity extends FragmentActivity {
   private void startBorderAnimation(){
    if(borderAnimator!=null&&borderAnimator.isRunning())return;
    borderAnimator=android.animation.ValueAnimator.ofFloat(0f,360f);
-   borderAnimator.setDuration(3600L);
+   borderAnimator.setDuration(14000L);
    borderAnimator.setRepeatCount(android.animation.ValueAnimator.INFINITE);
    borderAnimator.setInterpolator(new android.view.animation.LinearInterpolator());
    borderAnimator.addUpdateListener(a->{gradientPhase=(Float)a.getAnimatedValue();invalidate();});
@@ -1032,18 +1032,17 @@ public class MainActivity extends FragmentActivity {
    LinearLayout.LayoutParams centreP=new LinearLayout.LayoutParams(dp(centreWidth),dp(40));
    teams.addView(centre,centreP);
    if(live){
-    // Keep match cards clean: live state is text-only here. Broadcast artwork belongs to the Live tab.
-    TextView centreLabel=txt("LIVE",9,LIVE_RED,true);
-    centreLabel.setGravity(Gravity.CENTER);
-    centreLabel.setSingleLine(true);
-    centreLabel.setIncludeFontPadding(false);
-    LinearLayout.LayoutParams liveLabelP=new LinearLayout.LayoutParams(-1,-2);
-    liveLabelP.topMargin=dp(2);
-    centre.addView(centreLabel,liveLabelP);
+    LinearLayout liveStatus=row();liveStatus.setGravity(Gravity.CENTER);liveStatus.setClipChildren(false);liveStatus.setClipToPadding(false);
+    NativeIcon broadcast=new NativeIcon(this,"broadcast",LIVE_RED);broadcast.setClickable(false);broadcast.setFocusable(false);broadcast.setContentDescription("Live broadcast");
+    liveStatus.addView(broadcast,new LinearLayout.LayoutParams(dp(16),dp(16)));
+    animateLiveBroadcast(broadcast);
+    TextView centreLabel=txt("LIVE",9,LIVE_RED,true);centreLabel.setGravity(Gravity.CENTER);centreLabel.setSingleLine(true);centreLabel.setIncludeFontPadding(false);
+    LinearLayout.LayoutParams liveTextP=new LinearLayout.LayoutParams(-2,-2);liveTextP.leftMargin=dp(3);liveStatus.addView(centreLabel,liveTextP);
+    LinearLayout.LayoutParams liveLabelP=new LinearLayout.LayoutParams(-1,-2);liveLabelP.topMargin=dp(2);centre.addView(liveStatus,liveLabelP);
    }else{
     long kickoff=m.optLong("date",0L);
     String time=kickoff>0?new java.text.SimpleDateFormat("h:mm a",Locale.getDefault()).format(new Date(kickoff)):"TBC";
-    String date=kickoff>0?new java.text.SimpleDateFormat("dd MMM",Locale.getDefault()).format(new Date(kickoff)):"DATE TBC";
+    String date=kickoff>0?new java.text.SimpleDateFormat("dd/MM/yyyy",Locale.getDefault()).format(new Date(kickoff)):"DATE TBC";
     TextView centreLabel=txt(finished?"FT":time,10,finished?MUTED:TEXT_PRIMARY,true);
     centreLabel.setGravity(Gravity.CENTER);
     centreLabel.setSingleLine(true);
@@ -1365,16 +1364,16 @@ public class MainActivity extends FragmentActivity {
  private void rememberSelectedSource(int index){if(selected==null||selectedSources==null||index<0||index>=selectedSources.length())return;JSONObject s=selectedSources.optJSONObject(index);if(s!=null)appPrefs.edit().putString(sourcePreferenceKey(selected),s.optString("source","")).apply();}
  private void showMatchSourcePicker(){
   if(selectedSources==null||selectedSources.length()<=1){startInlineSource(0);return;}
-  Dialog dialog=new Dialog(this);AnimatedMatchCardLayout shell=new AnimatedMatchCardLayout(this,0xff080808,dp(24));pad(shell,18,17,18,15);
-  LinearLayout logo=new LinearLayout(this);logo.setGravity(Gravity.CENTER);logo.setBackground(shape(0xff111111,16));logo.addView(new Ball(this),new LinearLayout.LayoutParams(dp(42),dp(42)));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(54),dp(54));lp.gravity=Gravity.CENTER;lp.bottomMargin=dp(11);shell.addView(logo,lp);
+  Dialog dialog=new Dialog(this);AnimatedMatchCardLayout shell=new AnimatedMatchCardLayout(this,0xFF0E1726,dp(24));pad(shell,18,17,18,15);
+  LinearLayout logo=new LinearLayout(this);logo.setGravity(Gravity.CENTER);logo.setBackground(shape(0xFF14243A,16));logo.addView(new Ball(this),new LinearLayout.LayoutParams(dp(42),dp(42)));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(54),dp(54));lp.gravity=Gravity.CENTER;lp.bottomMargin=dp(11);shell.addView(logo,lp);
   TextView title=txt("Multiple links available",18,Color.WHITE,true);title.setGravity(Gravity.CENTER);shell.addView(title);
-  TextView subtitle=txt("Choose your preferred stream",12,0xff929292,false);subtitle.setGravity(Gravity.CENTER);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);sp.topMargin=dp(5);shell.addView(subtitle,sp);
+  TextView subtitle=txt("Choose your preferred stream",12,TEXT_SECONDARY,false);subtitle.setGravity(Gravity.CENTER);LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-1,-2);sp.topMargin=dp(5);shell.addView(subtitle,sp);
   View accent=new View(this);accent.setBackground(shape(ORANGE,4));LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(dp(48),dp(3));ap.gravity=Gravity.CENTER;ap.topMargin=dp(12);ap.bottomMargin=dp(13);shell.addView(accent,ap);
   ScrollView scroll=new ScrollView(this);scroll.setVerticalScrollBarEnabled(false);LinearLayout list=col();scroll.addView(list);shell.addView(scroll,new LinearLayout.LayoutParams(-1,dp(Math.min(390,Math.max(116,selectedSources.length()*62)))));
-  for(int i=0;i<selectedSources.length();i++){JSONObject s=selectedSources.optJSONObject(i);if(s==null)continue;final int ix=i;LinearLayout item=row();item.setGravity(Gravity.CENTER_VERTICAL);item.setBackground(ripple(0xff1d1d1d,15));pad(item,11,9,11,9);LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,dp(54));ip.bottomMargin=dp(6);list.addView(item,ip);
-   FrameLayout icon=new FrameLayout(this);icon.setBackground(shape(0xff101010,50));icon.addView(new Ball(this),new FrameLayout.LayoutParams(dp(30),dp(30),Gravity.CENTER));item.addView(icon,new LinearLayout.LayoutParams(dp(34),dp(34)));
+  for(int i=0;i<selectedSources.length();i++){JSONObject s=selectedSources.optJSONObject(i);if(s==null)continue;final int ix=i;LinearLayout item=row();item.setGravity(Gravity.CENTER_VERTICAL);item.setBackground(ripple(0xFF17283D,15));pad(item,11,9,11,9);LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,dp(54));ip.bottomMargin=dp(6);list.addView(item,ip);
+   FrameLayout icon=new FrameLayout(this);icon.setBackground(shape(0xFF14243A,50));icon.addView(new Ball(this),new FrameLayout.LayoutParams(dp(30),dp(30),Gravity.CENTER));item.addView(icon,new LinearLayout.LayoutParams(dp(34),dp(34)));
    LinearLayout words=col();LinearLayout.LayoutParams wp=new LinearLayout.LayoutParams(0,-2,1);wp.leftMargin=dp(11);item.addView(words,wp);words.addView(txt(s.optString("source","Source "+(i+1)),13,Color.WHITE,true));
-   String meta=s.optString("language","");if(s.optBoolean("hd"))meta+=(meta.isEmpty()?"":" · ")+"HD";if(!meta.isEmpty())words.addView(txt(meta,10,0xff8e8e8e,false));
+   String meta=s.optString("language","");if(s.optBoolean("hd"))meta+=(meta.isEmpty()?"":" · ")+"HD";if(!meta.isEmpty())words.addView(txt(meta,10,MUTED,false));
    if(s.optBoolean("hd")){TextView hd=txt("HD",9,ORANGE,true);hd.setGravity(Gravity.CENTER);hd.setBackground(shape(0xff2a1a10,18));pad(hd,8,4,8,4);item.addView(hd);}
    NativeIcon next=new NativeIcon(this,"next",0xff888888);next.setClickable(false);item.addView(next,new LinearLayout.LayoutParams(dp(20),dp(20)));
    item.setOnClickListener(v->{selectedSourceIndex=ix;rememberSelectedSource(ix);dialog.dismiss();renderAndStartInlineSource(ix);});
