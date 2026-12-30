@@ -348,10 +348,10 @@ public class MainActivity extends FragmentActivity {
  private Drawable ripple(int c,int r){return new RippleDrawable(android.content.res.ColorStateList.valueOf(0x26ffffff),shape(c,r),null);}
  private GradientDrawable solarEmber(int radius){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{Color.rgb(255,94,0),Color.rgb(255,145,0)});d.setCornerRadius(dp(radius));return d;}
   private Drawable headerSurface(){GradientDrawable d=new GradientDrawable();d.setColor(PANEL);return d;}
- private GradientDrawable chipSurface(boolean active){GradientDrawable d=new GradientDrawable();d.setColor(active?0x2EFB7A48:0xFF111F31);d.setCornerRadius(dp(18));d.setStroke(dp(1),active?0x66FB7A48:0xFF26384F);return d;}
- private Drawable statusTabSurface(boolean active){GradientDrawable d=new GradientDrawable();d.setColor(active?0x2EFB7A48:0xFF111F31);d.setCornerRadius(dp(22));d.setStroke(dp(1),active?0x66FB7A48:0xFF26384F);return d;}
- private Drawable badgeWellSurface(){GradientDrawable d=new GradientDrawable();d.setColor(0xFF14243A);d.setCornerRadius(dp(10));d.setStroke(dp(1),0xFF26384F);return d;}
- private Drawable matchCardSurface(boolean live){GradientDrawable d=new GradientDrawable();d.setColor(0xFF131F30);d.setCornerRadius(dp(18));d.setStroke(dp(1),live?0x553C668C:0xFF26384F);return d;}
+ private GradientDrawable chipSurface(boolean active){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,active?new int[]{0x3DFB7A48,0x1A8D4D39}:new int[]{0xFF1A2A3D,0xFF101B2A});d.setCornerRadius(dp(18));d.setStroke(dp(1),active?0x88FB7A48:0xFF2A3D52);return d;}
+ private Drawable statusTabSurface(boolean active){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,active?new int[]{0x43FB7A48,0x1A8D4D39}:new int[]{0xFF1B2B3E,0xFF101A29});d.setCornerRadius(dp(22));d.setStroke(dp(1),active?0x99FB7A48:0xFF2A3D52);return d;}
+ private Drawable badgeWellSurface(){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xFF1C3046,0xFF132238});d.setCornerRadius(dp(10));d.setStroke(dp(1),0xFF31475F);return d;}
+ private Drawable matchCardSurface(boolean live){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xFF1A2A3D,0xFF111C2B});d.setCornerRadius(dp(18));d.setStroke(dp(1),live?0x664F718E:0xFF2A3D52);return d;}
  private final class AnimatedMatchCardLayout extends LinearLayout{
   private final Paint fillPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
   private final Paint borderPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -411,8 +411,8 @@ public class MainActivity extends FragmentActivity {
   @Override protected void onAttachedToWindow(){super.onAttachedToWindow();startBorderAnimation();}
   @Override protected void onDetachedFromWindow(){if(borderAnimator!=null){borderAnimator.cancel();borderAnimator=null;}super.onDetachedFromWindow();}
  }
- private GradientDrawable sheetSurface(int radius){GradientDrawable d=new GradientDrawable();d.setColor(0xFF111F31);d.setCornerRadius(dp(radius));d.setStroke(dp(1),0xFF26384F);return d;}
- private GradientDrawable subtleSurface(int radius){GradientDrawable d=new GradientDrawable();d.setColor(0xFF101B2A);d.setCornerRadius(dp(radius));d.setStroke(dp(1),0xFF21334A);return d;}
+ private GradientDrawable sheetSurface(int radius){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xFF1A2A3D,0xFF101A29});d.setCornerRadius(dp(radius));d.setStroke(dp(1),0xFF2B4057);return d;}
+ private GradientDrawable subtleSurface(int radius){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xFF18283B,0xFF0F1928});d.setCornerRadius(dp(radius));d.setStroke(dp(1),0xFF293C53);return d;}
  private TextView txt(String s,int z,int c,boolean bold){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(c);t.setTypeface(Typeface.create("sans-serif",bold?Typeface.BOLD:Typeface.NORMAL));t.setIncludeFontPadding(true);t.setTextIsSelectable(false);return t;}
  private LinearLayout row(){LinearLayout x=new LinearLayout(this);x.setGravity(Gravity.CENTER_VERTICAL);return x;}
  private LinearLayout col(){LinearLayout x=new LinearLayout(this);x.setOrientation(1);return x;}
