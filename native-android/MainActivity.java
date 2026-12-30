@@ -356,9 +356,11 @@ public class MainActivity extends FragmentActivity {
   private final Paint fillPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
   private final Paint borderPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
   private final Paint glowPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
+  private final Paint glassHighlightPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
   private final RectF cardRect=new RectF();
   private final Matrix gradientMatrix=new Matrix();
   private Shader borderGradient;
+  private Shader glassHighlight;
   private android.animation.ValueAnimator borderAnimator;
   private float gradientPhase=0f;
   private final float cornerRadius;
@@ -372,17 +374,21 @@ public class MainActivity extends FragmentActivity {
   }
   @Override protected void onSizeChanged(int w,int h,int oldw,int oldh){
    super.onSizeChanged(w,h,oldw,oldh);
-   if(w>0&&h>0)borderGradient=new SweepGradient(w/2f,h/2f,
+   if(w>0&&h>0){
+    borderGradient=new SweepGradient(w/2f,h/2f,
      new int[]{0x88FB7A48,0xCCFB7A48,0xFFFF9A62,0xCCFB7A48,0x88C65D36,0x88FB7A48},
      new float[]{0f,.18f,.36f,.54f,.78f,1f});
+    glassHighlight=new LinearGradient(0,0,0,h,new int[]{0x28FFFFFF,0x0BFFFFFF,0x00FFFFFF},new float[]{0f,.42f,1f},Shader.TileMode.CLAMP);
+   }
   }
   @Override protected void onDraw(Canvas canvas){
    super.onDraw(canvas);
    float half=borderWidth/2f;
    cardRect.set(half,half,Math.max(half,getWidth()-half),Math.max(half,getHeight()-half));
    canvas.drawRoundRect(cardRect,cornerRadius,cornerRadius,fillPaint);
+   if(glassHighlight!=null){glassHighlightPaint.setShader(glassHighlight);canvas.drawRoundRect(cardRect,cornerRadius,cornerRadius,glassHighlightPaint);glassHighlightPaint.setShader(null);}
    borderPaint.setShader(null);
-   borderPaint.setColor(0x665A392F);
+   borderPaint.setColor(0x28FFFFFF);
    canvas.drawRoundRect(cardRect,cornerRadius,cornerRadius,borderPaint);
    if(borderGradient!=null){
     gradientMatrix.setRotate(gradientPhase,getWidth()/2f,getHeight()/2f);
