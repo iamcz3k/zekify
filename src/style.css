@@ -103,3 +103,12 @@ html,body,#root,.app-shell{ -webkit-user-select:none!important; user-select:none
 .desktop-update-dismiss{display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:8px;background:transparent;color:#aeb4bf;cursor:pointer;}
 .tv-mode .desktop-update-banner{display:none;}
 @media(max-width:620px){.desktop-update-banner{margin:10px 10px 0;flex-wrap:wrap}.desktop-update-action{flex:1}}
+
+
+/* Shared sports selector for desktop and browser clients */
+.sport-strip{display:flex;gap:7px;overflow-x:auto;padding:12px 18px 2px;scrollbar-width:none;}
+.sport-strip::-webkit-scrollbar{display:none;}
+.sport-strip button{flex:0 0 auto;padding:9px 13px;border:1px solid rgba(255,255,255,.07);border-radius:10px;background:#171a22;color:#aeb4bf;font-size:11px;font-weight:650;white-space:nowrap;cursor:pointer;transition:background .16s,border-color .16s,color .16s;}
+.sport-strip button.active{background:rgba(251,122,72,.15);border-color:rgba(251,122,72,.5);color:#ff9a70;}
+.tv-mode .sport-strip{padding:16px 26px 4px;gap:10px;}
+.tv-mode .sport-strip button{font-size:15px;padding:12px 18px;border-radius:12px;}
