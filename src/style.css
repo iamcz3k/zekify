@@ -164,3 +164,8 @@ html,body,#root,.app-shell{ -webkit-user-select:none!important; user-select:none
 .desktop-tools article button{border:1px solid rgba(251,122,72,.35);border-radius:8px;padding:9px 12px;background:rgba(251,122,72,.12);color:#ff9a70;font:700 11px 'DM Sans';cursor:pointer}
 .desktop-tools article button:disabled{opacity:.5;cursor:wait}
 .zekify-reduce-motion *, .zekify-reduce-motion *::before, .zekify-reduce-motion *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+
+.desktop-tools article input[type=email]{display:block;width:100%;max-width:420px;margin:8px 0;padding:11px 12px;border:1px solid #ffffff22;border-radius:9px;background:#0d1015;color:#fff;font:500 12px 'DM Sans';outline:none}
+.desktop-tools article input[type=email]:focus{border-color:#fb7a48}
+.desktop-update-buttons{display:flex;flex-wrap:wrap;gap:8px}
+.desktop-update-buttons button:disabled{opacity:.4;cursor:not-allowed}
