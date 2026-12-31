@@ -10,6 +10,7 @@ type Team = { name?: string; badge?: string };
 type Source = { id?: string; streamNo?: number; source?: string; language?: string; hd?: boolean; embedUrl?: string };
 type Match = { id: string; title?: string; league?: string; date?: number; status: "live" | "upcoming"; available?: boolean; teams?: {home?:Team;away?:Team}; sources?: Source[] };
 type DesktopUpdate = { version: string; url: string; fileName: string };
+const SPORTS=[["football","Football"],["basketball","Basketball"],["tennis","Tennis"],["cricket","Cricket"],["rugby","Rugby"],["motor-sports","Motorsport"],["hockey","Hockey"],["volleyball","Volleyball"],["baseball","Baseball"],["american-football","Am. Football"],["badminton","Badminton"],["fight","Fighting"],["cycling","Cycling"],["handball","Handball"],["australian-football","Aussie Rules"]] as const;
 const compareVersion = (left:string,right:string) => { const a=left.replace(/^v/i,"").split(/[.+-]/).map(Number),b=right.replace(/^v/i,"").split(/[.+-]/).map(Number); for(let i=0;i<Math.max(a.length,b.length);i++){const x=a[i]||0,y=b[i]||0;if(x!==y)return x-y;}return 0; };
 const localTime = (value?: number) => value ? new Intl.DateTimeFormat(undefined,{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}).format(new Date(value)) : "Kickoff TBC";
 
@@ -30,6 +31,7 @@ function TeamBadge({team,size="normal"}:{team?:Team,size?:"normal"|"large"}) {
 export default function App() {
  const [matches,setMatches]=useState<Match[]>([]);
  const [tab,setTab]=useState<"live"|"upcoming">("live");
+ const [selectedSport,setSelectedSport]=useState("football");
  const [leagueFilter,setLeagueFilter]=useState("All");
  const [searchQuery,setSearchQuery]=useState("");
  const [loading,setLoading]=useState(true),[error,setError]=useState("");
@@ -101,15 +103,15 @@ export default function App() {
  async function load(){
   setLoading(true);setError("");
   try{
-   const response=await fetch(API+"/api/public/football-streams?mode=matches&sport=football",{headers:{Accept:"application/json"}});
-   if(!response.ok) throw new Error("Football service returned "+response.status);
+   const response=await fetch(API+"/api/public/football-streams?mode=matches&sport="+encodeURIComponent(selectedSport),{headers:{Accept:"application/json"}});
+   if(!response.ok) throw new Error("Sports service returned "+response.status);
    const payload=await response.json(),list=payload.data;
-   if(!payload.success||!Array.isArray(list)) throw new Error("Football service returned unexpected match data");
+   if(!payload.success||!Array.isArray(list)) throw new Error("Sports service returned unexpected match data");
    setMatches(list as Match[]);
   }catch(e){setError(e instanceof Error?e.message:"Could not load matches");}
   finally{setLoading(false);}
  }
- useEffect(()=>{void load();},[]);
+ useEffect(()=>{void load();},[selectedSport]);
  const leagues=useMemo(()=>["All",...Array.from(new Set(matches.map(m=>(m.league||"Other competitions").trim()).filter(Boolean))).sort((a,b)=>a.localeCompare(b))],[matches]);
  const visible=useMemo(()=>{
   const query=searchQuery.trim().toLocaleLowerCase();
@@ -125,7 +127,7 @@ export default function App() {
   setSelected(match);setDetail(null);setPlaying(false);setSourceIndex(0);setStreamError("");setRetry(0);setFillMode(true);
   try{await ScreenOrientation.lock({orientation:"portrait"});}catch{}
   try{
-   const response=await fetch(API+"/api/public/football-streams?mode=detail&sport=football&id="+encodeURIComponent(match.id));
+   const response=await fetch(API+"/api/public/football-streams?mode=detail&sport="+encodeURIComponent(selectedSport)+"&id="+encodeURIComponent(match.id));
    if(!response.ok) throw new Error("Match details unavailable");
    const payload=await response.json();
    if(!payload.success||!payload.data) throw new Error("No stream details were returned");
@@ -185,7 +187,8 @@ export default function App() {
  }
  const home=detail?.teams?.home??selected?.teams?.home,away=detail?.teams?.away??selected?.teams?.away;
  return <main className={"app-shell"+(isTv?" tv-mode":"")} onContextMenu={e=>e.preventDefault()}>
-  {!playing&&<header className="topbar"><div className="brand"><img className="brand-logo" src={zekifyLogo} alt="Zekify" /><span>ZEKIFY</span></div><div className="header-actions"><span className="live-dot">FOOTBALL</span><button className="menu-btn" aria-label="Open menu" onClick={()=>setMenuOpen(true)}><Menu size={17}/> Menu</button></div></header>}
+  {!playing&&<header className="topbar"><div className="brand"><img className="brand-logo" src={zekifyLogo} alt="Zekify" /><span>ZEKIFY</span></div><div className="header-actions"><span className="live-dot">{SPORTS.find(s=>s[0]===selectedSport)?.[1].toUpperCase()??"SPORTS"}</span><button className="menu-btn" aria-label="Open LiveScore" onClick={()=>void openUrl("https://www.livescore.com/en/")}>LiveScore</button><button className="menu-btn" aria-label="Open menu" onClick={()=>setMenuOpen(true)}><Menu size={17}/> Menu</button></div></header>}
+  {!playing&&<nav className="sport-strip" aria-label="Choose sport">{SPORTS.map(([key,label])=><button key={key} className={selectedSport===key?"active":""} onClick={()=>{setSelectedSport(key);setLeagueFilter("All");setSearchQuery("");setSelected(null);setDetail(null);setError("");}}>{label}</button>)}</nav>}
   {desktopUpdate&&<section className="desktop-update-banner" role="status"><div className="desktop-update-copy"><span className="desktop-update-eyebrow">UPDATE AVAILABLE</span><strong>Zekify {desktopUpdate.version} is ready</strong><small>{desktopUpdate.fileName}</small></div><button className="desktop-update-action" onClick={()=>void openUrl(desktopUpdate.url)}><Download size={15}/> Download update</button><button className="desktop-update-dismiss" aria-label="Dismiss update notice" onClick={()=>setDesktopUpdate(null)}><X size={16}/></button></section>}
   {menuOpen&&<div className="menu-overlay" onClick={()=>setMenuOpen(false)}><aside className="menu-drawer" onClick={e=>e.stopPropagation()}><div className="drawer-head"><div className="brand"><img className="brand-logo" src={zekifyLogo} alt="Zekify" /><span>ZEKIFY</span></div><button className="close-menu" aria-label="Close menu" onClick={()=>setMenuOpen(false)}>×</button></div><div className="owner-card"><span className="eyebrow">THE CREATOR</span><h2>Developed by<br/><em>TITUS LACZEK</em></h2><p>Made for the game. Built with passion.</p></div><div className="social-links"><a href="https://x.com/iam_czek" target="_blank" rel="noreferrer"><span><BrandIcon kind="x"/></span> X / Twitter <b>↗</b></a><a href="https://www.tiktok.com/@iamczek" target="_blank" rel="noreferrer"><span><BrandIcon kind="tiktok"/></span> TikTok <b>↗</b></a><a href="https://www.instagram.com/iamczek" target="_blank" rel="noreferrer"><span><BrandIcon kind="instagram"/></span> Instagram <b>↗</b></a><a href="mailto:laczekrsa@proton.me"><span><BrandIcon kind="mail"/></span> Email <b>↗</b></a></div><p className="drawer-foot">ZEKIFY · FOOTBALL EVERYWHERE</p></aside></div>}
   {selected&&!playing?<section className="detail-page">
@@ -204,7 +207,7 @@ export default function App() {
     <div className="tabs"><button className={tab==="live"?"active":""} onClick={()=>setTab("live")}>● Live</button><button className={tab==="upcoming"?"active":""} onClick={()=>setTab("upcoming")}>Upcoming</button></div>
     <label className="match-search"><span>⌕</span><input type="search" value={searchQuery} onChange={e=>setSearchQuery(e.target.value)} placeholder="Search teams, matches or leagues" aria-label="Search matches"/></label>
     <div className="league-tabs" aria-label="Filter matches by league">{leagues.map(league=><button key={league} className={leagueFilter===league?"active":""} onClick={()=>setLeagueFilter(league)}>{league}</button>)}</div>
-    {loading?<div className="state">Loading football…</div>:error?<div className="state error">{error}<button onClick={()=>void load()}>Try again</button></div>:visible.length===0?<div className="state">No {tab} matches match your filters right now.</div>:<div className="match-list">{visible.map(m=><button className="match-card" key={m.id} onClick={()=>void openMatch(m)}>
+    {loading?<div className="state">Loading {SPORTS.find(s=>s[0]===selectedSport)?.[1].toLowerCase()??"sports"}…</div>:error?<div className="state error">{error}<button onClick={()=>void load()}>Try again</button></div>:visible.length===0?<div className="state">No {tab} matches match your filters right now.</div>:<div className="match-list">{visible.map(m=><button className="match-card" key={m.id} onClick={()=>void openMatch(m)}>
      <div className="match-meta"><span>{m.league||"Football"}</span>{m.status==="live"?<b className="live-label">LIVE</b>:<time>{localTime(m.date)}</time>}</div>
      <div className="teams"><div className="team"><TeamBadge team={m.teams?.home}/><strong>{m.teams?.home?.name??m.title??"Home"}</strong></div><span className="versus">VS</span><div className="team away"><TeamBadge team={m.teams?.away}/><strong>{m.teams?.away?.name??"Away"}</strong></div></div>
      <div className="card-footer"><span>{m.status==="live"?"Match details":"Match details"}</span><span>→</span></div>
