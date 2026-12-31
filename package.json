@@ -9,7 +9,9 @@
     "preview": "vite preview --host 0.0.0.0",
     "android": "cap sync android",
     "assets:generate": "node scripts/generate-assets.mjs && capacitor-assets generate --android",
-    "assets:badges": "node scripts/download-global-badges.mjs"
+    "assets:badges": "node scripts/download-global-badges.mjs",
+    "desktop:dev": "tauri dev",
+    "desktop:build": "tauri build"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
@@ -25,6 +27,7 @@
   "devDependencies": {
     "@capacitor/assets": "^3.0.5",
     "@capacitor/cli": "^7.4.3",
+    "@tauri-apps/cli": "^2.0.0",
     "@types/react": "^19.1.10",
     "@types/react-dom": "^19.1.7",
     "@vitejs/plugin-react": "^5.0.2",
