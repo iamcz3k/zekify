@@ -4,6 +4,7 @@ import { App as CapacitorApp } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 import { ArrowLeft, Expand, Menu, Pause, Play, RefreshCw, Sun, Volume2, Download, X } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { ScreenOrientation } from "@capacitor/screen-orientation";
 import zekifyLogo from "../assets/zekify-logo-v3.png";
 const API = (import.meta.env.VITE_STREAM_API_BASE || "https://laczekstream.qzz.io").replace(/\/$/, "");
@@ -47,6 +48,10 @@ export default function App() {
  const isDesktop=import.meta.env.VITE_ZEKIFY_TARGET==="desktop";
  const desktopVersion=import.meta.env.VITE_ZEKIFY_VERSION||"0.0.0";
  const [desktopUpdate,setDesktopUpdate]=useState<DesktopUpdate|null>(null);
+ const [desktopPanel,setDesktopPanel]=useState<"settings"|"updates"|null>(null);
+ const [releaseHistory,setReleaseHistory]=useState<any[]>([]);
+ const [desktopSettings,setDesktopSettings]=useState(()=>({autoRefresh:localStorage.getItem("zekify.desktop.autoRefresh")!=="false",reduceMotion:localStorage.getItem("zekify.desktop.reduceMotion")==="true",reminderNotices:localStorage.getItem("zekify.desktop.reminderNotices")!=="false"}));
+ const [cacheNotice,setCacheNotice]=useState(false);
  useEffect(()=>{
   if(!isDesktop)return;
   let cancelled=false;
@@ -72,6 +77,30 @@ export default function App() {
   const interval=window.setInterval(()=>void check(),6*60*60*1000);
   return()=>{cancelled=true;window.clearInterval(interval);};
  },[isDesktop,desktopVersion]);
+ useEffect(()=>{
+  localStorage.setItem("zekify.desktop.autoRefresh",String(desktopSettings.autoRefresh));
+  localStorage.setItem("zekify.desktop.reduceMotion",String(desktopSettings.reduceMotion));
+  localStorage.setItem("zekify.desktop.reminderNotices",String(desktopSettings.reminderNotices));
+ },[desktopSettings]);
+ useEffect(()=>{
+  if(!isDesktop||!desktopSettings.autoRefresh)return;
+  const timer=window.setInterval(()=>void load(),5*60*1000);
+  return()=>window.clearInterval(timer);
+ },[isDesktop,desktopSettings.autoRefresh,selectedSport]);
+ useEffect(()=>{
+  if(!isDesktop)return;
+  const handler=(event:KeyboardEvent)=>{
+   if(event.key==="Escape"&&desktopPanel){setDesktopPanel(null);return;}
+   if(!playing)return;
+   const video=videoRef.current;
+   if(event.code==="Space"){event.preventDefault();togglePlayback();}
+   else if(event.key.toLowerCase()==="f"){event.preventDefault();void toggleFullscreen();}
+   else if(event.key.toLowerCase()==="m"&&video){video.muted=!video.muted;}
+   else if(event.key==="ArrowUp"&&video){event.preventDefault();video.volume=Math.min(1,video.volume+.05);setVolume(video.volume);}
+   else if(event.key==="ArrowDown"&&video){event.preventDefault();video.volume=Math.max(0,video.volume-.05);setVolume(video.volume);}
+  };
+  window.addEventListener("keydown",handler);return()=>window.removeEventListener("keydown",handler);
+ },[isDesktop,playing,desktopPanel]);
  useEffect(()=>{
   if(!isTv)return;
   const onKeyDown=(event:KeyboardEvent)=>{
@@ -102,14 +131,19 @@ export default function App() {
   return()=>window.removeEventListener("keydown",onKeyDown);
  },[isTv,menuOpen,playing,selected]);
  async function load(){
-  setLoading(true);setError("");
+  const cacheKey="zekify.desktop.matches."+selectedSport;
+  const cached=localStorage.getItem(cacheKey);
+  if(cached){try{const parsed=JSON.parse(cached);if(Array.isArray(parsed)){setMatches(parsed);setCacheNotice(true);}}catch{localStorage.removeItem(cacheKey);}}
+  setLoading(!cached);setError("");
   try{
    const response=await fetch(API+"/api/public/football-streams?mode=matches&sport="+encodeURIComponent(selectedSport),{headers:{Accept:"application/json"}});
    if(!response.ok) throw new Error("Sports service returned "+response.status);
    const payload=await response.json(),list=payload.data;
    if(!payload.success||!Array.isArray(list)) throw new Error("Sports service returned unexpected match data");
    setMatches(list as Match[]);
-  }catch(e){setError(e instanceof Error?e.message:"Could not load matches");}
+   localStorage.setItem(cacheKey,JSON.stringify(list));
+   setCacheNotice(false);
+  }catch(e){setError(e instanceof Error?e.message:"Could not load matches");if(cached){setCacheNotice(true);setError("");}}
   finally{setLoading(false);}
  }
  useEffect(()=>{void load();},[selectedSport]);
@@ -192,7 +226,8 @@ export default function App() {
   {!playing&&<header className="topbar"><div className="brand"><img className="brand-logo" src={zekifyLogo} alt="Zekify" /><span>ZEKIFY</span></div><div className="header-actions"><span className="live-dot">{SPORTS.find(s=>s[0]===selectedSport)?.[1].toUpperCase()??"SPORTS"}</span><button className="menu-btn" aria-label="Open LiveScore" onClick={()=>{if(isDesktop)void openUrl("https://www.livescore.com/en/");else window.open("https://www.livescore.com/en/","_blank","noopener,noreferrer");}}>LiveScore</button><button className="menu-btn" aria-label="Open menu" onClick={()=>setMenuOpen(true)}><Menu size={17}/> Menu</button></div></header>}
   {!playing&&<nav className="sport-strip" aria-label="Choose sport">{SPORTS.map(([key,label])=><button key={key} className={selectedSport===key?"active":""} onClick={()=>{setSelectedSport(key);setLeagueFilter("All");setSearchQuery("");setSelected(null);setDetail(null);setError("");}}>{label}</button>)}</nav>}
   {desktopUpdate&&<section className="desktop-update-banner" role="status"><div className="desktop-update-copy"><span className="desktop-update-eyebrow">UPDATE AVAILABLE</span><strong>Zekify {desktopUpdate.version} is ready</strong><small>{desktopUpdate.fileName}</small></div><button className="desktop-update-action" onClick={()=>void openUrl(desktopUpdate.url)}><Download size={15}/> Download update</button><button className="desktop-update-dismiss" aria-label="Dismiss update notice" onClick={()=>setDesktopUpdate(null)}><X size={16}/></button></section>}
-  {menuOpen&&<div className="menu-overlay" onClick={()=>setMenuOpen(false)}><aside className="menu-drawer" onClick={e=>e.stopPropagation()}><div className="drawer-head"><div className="brand"><img className="brand-logo" src={zekifyLogo} alt="Zekify" /><span>ZEKIFY</span></div><button className="close-menu" aria-label="Close menu" onClick={()=>setMenuOpen(false)}>×</button></div><div className="owner-card"><span className="eyebrow">THE CREATOR</span><h2>Developed by<br/><em>TITUS LACZEK</em></h2><p>Made for the game. Built with passion.</p></div><div className="social-links"><a href="https://x.com/iam_czek" target="_blank" rel="noreferrer"><span><BrandIcon kind="x"/></span> X / Twitter <b>↗</b></a><a href="https://www.tiktok.com/@iamczek" target="_blank" rel="noreferrer"><span><BrandIcon kind="tiktok"/></span> TikTok <b>↗</b></a><a href="https://www.instagram.com/iamczek" target="_blank" rel="noreferrer"><span><BrandIcon kind="instagram"/></span> Instagram <b>↗</b></a><a href="mailto:laczekrsa@proton.me"><span><BrandIcon kind="mail"/></span> Email <b>↗</b></a></div><p className="drawer-foot">ZEKIFY · FOOTBALL EVERYWHERE</p></aside></div>}
+  {desktopPanel&&<div className="desktop-panel-backdrop" onClick={()=>setDesktopPanel(null)}><section className="desktop-panel" onClick={e=>e.stopPropagation()}><header><div><span className="eyebrow">ZEKIFY DESKTOP</span><h2>{desktopPanel==="settings"?"Settings":"Update history"}</h2></div><button onClick={()=>setDesktopPanel(null)} aria-label="Close panel">×</button></header>{desktopPanel==="settings"?<div className="desktop-settings"><label><span><b>Automatic match refresh</b><small>Refresh match data every five minutes.</small></span><input type="checkbox" checked={desktopSettings.autoRefresh} onChange={e=>setDesktopSettings(v=>({...v,autoRefresh:e.target.checked}))}/></label><label><span><b>Reduce motion</b><small>Prefer simpler transitions and less movement.</small></span><input type="checkbox" checked={desktopSettings.reduceMotion} onChange={e=>setDesktopSettings(v=>({...v,reduceMotion:e.target.checked}))}/></label><label><span><b>Reminder notices</b><small>Allow in-app reminder prompts while Zekify is running.</small></span><input type="checkbox" checked={desktopSettings.reminderNotices} onChange={e=>setDesktopSettings(v=>({...v,reminderNotices:e.target.checked}))}/></label><p>Settings are saved on this device.</p></div>:<div className="desktop-release-list">{releaseHistory.length?releaseHistory.filter(r=>!r.draft).map(r=><article key={r.id}><b>{r.tag_name}</b><small>{r.published_at?new Date(r.published_at).toLocaleDateString():"Unpublished"}</small><p>{String(r.body||"No release notes provided.").slice(0,900)}</p></article>):<p>Release history is unavailable. Check your connection and reopen this panel.</p>}</div>}</section></div>}
+  {menuOpen&&<div className="menu-overlay" onClick={()=>setMenuOpen(false)}><aside className="menu-drawer" onClick={e=>e.stopPropagation()}><div className="drawer-head"><div className="brand"><img className="brand-logo" src={zekifyLogo} alt="Zekify" /><span>ZEKIFY</span></div><button className="close-menu" aria-label="Close menu" onClick={()=>setMenuOpen(false)}>×</button></div><div className="owner-card"><span className="eyebrow">THE CREATOR</span><h2>Developed by<br/><em>TITUS LACZEK</em></h2><p>Made for the game. Built with passion.</p></div><div className="social-links"><a href="https://x.com/iam_czek" target="_blank" rel="noreferrer"><span><BrandIcon kind="x"/></span> X / Twitter <b>↗</b></a><a href="https://www.tiktok.com/@iamczek" target="_blank" rel="noreferrer"><span><BrandIcon kind="tiktok"/></span> TikTok <b>↗</b></a><a href="https://www.instagram.com/iamczek" target="_blank" rel="noreferrer"><span><BrandIcon kind="instagram"/></span> Instagram <b>↗</b></a><a href="mailto:laczekrsa@proton.me"><span><BrandIcon kind="mail"/></span> Email <b>↗</b></a></div>{isDesktop&&<div className="desktop-menu-actions"><button onClick={()=>{setMenuOpen(false);setDesktopPanel("settings");}}>Settings</button><button onClick={async()=>{setMenuOpen(false);try{const r=await fetch("https://api.github.com/repos/iamcz3k/zekify/releases?per_page=100");if(!r.ok)throw new Error();setReleaseHistory(await r.json());}catch{setReleaseHistory([]);}setDesktopPanel("updates");}}>Update history</button><button onClick={()=>{setMenuOpen(false);const old=WebviewWindow.getByLabel("zekify-livescore");if(old){void old.setFocus();return;}new WebviewWindow("zekify-livescore",{url:"https://www.livescore.com/en/",title:"Zekify LiveScore",width:1280,height:850,minWidth:900,minHeight:600});}}>Open LiveScore</button></div>}<p className="drawer-foot">ZEKIFY · FOOTBALL EVERYWHERE</p></aside></div>}
   {selected&&!playing?<section className="detail-page">
    <button className="back" onClick={backToMatches}><ArrowLeft size={16}/> Back to matches</button>
    <div className="detail-hero"><span className="eyebrow">{detail?.league??selected.league??"FOOTBALL"}</span><div className="detail-teams"><div><TeamBadge team={home} size="large"/><strong>{home?.name??selected.title??"Home"}</strong></div><span className="detail-vs">VS</span><div><TeamBadge team={away} size="large"/><strong>{away?.name??"Away"}</strong></div></div><p>{localTime(detail?.date??selected.date)}</p><span className={selected.status==="live"?"detail-status live":"detail-status"}>{selected.status==="live"?"LIVE NOW":"UPCOMING FIXTURE"}</span></div>
@@ -209,6 +244,7 @@ export default function App() {
     <div className="tabs"><button className={tab==="live"?"active":""} onClick={()=>setTab("live")}>● Live</button><button className={tab==="upcoming"?"active":""} onClick={()=>setTab("upcoming")}>Upcoming</button></div>
     <label className="match-search"><span>⌕</span><input type="search" value={searchQuery} onChange={e=>setSearchQuery(e.target.value)} placeholder="Search teams, matches or leagues" aria-label="Search matches"/></label>
     <div className="league-tabs" aria-label="Filter matches by league">{leagues.map(league=><button key={league} className={leagueFilter===league?"active":""} onClick={()=>setLeagueFilter(league)}>{league}</button>)}</div>
+    {cacheNotice&&<div className="cache-notice">Showing the last saved match data. Refresh when you are back online.</div>}
     {loading?<div className="state">Loading {SPORTS.find(s=>s[0]===selectedSport)?.[1].toLowerCase()??"sports"}…</div>:error?<div className="state error">{error}<button onClick={()=>void load()}>Try again</button></div>:visible.length===0?<div className="state">No {tab} matches match your filters right now.</div>:<div className="match-list">{visible.map(m=><button className="match-card" key={m.id} onClick={()=>void openMatch(m)}>
      <div className="match-meta"><span>{m.league||"Football"}</span>{m.status==="live"?<b className="live-label">LIVE</b>:<time>{localTime(m.date)}</time>}</div>
      <div className="teams"><div className="team"><TeamBadge team={m.teams?.home}/><strong>{m.teams?.home?.name??m.title??"Home"}</strong></div><span className="versus">VS</span><div className="team away"><TeamBadge team={m.teams?.away}/><strong>{m.teams?.away?.name??"Away"}</strong></div></div>
