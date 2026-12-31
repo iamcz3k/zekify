@@ -23,6 +23,12 @@ on:
       - "vite.config.ts"
       - ".github/workflows/desktop.yml"
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publish the verified platform installers to the latest Zekify release after device testing"
+        type: boolean
+        required: false
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -118,7 +124,7 @@ jobs:
             Zekify-Desktop-Linux-v*.sha256
           if-no-files-found: error
       - name: Publish desktop installers to the matching Zekify release
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
