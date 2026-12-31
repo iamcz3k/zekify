@@ -44,7 +44,7 @@ Keep platform-specific assets attached to the matching Zekify versioned GitHub r
 - Windows: versioned NSIS EXE and MSI installers.
 - Linux: versioned AppImage and DEB installers.
 
-Android clients share the existing package ID and signing key, while the updater filters by installed flavor. Desktop clients use the shared Tauri identifier `com.v3x.zekify.desktop`. Desktop checks for a newer release at startup and periodically, then opens the matching Windows or Linux installer download. Never overwrite the mobile APK with another platform's artifact. Do not publish a platform build until its signing, package identity, installation, remote/keyboard navigation and playback checks pass.
+Android clients share the existing package ID and signing key, while the updater filters by installed flavor. Desktop clients use the shared Tauri identifier `com.v3x.zekify`. Desktop checks for a newer release at startup and periodically, then opens the matching Windows or Linux installer download. Never overwrite the mobile APK with another platform's artifact. Do not publish a platform build until its signing, package identity, installation, remote/keyboard navigation and playback checks pass.
 
 ## Implementation phases
 
