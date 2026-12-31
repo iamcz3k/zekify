@@ -147,6 +147,7 @@ jobs:
             Zekify-FireTV-v*.apk.sha256
           if-no-files-found: error
       - name: Publish platform APKs to the matching Zekify release
+        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
