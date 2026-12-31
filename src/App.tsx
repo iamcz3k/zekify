@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Hls from "hls.js";
 import { App as CapacitorApp } from "@capacitor/app";
+import { Capacitor } from "@capacitor/core";
 import { ArrowLeft, Expand, Menu, Pause, Play, RefreshCw, Sun, Volume2, Download, X } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { ScreenOrientation } from "@capacitor/screen-orientation";
@@ -150,6 +151,7 @@ export default function App() {
  }
  useEffect(()=>{
   let listener:{remove:()=>Promise<void>}|undefined;
+  if(!Capacitor.isNativePlatform())return;
   void CapacitorApp.addListener("backButton",()=>{
    if(menuOpen){setMenuOpen(false);return;}
    if(playing){void exitPlayer();return;}
@@ -187,7 +189,7 @@ export default function App() {
  }
  const home=detail?.teams?.home??selected?.teams?.home,away=detail?.teams?.away??selected?.teams?.away;
  return <main className={"app-shell"+(isTv?" tv-mode":"")} onContextMenu={e=>e.preventDefault()}>
-  {!playing&&<header className="topbar"><div className="brand"><img className="brand-logo" src={zekifyLogo} alt="Zekify" /><span>ZEKIFY</span></div><div className="header-actions"><span className="live-dot">{SPORTS.find(s=>s[0]===selectedSport)?.[1].toUpperCase()??"SPORTS"}</span><button className="menu-btn" aria-label="Open LiveScore" onClick={()=>void openUrl("https://www.livescore.com/en/")}>LiveScore</button><button className="menu-btn" aria-label="Open menu" onClick={()=>setMenuOpen(true)}><Menu size={17}/> Menu</button></div></header>}
+  {!playing&&<header className="topbar"><div className="brand"><img className="brand-logo" src={zekifyLogo} alt="Zekify" /><span>ZEKIFY</span></div><div className="header-actions"><span className="live-dot">{SPORTS.find(s=>s[0]===selectedSport)?.[1].toUpperCase()??"SPORTS"}</span><button className="menu-btn" aria-label="Open LiveScore" onClick={()=>{if(isDesktop)void openUrl("https://www.livescore.com/en/");else window.open("https://www.livescore.com/en/","_blank","noopener,noreferrer");}}>LiveScore</button><button className="menu-btn" aria-label="Open menu" onClick={()=>setMenuOpen(true)}><Menu size={17}/> Menu</button></div></header>}
   {!playing&&<nav className="sport-strip" aria-label="Choose sport">{SPORTS.map(([key,label])=><button key={key} className={selectedSport===key?"active":""} onClick={()=>{setSelectedSport(key);setLeagueFilter("All");setSearchQuery("");setSelected(null);setDetail(null);setError("");}}>{label}</button>)}</nav>}
   {desktopUpdate&&<section className="desktop-update-banner" role="status"><div className="desktop-update-copy"><span className="desktop-update-eyebrow">UPDATE AVAILABLE</span><strong>Zekify {desktopUpdate.version} is ready</strong><small>{desktopUpdate.fileName}</small></div><button className="desktop-update-action" onClick={()=>void openUrl(desktopUpdate.url)}><Download size={15}/> Download update</button><button className="desktop-update-dismiss" aria-label="Dismiss update notice" onClick={()=>setDesktopUpdate(null)}><X size={16}/></button></section>}
   {menuOpen&&<div className="menu-overlay" onClick={()=>setMenuOpen(false)}><aside className="menu-drawer" onClick={e=>e.stopPropagation()}><div className="drawer-head"><div className="brand"><img className="brand-logo" src={zekifyLogo} alt="Zekify" /><span>ZEKIFY</span></div><button className="close-menu" aria-label="Close menu" onClick={()=>setMenuOpen(false)}>×</button></div><div className="owner-card"><span className="eyebrow">THE CREATOR</span><h2>Developed by<br/><em>TITUS LACZEK</em></h2><p>Made for the game. Built with passion.</p></div><div className="social-links"><a href="https://x.com/iam_czek" target="_blank" rel="noreferrer"><span><BrandIcon kind="x"/></span> X / Twitter <b>↗</b></a><a href="https://www.tiktok.com/@iamczek" target="_blank" rel="noreferrer"><span><BrandIcon kind="tiktok"/></span> TikTok <b>↗</b></a><a href="https://www.instagram.com/iamczek" target="_blank" rel="noreferrer"><span><BrandIcon kind="instagram"/></span> Instagram <b>↗</b></a><a href="mailto:laczekrsa@proton.me"><span><BrandIcon kind="mail"/></span> Email <b>↗</b></a></div><p className="drawer-foot">ZEKIFY · FOOTBALL EVERYWHERE</p></aside></div>}
