@@ -153,3 +153,14 @@ html,body,#root,.app-shell{ -webkit-user-select:none!important; user-select:none
 .desktop-mode .detail-info{padding:24px}
 .desktop-mode .immersive-player .video-wrap{border-radius:0}
 @media(max-width:800px){.desktop-mode{padding:0 18px}.desktop-mode .match-list{grid-template-columns:1fr}.desktop-mode .sport-strip{margin-right:-18px}.desktop-panel{padding:18px}.desktop-release-list article small{float:none;display:block;margin-top:5px}}
+
+
+/* Desktop utility tools */
+.desktop-tools{display:grid;gap:12px;padding-top:18px}
+.desktop-tools article{display:grid;grid-template-columns:24px minmax(0,1fr);align-items:start;gap:13px;padding:16px;border:1px solid #ffffff14;border-radius:13px;background:#15171c;color:#fb7a48}
+.desktop-tools article>div{min-width:0}
+.desktop-tools article b{display:block;color:#f4f5f7;font-size:14px}
+.desktop-tools article p{margin:6px 0 12px;color:#a0a7b1;font-size:12px;line-height:1.55}
+.desktop-tools article button{border:1px solid rgba(251,122,72,.35);border-radius:8px;padding:9px 12px;background:rgba(251,122,72,.12);color:#ff9a70;font:700 11px 'DM Sans';cursor:pointer}
+.desktop-tools article button:disabled{opacity:.5;cursor:wait}
+.zekify-reduce-motion *, .zekify-reduce-motion *::before, .zekify-reduce-motion *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
