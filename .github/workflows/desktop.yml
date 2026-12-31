@@ -60,6 +60,7 @@ jobs:
       - name: Install Node dependencies
         run: npm install --include=optional --no-audit --no-fund
       - name: Resolve current Zekify release version
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -117,6 +118,7 @@ jobs:
             Zekify-Desktop-Linux-v*.sha256
           if-no-files-found: error
       - name: Publish desktop installers to the matching Zekify release
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
