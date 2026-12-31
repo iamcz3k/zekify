@@ -66,9 +66,9 @@ jobs:
       - name: Generate Android project and assets
         run: |
           npx cap add android
-          npm run assets:generate
+          node scripts/generate-platform-assets.mjs
+          npx capacitor-assets generate --android
           npx cap sync android
-          node scripts/apply-brand-assets.mjs
       - name: Apply shared native Android player and app
         run: |
           node scripts/patch-native-android.mjs
