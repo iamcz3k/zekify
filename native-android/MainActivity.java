@@ -880,8 +880,36 @@ public class MainActivity extends FragmentActivity {
   if(leagueRow==null)return;leagueRow.removeAllViews();LinkedHashSet<String> ls=new LinkedHashSet<>();ls.add("All");for(JSONObject m:matches)ls.add(leagueName(m));
   for(String value:ls){final String item=value;boolean active=item.equals(league);TextView chip=txt(item,9,active?Color.WHITE:0xffb7b7b7,true);chip.setGravity(Gravity.CENTER);chip.setBackground(chipSurface(active));pad(chip,13,0,13,0);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,dp(34));p.rightMargin=dp(7);leagueRow.addView(chip,p);chip.setOnClickListener(v->{league=item;renderLeagues();render();});}
  }
+  private boolean isTvProductFlavor(){
+   String flavor=BuildConfig.FLAVOR==null?"":BuildConfig.FLAVOR.toLowerCase(Locale.ROOT);
+   return flavor.equals("tv")||flavor.equals("firetv");
+  }
+  private void applyTvRemoteFocus(View node,java.util.ArrayList<View> focusTargets){
+   if(node==null||node.getVisibility()!=View.VISIBLE)return;
+   if(node.isClickable()&&node.getWidth()>0&&node.getHeight()>0){
+    node.setFocusable(true);node.setFocusableInTouchMode(false);focusTargets.add(node);
+    if(Build.VERSION.SDK_INT>=23){
+     android.graphics.drawable.GradientDrawable focused=new android.graphics.drawable.GradientDrawable();
+     focused.setColor(Color.TRANSPARENT);focused.setCornerRadius(dp(10));focused.setStroke(dp(2),0xfffb7a48);
+     android.graphics.drawable.StateListDrawable states=new android.graphics.drawable.StateListDrawable();
+     states.addState(new int[]{android.R.attr.state_focused},focused);
+     states.addState(new int[]{},new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+     node.setForeground(states);
+    }
+   }
+   if(node instanceof ViewGroup){ViewGroup group=(ViewGroup)node;for(int i=0;i<group.getChildCount();i++)applyTvRemoteFocus(group.getChildAt(i),focusTargets);}
+  }
+  private void scheduleTvRemoteFocus(){
+   if(!isTvProductFlavor())return;
+   getWindow().getDecorView().postDelayed(()->{
+    if(isFinishing()||isDestroyed())return;
+    java.util.ArrayList<View> targets=new java.util.ArrayList<>();
+    applyTvRemoteFocus(getWindow().getDecorView(),targets);
+    if(getCurrentFocus()==null&&!targets.isEmpty())targets.get(0).requestFocus();
+   },90L);
+  }
   private void render(){
-   try{renderContent();}
+   try{renderContent();scheduleTvRemoteFocus();}
    catch(RuntimeException error){
     if(appPrefs!=null){StringWriter trace=new StringWriter();error.printStackTrace(new PrintWriter(trace));appPrefs.edit().putString("last_render_error",trace.toString()).putLong("last_render_error_at",System.currentTimeMillis()).apply();recordBug("MATCH_RENDER",error,trace.toString());}
     if(selected!=null){LinearLayout failed=col();failed.setGravity(Gravity.CENTER);failed.setBackgroundColor(BG);pad(failed,24,24,24,24);TextView title=txt("Match details could not be displayed",16,Color.WHITE,true);title.setGravity(Gravity.CENTER);failed.addView(title);TextView reason=txt(error.getClass().getSimpleName()+": "+String.valueOf(error.getMessage()),10,MUTED,false);reason.setGravity(Gravity.CENTER);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.topMargin=dp(8);failed.addView(reason,rp);Button retry=btn("Reload match",true);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,dp(46));bp.topMargin=dp(18);failed.addView(retry,bp);retry.setOnClickListener(v->retrySelectedMatch());Button back=btn("Back to matches",false);LinearLayout.LayoutParams backP=new LinearLayout.LayoutParams(-1,dp(44));backP.topMargin=dp(8);failed.addView(back,backP);back.setOnClickListener(v->returnHomeFromMiniPlayer());root=failed;setAnimatedScreen(failed);}
