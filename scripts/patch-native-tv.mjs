@@ -2,6 +2,21 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 
 const gradlePath = "android/app/build.gradle";
 let gradle = await readFile(gradlePath, "utf8");
+// Native Java code reads BuildConfig.FLAVOR to select the matching TV/mobile updater asset.
+if (!/buildFeatures\\s*\\{[^}]*\\bbuildConfig\\s+true/s.test(gradle)) {
+  if (/buildFeatures\\s*\\{/.test(gradle)) {
+    gradle = gradle.replace(/buildFeatures\\s*\\{/, match => match + "\\n        buildConfig true");
+  } else {
+    gradle = gradle.replace(/android\\s*\\{/, match => match + "\\n    buildFeatures {\\n        buildConfig true\\n    }");
+  }
+}
+if (!/namespace\\s+["']com\\.v3x\\.zekify["']/.test(gradle)) {
+  if (/namespace\\s+["'][^"']+["']/.test(gradle)) {
+    gradle = gradle.replace(/namespace\\s+["'][^"']+["']/, 'namespace "com.v3x.zekify"');
+  } else {
+    gradle = gradle.replace(/android\\s*\\{/, match => match + '\\n    namespace "com.v3x.zekify"');
+  }
+}
 if (!gradle.includes('flavorDimensions "device"')) {
   const anchor = /android\s*\{/;
   if (!anchor.test(gradle)) throw new Error("Android Gradle block not found");
