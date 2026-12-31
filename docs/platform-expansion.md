@@ -27,13 +27,9 @@ Keep the existing React/Vite app as the shared source for match data, sport cate
 
 Build a dedicated TV experience, not a phone layout stretched onto a television. It must support D-pad and remote-only operation, visible focus states, predictable Back behavior, large readable text, landscape layouts, overscan-safe spacing, and playback controls usable from a couch.
 
-Use separate Android product flavors/application IDs and release artifacts:
-- Google/Android TV: `com.v3x.zekify.tv`
-- Fire TV: `com.v3x.zekify.firetv`
+Use separate Android product flavors and release artifacts, but preserve the existing Android package ID `com.v3x.zekify` and the existing Zekify signing certificate for mobile, Android TV, Google TV and Fire TV. This allows compatible signed Android builds to update the same installed app identity. The updater must select only the asset for its installed flavor: `Zekify-vVERSION.apk` for mobile, `Zekify-TV-vVERSION.apk` for Android/Google TV, and `Zekify-FireTV-vVERSION.apk` for Fire TV. Do not let a device install a different flavor's APK just because the package ID matches. The TV app should not require Google Play Services for core browsing or playback. Google Cast support, if added, must remain optional and unavailable on Fire TV. Fire TV builds must be tested without Play Services and with Amazon remote input.
 
-These identifiers are proposed and must be checked against any existing published package before first release. The TV app should not require Google Play Services for core browsing or playback. Google Cast support, if added, must remain optional and unavailable on Fire TV. Fire TV builds must be tested without Play Services and with Amazon remote input.
-
-The TV build must not reuse the mobile updater's version gate or force users to install the mobile APK. It needs its own package identity, build code, update feed and signing key. Preserve the current mobile package, signing key and update path unchanged.
+The TV and Fire TV builds share the Android release version and monotonically increasing build code with the mobile app, but use their own platform-specific APK assets. The existing updater checks the installed product flavor and only offers the matching APK. Keep the original signing key and verify the package ID and signing certificate on every build.
 
 ### Windows and Linux
 
@@ -41,13 +37,14 @@ Use Tauri 2 with the existing Vite frontend as the desktop shell candidate. This
 
 ## Release separation
 
-Keep independent release channels and artifacts:
-- Mobile: existing v3.9.1 channel, untouched by this work.
-- Android/Google TV: TV-specific releases and APK.
-- Amazon Fire TV: Fire TV-specific releases and APK.
-- Desktop: Windows and Linux release assets.
+Keep platform-specific assets attached to the matching Zekify versioned GitHub release:
+- Mobile: `Zekify-vVERSION.apk`.
+- Android/Google TV: `Zekify-TV-vVERSION.apk`.
+- Amazon Fire TV: `Zekify-FireTV-vVERSION.apk`.
+- Windows: versioned NSIS EXE and MSI installers.
+- Linux: versioned AppImage and DEB installers.
 
-Each client checks only its own release channel. Never overwrite the v3.9.1 mobile APK with another platform's artifact. Use platform-specific version codes and package identifiers. Do not publish a platform build until its signing, package identity, installation, remote/keyboard navigation and playback checks pass.
+Android clients share the existing package ID and signing key, while the updater filters by installed flavor. Desktop clients use the shared Tauri identifier `com.v3x.zekify.desktop`. Desktop checks for a newer release at startup and periodically, then opens the matching Windows or Linux installer download. Never overwrite the mobile APK with another platform's artifact. Do not publish a platform build until its signing, package identity, installation, remote/keyboard navigation and playback checks pass.
 
 ## Implementation phases
 
