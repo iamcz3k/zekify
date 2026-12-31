@@ -28,6 +28,7 @@
     "@capacitor/assets": "^3.0.5",
     "@capacitor/cli": "^7.4.3",
     "@tauri-apps/cli": "^2.0.0",
+    "@tauri-apps/plugin-opener": "^2.0.0",
     "@types/react": "^19.1.10",
     "@types/react-dom": "^19.1.7",
     "@vitejs/plugin-react": "^5.0.2",
