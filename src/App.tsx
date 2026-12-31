@@ -84,7 +84,7 @@ export default function App() {
  },[reminders]);
  useEffect(()=>{
   if(!isDesktop||!desktopSettings.reminderNotices)return;
-  const check=()=>{const now=Date.now();setReminders(current=>current.map(item=>{if(!item.fired&&item.date-15*60*1000<=now&&item.date>now-60*60*1000){setReminderMessage(item.title+" starts in 15 minutes.");return {...item,fired:true};}return item;}));};
+  const check=()=>{const now=Date.now();setReminders(current=>current.map(item=>{if(!item.fired&&item.date-15*60*1000<=now&&item.date>now){setReminderMessage(item.title+" starts in 15 minutes.");return {...item,fired:true};}return item;}));};
   check();const timer=window.setInterval(check,30000);return()=>window.clearInterval(timer);
  },[isDesktop,desktopSettings.reminderNotices]);
  useEffect(()=>{
@@ -232,7 +232,7 @@ export default function App() {
   else{video.pause();setIsPaused(true);}
  }
  const home=detail?.teams?.home??selected?.teams?.home,away=detail?.teams?.away??selected?.teams?.away;
- return <main className={"app-shell"+(isTv?" tv-mode":"")} onContextMenu={e=>e.preventDefault()}>
+ return <main className={"app-shell"+(isTv?" tv-mode":"")+(isDesktop?" desktop-mode":"")} onContextMenu={e=>e.preventDefault()}>
   {!playing&&<header className="topbar"><div className="brand"><img className="brand-logo" src={zekifyLogo} alt="Zekify" /><span>ZEKIFY</span></div><div className="header-actions"><span className="live-dot">{SPORTS.find(s=>s[0]===selectedSport)?.[1].toUpperCase()??"SPORTS"}</span><button className="menu-btn" aria-label="Open LiveScore" onClick={()=>{if(isDesktop)void openUrl("https://www.livescore.com/en/");else window.open("https://www.livescore.com/en/","_blank","noopener,noreferrer");}}>LiveScore</button><button className="menu-btn" aria-label="Open menu" onClick={()=>setMenuOpen(true)}><Menu size={17}/> Menu</button></div></header>}
   {!playing&&<nav className="sport-strip" aria-label="Choose sport">{SPORTS.map(([key,label])=><button key={key} className={selectedSport===key?"active":""} onClick={()=>{setSelectedSport(key);setLeagueFilter("All");setSearchQuery("");setSelected(null);setDetail(null);setError("");}}>{label}</button>)}</nav>}
   {desktopUpdate&&<section className="desktop-update-banner" role="status"><div className="desktop-update-copy"><span className="desktop-update-eyebrow">UPDATE AVAILABLE</span><strong>Zekify {desktopUpdate.version} is ready</strong><small>{desktopUpdate.fileName}</small></div><button className="desktop-update-action" onClick={()=>void openUrl(desktopUpdate.url)}><Download size={15}/> Download update</button><button className="desktop-update-dismiss" aria-label="Dismiss update notice" onClick={()=>setDesktopUpdate(null)}><X size={16}/></button></section>}
