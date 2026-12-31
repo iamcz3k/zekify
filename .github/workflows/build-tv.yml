@@ -147,6 +147,13 @@ jobs:
             "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | grep -F "name='com.v3x.zekify'"
             sha256sum "$apk" > "$apk.sha256"
           done
+      - name: Verify APK package, signature and checksums
+        run: |
+          for apk in "Zekify-TV-v$VERSION.apk" "Zekify-FireTV-v$VERSION.apk"; do
+            test -s "$apk"
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
+            sha256sum -c "$apk.sha256"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: zekify-tv-preview-apks
