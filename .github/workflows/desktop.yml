@@ -107,6 +107,21 @@ jobs:
             sha256sum "Zekify-Desktop-Linux-v$VERSION.AppImage" > "Zekify-Desktop-Linux-v$VERSION.AppImage.sha256"
             sha256sum "Zekify-Desktop-Linux-v$VERSION.deb" > "Zekify-Desktop-Linux-v$VERSION.deb.sha256"
           fi
+      - name: Verify installer files and SHA-256 checksums
+        shell: bash
+        run: |
+          if [[ "${{ runner.os }}" == "Windows" ]]; then
+            test -s "Zekify-Desktop-Windows-v$VERSION.exe"
+            test -s "Zekify-Desktop-Windows-v$VERSION.msi"
+            sha256sum -c "Zekify-Desktop-Windows-v$VERSION.exe.sha256"
+            sha256sum -c "Zekify-Desktop-Windows-v$VERSION.msi.sha256"
+          else
+            test -s "Zekify-Desktop-Linux-v$VERSION.AppImage"
+            test -s "Zekify-Desktop-Linux-v$VERSION.deb"
+            sha256sum -c "Zekify-Desktop-Linux-v$VERSION.AppImage.sha256"
+            sha256sum -c "Zekify-Desktop-Linux-v$VERSION.deb.sha256"
+            dpkg-deb --info "Zekify-Desktop-Linux-v$VERSION.deb" >/dev/null
+          fi
       - name: Upload desktop installers
         uses: actions/upload-artifact@v4
         with:
