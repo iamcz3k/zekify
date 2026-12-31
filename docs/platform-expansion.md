@@ -54,6 +54,12 @@ Android clients share the existing package ID and signing key, while the updater
 4. **Desktop shell:** integrate Tauri 2, add keyboard/mouse behavior, and build Windows/Linux installers in CI.
 5. **Release hardening:** verify signatures, package IDs, checksums, playback, upgrades and clean installs. Publish platform-specific releases only after verification.
 
+## Feature-parity gate
+
+The Android TV and Fire TV builds reuse the native Android application layer, including the existing sport catalogue, match and source flows, schedule, LiveScore activity, player, profile and settings code. Each TV-specific capability still requires remote and device testing; Android-only capabilities such as floating windows, notifications, orientation controls and background work may need platform-specific adaptations.
+
+The desktop client is currently a shared React/Tauri implementation with all 15 sports, match details, stream-source selection and playback, upcoming fixtures, LiveScore access and release update checks. It is not yet feature-equivalent to the full native Android app. Before calling desktop complete, port and verify the remaining native features, including match reminders, offline/cache behavior, full LiveScore experience, update history, settings and desktop-appropriate player/background controls. Do not advertise full parity until that gate is passed.
+
 ## Non-negotiable safeguards
 
 - Do not edit the existing mobile release branch or change its signing identity.
