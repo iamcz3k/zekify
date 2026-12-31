@@ -11,6 +11,8 @@ on:
       - "package.json"
       - "src-tauri/**"
       - ".github/workflows/build-tv.yml"
+  release:
+    types: [published]
   pull_request:
     paths:
       - "src/**"
@@ -26,13 +28,15 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   android-tv:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: platform-expansion
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -62,8 +66,9 @@ jobs:
       - name: Generate Android project and assets
         run: |
           npx cap add android
-          node scripts/generate-platform-assets.mjs
+          npm run assets:generate
           npx cap sync android
+          node scripts/apply-brand-assets.mjs
       - name: Apply shared native Android player and app
         run: |
           node scripts/patch-native-android.mjs
@@ -80,8 +85,17 @@ jobs:
           test -n "$KEYSTORE_PASSWORD" || (echo "Missing KEYSTORE_PASSWORD secret" && exit 1)
           test -n "$KEY_ALIAS" || (echo "Missing KEY_ALIAS secret" && exit 1)
           test -n "$KEY_PASSWORD" || (echo "Missing KEY_PASSWORD secret" && exit 1)
-          sed -i 's/versionCode 1/versionCode 1/' android/app/build.gradle
-          sed -i 's/versionName "1.0"/versionName "0.1.0"/' android/app/build.gradle
+          RELEASE_JSON="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest")"
+          TAG="$(printf '%s' "$RELEASE_JSON" | jq -r '.tag_name')"
+          VERSION="${TAG#v}"
+          BUILD_CODE="$(printf '%s' "$RELEASE_JSON" | jq -r '.body // ""' | sed -nE 's/^[[:space:]]*[-*]?[[:space:]]*Build code:[[:space:]]*([0-9]+)\.?[[:space:]]*$/\1/p' | head -n 1)"
+          test -n "$VERSION" || (echo "Could not read latest Zekify release version" && exit 1)
+          test -n "$BUILD_CODE" || (echo "Latest Zekify release has no Build code" && exit 1)
+          sed -i -E "s/versionCode [0-9]+/versionCode $BUILD_CODE/" android/app/build.gradle
+          sed -i -E "s/versionName \"[^\"]+\"/versionName \"$VERSION\"/" android/app/build.gradle
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "BUILD_CODE=$BUILD_CODE" >> "$GITHUB_ENV"
+          echo "Building Android TV variants as $VERSION ($BUILD_CODE)"
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/zekify-release.jks
           cat >> android/app/build.gradle <<'GRADLE'
           android {
@@ -109,25 +123,29 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleTvRelease assembleFiretvRelease
           cd ..
-          cp android/app/build/outputs/apk/tv/release/app-tv-release.apk Zekify-TV-0.1.0.apk
-          cp android/app/build/outputs/apk/firetv/release/app-firetv-release.apk Zekify-FireTV-0.1.0.apk
+          cp android/app/build/outputs/apk/tv/release/app-tv-release.apk "Zekify-TV-v$VERSION.apk"
+          cp android/app/build/outputs/apk/firetv/release/app-firetv-release.apk "Zekify-FireTV-v$VERSION.apk"
           rm -f android/zekify-release.jks
       - name: Verify signatures and package identities
         run: |
           set -o pipefail
-          for apk in Zekify-TV-0.1.0.apk Zekify-FireTV-0.1.0.apk; do
-            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$apk"
-            "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk"
+          for apk in "Zekify-TV-v$VERSION.apk" "Zekify-FireTV-v$VERSION.apk"; do
+            CERT="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$apk" | awk '/Signer #1 certificate SHA-256 digest:/ {print $NF; exit}')"
+            test "$CERT" = "f8f7f6f4ee9dabfb6004af5862edffbe78fd48622d90a8ac6eb79128a63f7119" || (echo "Unexpected Zekify signing certificate: $CERT" && exit 1)
+            "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | grep -F "name='com.v3x.zekify'"
             sha256sum "$apk" > "$apk.sha256"
           done
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Zekify-TV-0.1.0.apk | grep -F "name='com.v3x.zekify.tv'"
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Zekify-FireTV-0.1.0.apk | grep -F "name='com.v3x.zekify.firetv'"
       - uses: actions/upload-artifact@v4
         with:
           name: zekify-tv-preview-apks
           path: |
-            Zekify-TV-0.1.0.apk
-            Zekify-TV-0.1.0.apk.sha256
-            Zekify-FireTV-0.1.0.apk
-            Zekify-FireTV-0.1.0.apk.sha256
+            Zekify-TV-v*.apk
+            Zekify-TV-v*.apk.sha256
+            Zekify-FireTV-v*.apk
+            Zekify-FireTV-v*.apk.sha256
           if-no-files-found: error
+      - name: Publish platform APKs to the matching Zekify release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$TAG" "Zekify-TV-v$VERSION.apk" "Zekify-TV-v$VERSION.apk.sha256" "Zekify-FireTV-v$VERSION.apk" "Zekify-FireTV-v$VERSION.apk.sha256" --repo "$GITHUB_REPOSITORY" --clobber
