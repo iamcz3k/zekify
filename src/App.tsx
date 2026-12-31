@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Hls from "hls.js";
 import { App as CapacitorApp } from "@capacitor/app";
-import { ArrowLeft, Expand, Menu, Pause, Play, RefreshCw, Sun, Volume2 } from "lucide-react";
+import { ArrowLeft, Expand, Menu, Pause, Play, RefreshCw, Sun, Volume2, Download, X } from "lucide-react";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { ScreenOrientation } from "@capacitor/screen-orientation";
 import zekifyLogo from "../assets/zekify-logo-v3.png";
 const API = (import.meta.env.VITE_STREAM_API_BASE || "https://laczekstream.qzz.io").replace(/\/$/, "");
 type Team = { name?: string; badge?: string };
 type Source = { id?: string; streamNo?: number; source?: string; language?: string; hd?: boolean; embedUrl?: string };
 type Match = { id: string; title?: string; league?: string; date?: number; status: "live" | "upcoming"; available?: boolean; teams?: {home?:Team;away?:Team}; sources?: Source[] };
+type DesktopUpdate = { version: string; url: string; fileName: string };
+const compareVersion = (left:string,right:string) => { const a=left.replace(/^v/i,"").split(/[.+-]/).map(Number),b=right.replace(/^v/i,"").split(/[.+-]/).map(Number); for(let i=0;i<Math.max(a.length,b.length);i++){const x=a[i]||0,y=b[i]||0;if(x!==y)return x-y;}return 0; };
 const localTime = (value?: number) => value ? new Intl.DateTimeFormat(undefined,{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}).format(new Date(value)) : "Kickoff TBC";
 
 function Ball({small=false}:{small?:boolean}) {
@@ -38,6 +41,34 @@ export default function App() {
  const videoWrap=useRef<HTMLDivElement>(null),videoRef=useRef<HTMLVideoElement>(null);
  const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone||"device local time";
  const isTv=import.meta.env.VITE_ZEKIFY_TARGET==="tv"||import.meta.env.VITE_ZEKIFY_TARGET==="firetv"||/Android TV|AFT|Fire TV/i.test(navigator.userAgent);
+ const isDesktop=import.meta.env.VITE_ZEKIFY_TARGET==="desktop";
+ const desktopVersion=import.meta.env.VITE_ZEKIFY_VERSION||"0.0.0";
+ const [desktopUpdate,setDesktopUpdate]=useState<DesktopUpdate|null>(null);
+ useEffect(()=>{
+  if(!isDesktop)return;
+  let cancelled=false;
+  const check=async()=>{
+   try{
+    const response=await fetch("https://api.github.com/repos/iamcz3k/zekify/releases?per_page=20",{headers:{Accept:"application/vnd.github+json"}});
+    if(!response.ok)throw new Error("Release lookup failed");
+    const releases=await response.json();
+    const isWindows=/Windows/i.test(navigator.userAgent);
+    const extension=isWindows?".exe":".AppImage";
+    for(const release of releases){
+     if(release.draft||release.prerelease)continue;
+     const version=String(release.tag_name||"").replace(/^v/i,"");
+     if(!version||compareVersion(version,desktopVersion)<=0)continue;
+     const prefix=isWindows?"Zekify-Desktop-Windows-v":"Zekify-Desktop-Linux-v";
+     const asset=(release.assets||[]).find((item:any)=>String(item.name||"").startsWith(prefix)&&String(item.name||"").endsWith(extension));
+     if(asset?.browser_download_url){if(!cancelled)setDesktopUpdate({version,url:asset.browser_download_url,fileName:asset.name});return;}
+    }
+    if(!cancelled)setDesktopUpdate(null);
+   }catch{ /* Keep the app usable when GitHub is temporarily unreachable. */ }
+  };
+  void check();
+  const interval=window.setInterval(()=>void check(),6*60*60*1000);
+  return()=>{cancelled=true;window.clearInterval(interval);};
+ },[isDesktop,desktopVersion]);
  useEffect(()=>{
   if(!isTv)return;
   const onKeyDown=(event:KeyboardEvent)=>{
@@ -155,6 +186,7 @@ export default function App() {
  const home=detail?.teams?.home??selected?.teams?.home,away=detail?.teams?.away??selected?.teams?.away;
  return <main className={"app-shell"+(isTv?" tv-mode":"")} onContextMenu={e=>e.preventDefault()}>
   {!playing&&<header className="topbar"><div className="brand"><img className="brand-logo" src={zekifyLogo} alt="Zekify" /><span>ZEKIFY</span></div><div className="header-actions"><span className="live-dot">FOOTBALL</span><button className="menu-btn" aria-label="Open menu" onClick={()=>setMenuOpen(true)}><Menu size={17}/> Menu</button></div></header>}
+  {desktopUpdate&&<section className="desktop-update-banner" role="status"><div className="desktop-update-copy"><span className="desktop-update-eyebrow">UPDATE AVAILABLE</span><strong>Zekify {desktopUpdate.version} is ready</strong><small>{desktopUpdate.fileName}</small></div><button className="desktop-update-action" onClick={()=>void openUrl(desktopUpdate.url)}><Download size={15}/> Download update</button><button className="desktop-update-dismiss" aria-label="Dismiss update notice" onClick={()=>setDesktopUpdate(null)}><X size={16}/></button></section>}
   {menuOpen&&<div className="menu-overlay" onClick={()=>setMenuOpen(false)}><aside className="menu-drawer" onClick={e=>e.stopPropagation()}><div className="drawer-head"><div className="brand"><img className="brand-logo" src={zekifyLogo} alt="Zekify" /><span>ZEKIFY</span></div><button className="close-menu" aria-label="Close menu" onClick={()=>setMenuOpen(false)}>×</button></div><div className="owner-card"><span className="eyebrow">THE CREATOR</span><h2>Developed by<br/><em>TITUS LACZEK</em></h2><p>Made for the game. Built with passion.</p></div><div className="social-links"><a href="https://x.com/iam_czek" target="_blank" rel="noreferrer"><span><BrandIcon kind="x"/></span> X / Twitter <b>↗</b></a><a href="https://www.tiktok.com/@iamczek" target="_blank" rel="noreferrer"><span><BrandIcon kind="tiktok"/></span> TikTok <b>↗</b></a><a href="https://www.instagram.com/iamczek" target="_blank" rel="noreferrer"><span><BrandIcon kind="instagram"/></span> Instagram <b>↗</b></a><a href="mailto:laczekrsa@proton.me"><span><BrandIcon kind="mail"/></span> Email <b>↗</b></a></div><p className="drawer-foot">ZEKIFY · FOOTBALL EVERYWHERE</p></aside></div>}
   {selected&&!playing?<section className="detail-page">
    <button className="back" onClick={backToMatches}><ArrowLeft size={16}/> Back to matches</button>
