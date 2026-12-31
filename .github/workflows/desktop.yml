@@ -118,6 +118,7 @@ jobs:
             Zekify-Desktop-Linux-v*.sha256
           if-no-files-found: error
       - name: Publish desktop installers to the matching Zekify release
+        if: github.event_name != 'pull_request'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
