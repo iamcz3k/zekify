@@ -616,7 +616,7 @@ public final class ZekifyUpdateManager {
     private static long parseBuildCode(String notes) {
         if (notes == null) return 0L;
         java.util.regex.Matcher matcher = java.util.regex.Pattern
-            .compile("(?im)^\\s*Build code\\s*:\\s*(\\d+)\\s*$").matcher(notes);
+            .compile("(?im)^\\s*Build code\\s*:\\s*(\\d+)\\s*\\.?\\s*$").matcher(notes);
         if (!matcher.find()) return 0L;
         try { return Long.parseLong(matcher.group(1)); }
         catch (NumberFormatException ignored) { return 0L; }
