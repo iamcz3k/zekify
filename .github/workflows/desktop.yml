@@ -11,6 +11,8 @@ on:
       - "package-lock.json"
       - "vite.config.ts"
       - ".github/workflows/desktop.yml"
+  release:
+    types: [published]
   pull_request:
     paths:
       - "src/**"
@@ -27,7 +29,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   desktop:
@@ -42,6 +44,8 @@ jobs:
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: platform-expansion
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -55,10 +59,47 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev librsvg2-dev patchelf
       - name: Install Node dependencies
         run: npm install --include=optional --no-audit --no-fund
+      - name: Resolve current Zekify release version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          RELEASE_JSON="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest")"
+          TAG="$(printf '%s' "$RELEASE_JSON" | jq -r '.tag_name')"
+          VERSION="${TAG#v}"
+          test -n "$VERSION" || (echo "Could not resolve current Zekify release" && exit 1)
+          sed -i -E "s/\"version\": \"[^\"]+\"/\"version\": \"$VERSION\"/" src-tauri/tauri.conf.json
+          sed -i -E "s/^version = \"[^\"]+\"/version = \"$VERSION\"/" src-tauri/Cargo.toml
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "Building desktop release $VERSION"
       - name: Generate desktop application icons
         run: npx tauri icon assets/zekify-logo-v3.png
       - name: Build desktop bundles
+        env:
+          VITE_ZEKIFY_TARGET: desktop
+          VITE_ZEKIFY_VERSION: ${{ env.VERSION }}
         run: npm run desktop:build
+      - name: Prepare platform-specific desktop installers
+        shell: bash
+        run: |
+          if [[ "${{ runner.os }}" == "Windows" ]]; then
+            EXE="$(find src-tauri/target/release/bundle/nsis -maxdepth 1 -type f -name '*.exe' -print -quit)"
+            MSI="$(find src-tauri/target/release/bundle/msi -maxdepth 1 -type f -name '*.msi' -print -quit)"
+            test -n "$EXE" && test -n "$MSI"
+            cp "$EXE" "Zekify-Desktop-Windows-v$VERSION.exe"
+            cp "$MSI" "Zekify-Desktop-Windows-v$VERSION.msi"
+            sha256sum "Zekify-Desktop-Windows-v$VERSION.exe" > "Zekify-Desktop-Windows-v$VERSION.exe.sha256"
+            sha256sum "Zekify-Desktop-Windows-v$VERSION.msi" > "Zekify-Desktop-Windows-v$VERSION.msi.sha256"
+          else
+            APPIMAGE="$(find src-tauri/target/release/bundle/appimage -maxdepth 1 -type f -name '*.AppImage' -print -quit)"
+            DEB="$(find src-tauri/target/release/bundle/deb -maxdepth 1 -type f -name '*.deb' -print -quit)"
+            test -n "$APPIMAGE" && test -n "$DEB"
+            cp "$APPIMAGE" "Zekify-Desktop-Linux-v$VERSION.AppImage"
+            cp "$DEB" "Zekify-Desktop-Linux-v$VERSION.deb"
+            chmod +x "Zekify-Desktop-Linux-v$VERSION.AppImage"
+            sha256sum "Zekify-Desktop-Linux-v$VERSION.AppImage" > "Zekify-Desktop-Linux-v$VERSION.AppImage.sha256"
+            sha256sum "Zekify-Desktop-Linux-v$VERSION.deb" > "Zekify-Desktop-Linux-v$VERSION.deb.sha256"
+          fi
       - name: Upload desktop installers
         uses: actions/upload-artifact@v4
         with:
@@ -68,4 +109,19 @@ jobs:
             src-tauri/target/release/bundle/**/*.msi
             src-tauri/target/release/bundle/**/*.AppImage
             src-tauri/target/release/bundle/**/*.deb
+            Zekify-Desktop-Windows-v*.exe
+            Zekify-Desktop-Windows-v*.msi
+            Zekify-Desktop-Windows-v*.sha256
+            Zekify-Desktop-Linux-v*.AppImage
+            Zekify-Desktop-Linux-v*.deb
+            Zekify-Desktop-Linux-v*.sha256
           if-no-files-found: error
+      - name: Publish desktop installers to the matching Zekify release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "${{ runner.os }}" == "Windows" ]]; then
+            gh release upload "$TAG" "Zekify-Desktop-Windows-v$VERSION.exe" "Zekify-Desktop-Windows-v$VERSION.exe.sha256" "Zekify-Desktop-Windows-v$VERSION.msi" "Zekify-Desktop-Windows-v$VERSION.msi.sha256" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release upload "$TAG" "Zekify-Desktop-Linux-v$VERSION.AppImage" "Zekify-Desktop-Linux-v$VERSION.AppImage.sha256" "Zekify-Desktop-Linux-v$VERSION.deb" "Zekify-Desktop-Linux-v$VERSION.deb.sha256" --repo "$GITHUB_REPOSITORY" --clobber
+          fi
