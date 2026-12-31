@@ -26,9 +26,6 @@
     }
   },
   "bundle": {
-    "active": true,
-    "targets": [
-      "all"
-    ]
+    "active": true
   }
 }
