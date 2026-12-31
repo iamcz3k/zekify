@@ -27,10 +27,10 @@ if (!gradle.includes('flavorDimensions "device"')) {
 await writeFile(gradlePath, gradle);
 
 const overlay = (label) => `<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <uses-feature android:name="android.software.leanback" android:required="true" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
-    <application android:label="Zekify ${label}">
+    <application android:label="Zekify ${label}" tools:replace="android:label">
         <activity
             android:name="com.v3x.zekify.MainActivity"
             android:screenOrientation="landscape"
