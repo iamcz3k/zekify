@@ -124,6 +124,9 @@ public final class ZekifyUpdateManager {
                             if (!newerThanSelected) continue;
                         }
 
+                        String platformPrefix = platformAssetPrefix();
+                        String expectedApkName = platformPrefix + "v" + candidateVersion.toLowerCase(Locale.ROOT) + ".apk";
+                        String expectedChecksumName = expectedApkName + ".sha256";
                         String candidateApk = "";
                         String candidateChecksum = "";
                         JSONArray assets = release.optJSONArray("assets");
@@ -133,10 +136,11 @@ public final class ZekifyUpdateManager {
                                 if (asset == null) continue;
                                 String name = asset.optString("name", "").toLowerCase(Locale.ROOT);
                                 String url = asset.optString("browser_download_url", "");
-                                if (name.endsWith(".apk")) candidateApk = url;
-                                if (name.endsWith(".sha256") || name.endsWith(".sha256sum")) candidateChecksum = url;
+                                if (name.equals(expectedApkName)) candidateApk = url;
+                                if (name.equals(expectedChecksumName)) candidateChecksum = url;
                             }
                         }
+                        // Never install a build intended for another Zekify platform.
                         if (candidateApk.isEmpty() || candidateChecksum.isEmpty()) continue;
 
                         selectedVersion = candidateVersion;
@@ -204,6 +208,13 @@ public final class ZekifyUpdateManager {
             .setPriority(Notification.PRIORITY_DEFAULT);
         manager.notify(UPDATE_NOTIFICATION_ID, notification.build());
         prefs.edit().putString("last_notified_version", update.notificationKey()).apply();
+    }
+
+    private static String platformAssetPrefix() {
+        String flavor = BuildConfig.FLAVOR == null ? "" : BuildConfig.FLAVOR.toLowerCase(Locale.ROOT);
+        if (flavor.contains("firetv")) return "zekify-firetv-";
+        if (flavor.equals("tv") || flavor.contains("tv")) return "zekify-tv-";
+        return "zekify-";
     }
 
     private static int compareVersions(String left, String right) {
