@@ -13,13 +13,9 @@ if (!gradle.includes('flavorDimensions "device"')) {
         }
         tv {
             dimension "device"
-            applicationIdSuffix ".tv"
-            versionNameSuffix "-tv"
         }
         firetv {
             dimension "device"
-            applicationIdSuffix ".firetv"
-            versionNameSuffix "-firetv"
         }
     }
 `);
