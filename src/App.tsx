@@ -37,6 +37,36 @@ export default function App() {
  const gestureStart=useRef<{x:number;y:number}|null>(null);
  const videoWrap=useRef<HTMLDivElement>(null),videoRef=useRef<HTMLVideoElement>(null);
  const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone||"device local time";
+ const isTv=import.meta.env.VITE_ZEKIFY_TARGET==="tv"||import.meta.env.VITE_ZEKIFY_TARGET==="firetv"||/Android TV|AFT|Fire TV/i.test(navigator.userAgent);
+ useEffect(()=>{
+  if(!isTv)return;
+  const onKeyDown=(event:KeyboardEvent)=>{
+   if(event.key==="Escape"||event.key==="Backspace"){
+    if(menuOpen){setMenuOpen(false);event.preventDefault();}
+    else if(playing){void exitPlayer();event.preventDefault();}
+    else if(selected){backToMatches();event.preventDefault();}
+    return;
+   }
+   const vectors:Record<string,[number,number]>={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
+   const vector=vectors[event.key];if(!vector)return;
+   const [dx,dy]=vector;
+   const nodes=Array.from(document.querySelectorAll<HTMLElement>(".tv-mode button:not([disabled]), .tv-mode input:not([disabled])")).filter(node=>node.getClientRects().length>0);
+   if(!nodes.length)return;
+   event.preventDefault();
+   const current=document.activeElement as HTMLElement|null;
+   const origin=current&&nodes.includes(current)?current.getBoundingClientRect():null;
+   if(!origin){nodes[0].focus();return;}
+   const ox=origin.left+origin.width/2,oy=origin.top+origin.height/2;
+   const ranked=nodes.filter(node=>node!==current).map(node=>{
+    const rect=node.getBoundingClientRect(),x=rect.left+rect.width/2,y=rect.top+rect.height/2;
+    const primary=(x-ox)*dx+(y-oy)*dy,secondary=Math.abs((x-ox)*dy-(y-oy)*dx);
+    return {node,primary,score:primary+secondary*1.65};
+   }).filter(item=>item.primary>4).sort((a,b)=>a.score-b.score);
+   ranked[0]?.node.focus();
+  };
+  window.addEventListener("keydown",onKeyDown);
+  return()=>window.removeEventListener("keydown",onKeyDown);
+ },[isTv,menuOpen,playing,selected]);
  async function load(){
   setLoading(true);setError("");
   try{
@@ -123,7 +153,7 @@ export default function App() {
   else{video.pause();setIsPaused(true);}
  }
  const home=detail?.teams?.home??selected?.teams?.home,away=detail?.teams?.away??selected?.teams?.away;
- return <main className="app-shell" onContextMenu={e=>e.preventDefault()}>
+ return <main className={"app-shell"+(isTv?" tv-mode":"")} onContextMenu={e=>e.preventDefault()}>
   {!playing&&<header className="topbar"><div className="brand"><img className="brand-logo" src={zekifyLogo} alt="Zekify" /><span>ZEKIFY</span></div><div className="header-actions"><span className="live-dot">FOOTBALL</span><button className="menu-btn" aria-label="Open menu" onClick={()=>setMenuOpen(true)}><Menu size={17}/> Menu</button></div></header>}
   {menuOpen&&<div className="menu-overlay" onClick={()=>setMenuOpen(false)}><aside className="menu-drawer" onClick={e=>e.stopPropagation()}><div className="drawer-head"><div className="brand"><img className="brand-logo" src={zekifyLogo} alt="Zekify" /><span>ZEKIFY</span></div><button className="close-menu" aria-label="Close menu" onClick={()=>setMenuOpen(false)}>×</button></div><div className="owner-card"><span className="eyebrow">THE CREATOR</span><h2>Developed by<br/><em>TITUS LACZEK</em></h2><p>Made for the game. Built with passion.</p></div><div className="social-links"><a href="https://x.com/iam_czek" target="_blank" rel="noreferrer"><span><BrandIcon kind="x"/></span> X / Twitter <b>↗</b></a><a href="https://www.tiktok.com/@iamczek" target="_blank" rel="noreferrer"><span><BrandIcon kind="tiktok"/></span> TikTok <b>↗</b></a><a href="https://www.instagram.com/iamczek" target="_blank" rel="noreferrer"><span><BrandIcon kind="instagram"/></span> Instagram <b>↗</b></a><a href="mailto:laczekrsa@proton.me"><span><BrandIcon kind="mail"/></span> Email <b>↗</b></a></div><p className="drawer-foot">ZEKIFY · FOOTBALL EVERYWHERE</p></aside></div>}
   {selected&&!playing?<section className="detail-page">
