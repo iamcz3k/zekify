@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Hls from "hls.js";
 import { App as CapacitorApp } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
-import { ArrowLeft, Expand, Menu, Pause, Play, RefreshCw, Sun, Volume2, Download, X, Gauge, Bug, Share2, PictureInPicture2, HardDrive } from "lucide-react";
+import { ArrowLeft, Expand, Menu, Pause, Play, RefreshCw, Sun, Volume2, Download, X, Gauge, Bug, Share2, PictureInPicture2, HardDrive, Bell } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { ScreenOrientation } from "@capacitor/screen-orientation";
@@ -97,6 +97,10 @@ export default function App() {
   const check=()=>{const now=Date.now();setReminders(current=>current.map(item=>{if(!item.fired&&item.date-15*60*1000<=now&&item.date>now){setReminderMessage(item.title+" starts in 15 minutes.");if("Notification" in window&&Notification.permission==="granted")new Notification("Zekify match reminder",{body:item.title+" starts in 15 minutes."});return {...item,fired:true};}return item;}));};
   check();const timer=window.setInterval(check,30000);return()=>window.clearInterval(timer);
  },[isDesktop,desktopSettings.reminderNotices]);
+ useEffect(()=>{
+  document.documentElement.classList.toggle("zekify-reduce-motion",isDesktop&&desktopSettings.reduceMotion);
+  return()=>document.documentElement.classList.remove("zekify-reduce-motion");
+ },[isDesktop,desktopSettings.reduceMotion]);
  useEffect(()=>{
   localStorage.setItem("zekify.desktop.autoRefresh",String(desktopSettings.autoRefresh));
   localStorage.setItem("zekify.desktop.reduceMotion",String(desktopSettings.reduceMotion));
