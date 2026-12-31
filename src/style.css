@@ -112,3 +112,44 @@ html,body,#root,.app-shell{ -webkit-user-select:none!important; user-select:none
 .sport-strip button.active{background:rgba(251,122,72,.15);border-color:rgba(251,122,72,.5);color:#ff9a70;}
 .tv-mode .sport-strip{padding:16px 26px 4px;gap:10px;}
 .tv-mode .sport-strip button{font-size:15px;padding:12px 18px;border-radius:12px;}
+
+/* Desktop feature parity surfaces */
+.desktop-mode{width:min(1680px,100%);max-width:none;padding:0 38px;background:#090a0d}
+.desktop-mode .topbar{height:76px}
+.desktop-mode .matches-section{padding:38px 0 52px}
+.desktop-mode .match-list{grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px}
+.desktop-mode .match-card{padding:19px;border-radius:16px;transition:border-color .18s ease,transform .18s ease}
+.desktop-mode .match-card:hover{border-color:#ff8a3d66;transform:translateY(-2px)}
+.desktop-mode .sport-strip{display:flex;gap:8px;overflow-x:auto;padding:14px 0 5px;scrollbar-width:thin}
+.desktop-mode .sport-strip button{flex:0 0 auto;border:1px solid #ffffff1b;border-radius:9px;padding:10px 14px;background:#12151b;color:#aeb5c0;font:700 12px 'DM Sans'}
+.desktop-mode .sport-strip button.active{background:#ff8a3d;color:#160d07;border-color:#ff8a3d}
+.desktop-menu-actions{display:grid;gap:9px;margin-top:22px}
+.desktop-menu-actions button{border:1px solid #ffffff18;border-radius:10px;background:#141414;color:#eee;text-align:left;padding:13px;font:700 13px 'DM Sans'}
+.desktop-menu-actions button:hover{border-color:#ff8a3d;color:#ffb27e}
+.desktop-panel-backdrop{position:fixed;inset:0;z-index:120;background:#000b;display:grid;place-items:center;padding:24px;backdrop-filter:blur(8px)}
+.desktop-panel{width:min(720px,100%);max-height:min(82vh,850px);overflow:auto;padding:24px;background:#101216;border:1px solid #ffffff20;border-radius:20px;box-shadow:0 24px 90px #000c}
+.desktop-panel>header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:18px;border-bottom:1px solid #ffffff15}
+.desktop-panel>header h2{margin:6px 0 0;font:700 26px 'Space Grotesk'}
+.desktop-panel>header button{width:38px;height:38px;border:1px solid #ffffff20;border-radius:10px;background:#1a1c21;color:#fff;font-size:24px}
+.desktop-settings{display:grid;gap:0;padding-top:8px}
+.desktop-settings label{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:19px 0;border-bottom:1px solid #ffffff12}
+.desktop-settings label span{display:grid;gap:5px}
+.desktop-settings label b{font-size:14px;color:#f2f3f5}
+.desktop-settings label small,.desktop-settings>p{font-size:12px;color:#9299a3}
+.desktop-settings input{width:18px;height:18px;accent-color:#ff8a3d;flex:0 0 auto}
+.desktop-release-list{display:grid;gap:12px;padding-top:18px}
+.desktop-release-list article{padding:16px;border:1px solid #ffffff14;border-radius:13px;background:#15171c}
+.desktop-release-list article b{font:700 17px 'Space Grotesk';color:#fff}
+.desktop-release-list article small{float:right;color:#9299a3;font-size:11px}
+.desktop-release-list article p{white-space:pre-wrap;color:#b7bdc7;font-size:12px;line-height:1.55;margin:12px 0 0}
+.cache-notice{margin:0 0 12px;padding:11px 14px;border:1px solid #ff8a3d55;border-radius:9px;background:#ff8a3d12;color:#ffbd91;font-size:12px}
+.desktop-reminder-button{display:block;width:100%;margin-top:16px;padding:14px;border:1px solid #ff8a3d80;border-radius:10px;background:#ff8a3d16;color:#ffb27e;font:800 13px 'DM Sans'}
+.desktop-reminder-toast{position:fixed;z-index:140;right:24px;bottom:24px;display:flex;align-items:center;gap:18px;max-width:min(520px,calc(100vw - 32px));padding:14px 16px;border:1px solid #ff8a3d70;border-radius:12px;background:#17130f;color:#fff;box-shadow:0 12px 40px #0009;font-size:13px}
+.desktop-reminder-toast button{border:0;background:transparent;color:#ffb27e;font-weight:800}
+.desktop-update-banner{max-width:100%;margin-top:12px}
+.desktop-mode .detail-page{max-width:980px;margin:0 auto;padding:30px 0 50px}
+.desktop-mode .detail-hero{padding:34px}
+.desktop-mode .detail-teams strong{font-size:19px}
+.desktop-mode .detail-info{padding:24px}
+.desktop-mode .immersive-player .video-wrap{border-radius:0}
+@media(max-width:800px){.desktop-mode{padding:0 18px}.desktop-mode .match-list{grid-template-columns:1fr}.desktop-mode .sport-strip{margin-right:-18px}.desktop-panel{padding:18px}.desktop-release-list article small{float:none;display:block;margin-top:5px}}
