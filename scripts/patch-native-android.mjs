@@ -247,6 +247,7 @@ if(!gradle.includes("org.jetbrains.kotlin.android")&&!gradle.includes("kotlin-an
  else if(gradle.includes("plugins {"))gradle=gradle.replace("plugins {","plugins {\n    id 'org.jetbrains.kotlin.android' version '2.1.0'");
  else throw new Error("Could not enable Kotlin Android plugin");
 }
+if(!gradle.includes("junit:junit"))gradle=gradle.replace(/dependencies\s*\{/, 'dependencies {\n    testImplementation "junit:junit:4.13.2"');
 if(!gradle.includes("androidx.core:core-splashscreen"))gradle=gradle.replace(/dependencies\s*\{/, 'dependencies {\n    implementation "androidx.core:core-splashscreen:1.0.1"');
 if(!gradle.includes("androidx.media3:media3-exoplayer")) {
  gradle=gradle.replace(/dependencies\s*\{/, 'dependencies {\n    implementation "androidx.media3:media3-exoplayer:1.5.1"\n    implementation "androidx.media3:media3-exoplayer-hls:1.5.1"\n    implementation "androidx.media3:media3-ui:1.5.1"');
