@@ -90,7 +90,7 @@ export default function App() {
  },[reminders]);
  useEffect(()=>{
   if(!isDesktop||typeof PerformanceObserver==="undefined")return;
-  const add=(entries:PerformanceEntryList)=>{const bytes=entries.getEntries().reduce((sum,entry)=>sum+((entry as PerformanceResourceTiming).transferSize||0),0);if(bytes>0)setUsageBytes(value=>{const next=value+bytes;localStorage.setItem("zekify.desktop.usageBytes",String(next));return next;});};
+  const add=(entries:PerformanceEntryList)=>{const bytes=Array.from(entries).reduce<number>((sum,entry)=>sum+((entry as PerformanceResourceTiming).transferSize||0),0);if(bytes>0)setUsageBytes(value=>{const next=value+bytes;localStorage.setItem("zekify.desktop.usageBytes",String(next));return next;});};
   add(performance.getEntriesByType("resource"));
   const observer=new PerformanceObserver(list=>add(list.getEntries()));
   try{observer.observe({type:"resource",buffered:false});}catch{}
