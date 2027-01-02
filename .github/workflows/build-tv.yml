@@ -158,16 +158,15 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleMobileRelease assembleTvRelease assembleFiretvRelease
+          ./gradlew assembleTvRelease assembleFiretvRelease
           cd ..
-          cp android/app/build/outputs/apk/mobile/release/app-mobile-release.apk "Zekify-v$VERSION.apk"
-          cp android/app/build/outputs/apk/tv/release/app-tv-release.apk "Zekify-TV-v$VERSION.apk"
+                    cp android/app/build/outputs/apk/tv/release/app-tv-release.apk "Zekify-TV-v$VERSION.apk"
           cp android/app/build/outputs/apk/firetv/release/app-firetv-release.apk "Zekify-FireTV-v$VERSION.apk"
           rm -f android/zekify-release.jks
       - name: Verify signatures and package identities
         run: |
           set -o pipefail
-          for apk in "Zekify-v$VERSION.apk" "Zekify-TV-v$VERSION.apk" "Zekify-FireTV-v$VERSION.apk"; do
+          for apk in "Zekify-TV-v$VERSION.apk" "Zekify-FireTV-v$VERSION.apk"; do
             CERT="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$apk" | awk '/Signer #1 certificate SHA-256 digest:/ {print $NF; exit}')"
             test "$CERT" = "f8f7f6f4ee9dabfb6004af5862edffbe78fd48622d90a8ac6eb79128a63f7119" || (echo "Unexpected Zekify signing certificate: $CERT" && exit 1)
             "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | grep -F "name='com.v3x.zekify' versionCode='$BUILD_CODE' versionName='$VERSION'"
@@ -184,8 +183,6 @@ jobs:
         with:
           name: zekify-tv-preview-apks
           path: |
-            Zekify-v*.apk
-            Zekify-v*.apk.sha256
             Zekify-TV-v*.apk
             Zekify-TV-v*.apk.sha256
             Zekify-FireTV-v*.apk
@@ -196,4 +193,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload "$TAG" "Zekify-v$VERSION.apk" "Zekify-v$VERSION.apk.sha256" "Zekify-TV-v$VERSION.apk" "Zekify-TV-v$VERSION.apk.sha256" "Zekify-FireTV-v$VERSION.apk" "Zekify-FireTV-v$VERSION.apk.sha256" --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload "$TAG" "Zekify-TV-v$VERSION.apk" "Zekify-TV-v$VERSION.apk.sha256" "Zekify-FireTV-v$VERSION.apk" "Zekify-FireTV-v$VERSION.apk.sha256" --repo "$GITHUB_REPOSITORY" --clobber
