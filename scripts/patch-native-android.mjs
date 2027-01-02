@@ -2,6 +2,23 @@ import { readFile, writeFile, mkdir, copyFile, readdir, cp, rm } from "node:fs/p
 const pkg="com.v3x.zekify";
 const root="android/app/src/main/java/"+pkg.replaceAll(".","/");
 await mkdir(root,{recursive:true});
+// Capacitor's current Android Gradle plugin disables BuildConfig generation by default.
+ // Zekify's native updater and target detection read BuildConfig.FLAVOR.
+const appGradlePath="android/app/build.gradle";
+let appGradle=await readFile(appGradlePath,"utf8");
+const buildFeaturesMatch=appGradle.match(/buildFeatures\\s*\\{[^}]*\\}/s);
+if(buildFeaturesMatch){
+  let block=buildFeaturesMatch[0];
+  if(/buildConfig\\s+false/.test(block)) block=block.replace(/buildConfig\\s+false/,"buildConfig true");
+  else if(!/buildConfig\\s+true/.test(block)) block=block.replace(/\\}$/,"  buildConfig true\\n}");
+  appGradle=appGradle.replace(buildFeaturesMatch[0],block);
+}else{
+  if(!/android\\s*\\{/.test(appGradle)) throw new Error("Cannot enable BuildConfig: android block missing from app Gradle file");
+  appGradle=appGradle.replace(/android\\s*\\{/,match=>match+"\\n    buildFeatures { buildConfig true }\\n");
+}
+if(!/buildFeatures\\s*\\{[^}]*buildConfig\\s+true/s.test(appGradle)) throw new Error("BuildConfig generation was not enabled");
+await writeFile(appGradlePath,appGradle);
+
 const appAssets="android/app/src/main/assets";
 await mkdir(appAssets,{recursive:true});
 await writeFile(appAssets+"/zekify-integrity.bin","ZEKIFY-INTEGRITY-V1:official-native-build");
