@@ -1,14 +1,14 @@
-name: Zekify v3.9.1 signed release build
+name: Zekify v3.9.2 signed release build
 on:
   push:
     branches:
-      - release/v3.9.1
+      - release/v3.9.2
       - release/v3.8.9
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: zekify-v391-release-build
+  group: zekify-v392-release-build
   cancel-in-progress: false
 jobs:
   build:
@@ -54,10 +54,10 @@ jobs:
       - name: Validate generated Android manifest
         run: |
           python3 -c "import xml.etree.ElementTree as ET; ET.parse('android/app/src/main/AndroidManifest.xml'); print('AndroidManifest.xml is valid XML')"
-      - name: Set Zekify v3.9.1 version identity
+      - name: Set Zekify v3.9.2 version identity
         run: |
-          sed -i 's/versionCode 1/versionCode 400/' android/app/build.gradle
-          sed -i 's/versionName "1.0"/versionName "3.9.1"/' android/app/build.gradle
+          sed -i 's/versionCode 1/versionCode 401/' android/app/build.gradle
+          sed -i 's/versionName "1.0"/versionName "3.9.2"/' android/app/build.gradle
           grep -E 'versionCode|versionName' android/app/build.gradle
       - name: Configure release signing
         env:
@@ -92,7 +92,7 @@ jobs:
               }
           }
           GRADLE
-      - name: Build signed Zekify v3.9.1 APK
+      - name: Build signed Zekify v3.9.2 APK
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -101,43 +101,43 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk ../Zekify-v3.9.1.apk
+          cp app/build/outputs/apk/release/app-release.apk ../Zekify-v3.9.2.apk
           cd ..
           rm -f android/zekify-release.jks
-          test -s Zekify-v3.9.1.apk
+          test -s Zekify-v3.9.2.apk
       - name: Verify APK signature, package and version
         run: |
           set -o pipefail
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs Zekify-v3.9.1.apk | tee signing-certificate.txt
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs Zekify-v3.9.2.apk | tee signing-certificate.txt
           CERT="$(awk '/Signer #1 certificate SHA-256 digest:/ {print $NF; exit}' signing-certificate.txt)"
           test "$CERT" = "f8f7f6f4ee9dabfb6004af5862edffbe78fd48622d90a8ac6eb79128a63f7119" || (echo "Unexpected signing key. Refusing to provide an incompatible test APK." && exit 1)
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Zekify-v3.9.1.apk | tee apk-badging.txt
-          grep -F "versionCode='400' versionName='3.9.1'" apk-badging.txt
-          sha256sum Zekify-v3.9.1.apk > Zekify-v3.9.1.apk.sha256
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Zekify-v3.9.2.apk | tee apk-badging.txt
+          grep -F "versionCode='401' versionName='3.9.2'" apk-badging.txt
+          sha256sum Zekify-v3.9.2.apk > Zekify-v3.9.2.apk.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: zekify-v3.9.1-apk
+          name: zekify-v3.9.2-apk
           path: |
-            Zekify-v3.9.1.apk
-            Zekify-v3.9.1.apk.sha256
+            Zekify-v3.9.2.apk
+            Zekify-v3.9.2.apk.sha256
           if-no-files-found: error
       - name: Publish public GitHub release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v3.9.1
-          name: Zekify TV v3.9.1
+          tag_name: v3.9.2
+          name: Zekify TV v3.9.2
           draft: false
           prerelease: false
           make_latest: true
           files: |
-            Zekify-v3.9.1.apk
-            Zekify-v3.9.1.apk.sha256
+            Zekify-v3.9.2.apk
+            Zekify-v3.9.2.apk.sha256
           body: |
-            Zekify TV v3.9.1
+            Zekify TV v3.9.2
 
             - Restored the original navy UI surfaces and removed the unwanted glass sheen.
             - Restored a compact three-tab navigation bar: Home, Schedule and LiveScore.
             - Kept Home match search with a working close control.
             - Restored the animated broadcast icon on live match cards.
-            - Build code: 400.
+            - Build code: 401.
             - Original Zekify signing certificate verified.
