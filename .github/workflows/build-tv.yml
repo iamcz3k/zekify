@@ -174,7 +174,7 @@ jobs:
           done
       - name: Verify APK package, signature and checksums
         run: |
-          for apk in "Zekify-v$VERSION.apk" "Zekify-TV-v$VERSION.apk" "Zekify-FireTV-v$VERSION.apk"; do
+          for apk in "Zekify-TV-v$VERSION.apk" "Zekify-FireTV-v$VERSION.apk"; do
             test -s "$apk"
             "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
             sha256sum -c "$apk.sha256"
