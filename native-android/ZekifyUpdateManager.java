@@ -98,11 +98,6 @@ public final class ZekifyUpdateManager {
                     } catch (Exception latestError) {
                         Update feedUpdate = getLatestStableFromAtom(
                             installedVersion, installedBuildCode);
-                        if (feedUpdate == null) {
-                            throw new Exception("GitHub update discovery is temporarily unavailable. "
-                                + "The release API and public release feed could not be reached. "
-                                + "Check your connection and retry. (" + describeHttpError(apiError) + ")");
-                        }
                         update = feedUpdate;
                         releases = null;
                     }
@@ -128,13 +123,12 @@ public final class ZekifyUpdateManager {
 
                         // Stable installations never move backwards onto an Alpha channel.
                         // Alpha installations may move to a newer Alpha or graduate to Stable.
-                        if (!installedAlpha && candidateAlpha) continue;
+                        if (!ZekifyUpdateMetadata.channelEligible(installedAlpha, candidateAlpha)) continue;
 
                         String releaseNotes = release.optString("body", "Bug fixes and improvements.");
                         long candidateBuildCode = ZekifyUpdateMetadata.parseBuildCode(releaseNotes);
-                        boolean newer = candidateBuildCode > 0L && installedBuildCode > 0L
-                            ? candidateBuildCode > installedBuildCode
-                            : ZekifyUpdateMetadata.compareVersions(candidateVersion, installedVersion) > 0;
+                        boolean newer = ZekifyUpdateMetadata.isNewer(
+                            candidateVersion, candidateBuildCode, installedVersion, installedBuildCode);
                         if (!newer) continue;
 
                         boolean beatsSelected = selectedVersion.isEmpty()
@@ -236,7 +230,7 @@ public final class ZekifyUpdateManager {
                 "Stable release discovered through GitHub's public release feed. The downloaded APK will be checked for package, version and checksum before installation.",
                 apkUrl, checksumUrl);
         }
-        return null;
+        throw new Exception("The public GitHub release feed contains no published stable release.");
     }
 
     private static boolean isRemoteAssetAvailable(String address) throws Exception {
