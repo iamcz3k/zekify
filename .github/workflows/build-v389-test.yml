@@ -121,6 +121,12 @@ jobs:
             Zekify-v3.9.2.apk
             Zekify-v3.9.2.apk.sha256
           if-no-files-found: error
+      - name: Point v3.9.2 source tag to restored release commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git tag -f v3.9.2 "$GITHUB_SHA"
+          git push origin refs/tags/v3.9.2 --force
       - name: Publish public GitHub release
         uses: softprops/action-gh-release@v2
         with:
