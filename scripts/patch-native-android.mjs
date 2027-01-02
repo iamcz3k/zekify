@@ -228,8 +228,8 @@ for (const [source, destination] of [
  await mkdir(destination.slice(0, destination.lastIndexOf("/")), {recursive:true});
  await copyFile(source, destination);
 }
-manifest = manifest.replace(/<application\\b([^>]*)>/, (match, attrs) => {
- const clean = attrs.replace(/\\sandroid:icon="[^"]*"/, "").replace(/\\sandroid:roundIcon="[^"]*"/, "");
+manifest = manifest.replace(/<application\b([^>]*)>/, (match, attrs) => {
+ const clean = attrs.replace(/\sandroid:icon="[^"]*"/, "").replace(/\sandroid:roundIcon="[^"]*"/, "");
  return '<application' + clean + ' android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round">';
 });
 await writeFile(manifestPath,manifest);
