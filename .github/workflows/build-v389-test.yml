@@ -39,6 +39,13 @@ jobs:
         run: npm install --include=optional --no-audit --no-fund
       - name: Download and validate official navy icon
         run: node scripts/prepare-navy-icon.mjs
+      - name: Confirm canonical mobile frontend target
+        run: |
+          if [ -n "${VITE_ZEKIFY_TARGET:-}" ]; then
+            echo "Refusing to build mobile APK with a non-mobile target: $VITE_ZEKIFY_TARGET"
+            exit 1
+          fi
+          echo "Building canonical mobile frontend, not the TV-optimized variant."
       - name: Build web assets
         run: npm run build
       - name: Generate Android project and assets
