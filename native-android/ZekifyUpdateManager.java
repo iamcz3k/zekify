@@ -96,8 +96,8 @@ public final class ZekifyUpdateManager {
                         JSONObject latest = getJsonObject(LATEST_RELEASE_API);
                         releases = new JSONArray().put(latest);
                     } catch (Exception latestError) {
-                        Update feedUpdate = getLatestStableFromAtom(
-                            installedVersion, installedBuildCode);
+                        Update feedUpdate = getLatestFromAtom(
+                            installedVersion, installedBuildCode, installedAlpha);
                         update = feedUpdate;
                         releases = null;
                     }
@@ -200,7 +200,7 @@ public final class ZekifyUpdateManager {
         return error.getMessage();
     }
 
-    private static Update getLatestStableFromAtom(String installedVersion, long installedBuildCode) throws Exception {
+    private static Update getLatestFromAtom(String installedVersion, long installedBuildCode, boolean installedAlpha) throws Exception {
         String xml = downloadText("https://github.com/iamcz3k/zekify/releases.atom");
         java.util.regex.Matcher entries = java.util.regex.Pattern
             .compile("(?is)<entry\\b.*?</entry>").matcher(xml);
@@ -211,9 +211,10 @@ public final class ZekifyUpdateManager {
                 .matcher(entry);
             if (!link.find()) continue;
             String tag = link.group(1).trim();
-            if (ZekifyUpdateMetadata.isAlpha(tag, "", false)) continue;
+            boolean candidateAlpha = ZekifyUpdateMetadata.isAlpha(tag, "", false);
+            if (!ZekifyUpdateMetadata.channelEligible(installedAlpha, candidateAlpha)) continue;
             String version = ZekifyUpdateMetadata.normalizeTag(tag);
-            if (ZekifyUpdateMetadata.compareVersions(version, installedVersion) <= 0) return null;
+            if (ZekifyUpdateMetadata.compareVersions(version, installedVersion) <= 0) continue;
 
             String prefix = platformAssetPrefix();
             String fileName;
@@ -227,7 +228,7 @@ public final class ZekifyUpdateManager {
                 throw new Exception("The latest stable release " + version + " is missing its APK or checksum asset.");
             }
             return new Update(version, 0L,
-                "Stable release discovered through GitHub's public release feed. The downloaded APK will be checked for package, version and checksum before installation.",
+                (candidateAlpha ? "Alpha" : "Stable") + " release discovered through GitHub's public release feed. The downloaded APK will be checked for package, version and checksum before installation.",
                 apkUrl, checksumUrl);
         }
         throw new Exception("The public GitHub release feed contains no published stable release.");
@@ -243,8 +244,8 @@ public final class ZekifyUpdateManager {
         connection.setRequestProperty("User-Agent", "Zekify TV-Android-Updater");
         try {
             int status = connection.getResponseCode();
-            return status >= 200 && status < 300
-                && connection.getHeaderFieldLong("Content-Length", 1L) > 0L;
+            long contentLength = connection.getHeaderFieldLong("Content-Length", -1L);
+            return status >= 200 && status < 300 && contentLength != 0L;
         } finally {
             connection.disconnect();
         }
