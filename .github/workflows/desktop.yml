@@ -6,6 +6,11 @@ on:
     paths:
       - "src/**"
       - "assets/**"
+      - "scripts/**"
+      - "native-android/res/drawable/**"
+      - "native-android/res/drawable-nodpi/**"
+      - "native-android/res/mipmap-anydpi-v26/**"
+      - "native-android/res/mipmap-anydpi-v33/**"
       - "src-tauri/**"
       - "package.json"
       - "package-lock.json"

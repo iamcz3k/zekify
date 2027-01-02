@@ -99,8 +99,13 @@ jobs:
               assert old.find('monochrome') is None, 'Monochrome layer must not be parsed on pre-33 devices'
               assert new.find('monochrome') is not None, 'API 33 themed icon layer is missing'
               assert new.find('foreground') is not None and new.find('background') is not None
-          ET.parse('android/app/src/main/res/drawable/zekify_launcher_monochrome.xml')
-          print('Adaptive, round, monochrome and legacy fallback icon resources verified.')
+          foreground = ET.parse('android/app/src/main/res/drawable/zekify_launcher_foreground.xml').getroot()
+          monochrome = ET.parse('android/app/src/main/res/drawable/zekify_launcher_monochrome.xml').getroot()
+          assert foreground.attrib.get(ns + 'drawable') == '@drawable/zekify_tv_logo'
+          assert monochrome.tag == 'bitmap' and monochrome.attrib.get(ns + 'src') == '@drawable/zekify_launcher_monochrome_mask'
+          assert Path('android/app/src/main/res/drawable-nodpi/zekify_tv_logo.webp').is_file()
+          assert Path('android/app/src/main/res/drawable-nodpi/zekify_launcher_monochrome_mask.png').is_file()
+          print('Original full-colour Zekify launcher and matching monochrome mask verified.')
           PY
           cd android
           chmod +x gradlew
