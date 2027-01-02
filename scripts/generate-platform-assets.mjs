@@ -13,7 +13,7 @@ await sharp(source).resize(1024,1024,{fit:"contain",background:{r:0,g:0,b:0,alph
 // into the foreground canvas so the original square artwork fills that visible zone.
 await sharp(source).resize(1536,1536,{fit:"contain",background:{r:0,g:0,b:0,alpha:0}})
   .extract({left:256,top:256,width:1024,height:1024})
-  .webp({lossless:true,method:6}).toFile(nativeIconDir+"/zekify_launcher_foreground.webp");
+  .webp({lossless:true,method:6}).toFile(nativeIconDir+"/zekify_launcher_artwork.webp");
 const splashDir="android/app/src/main/res/drawable-nodpi";
 await mkdir(splashDir,{recursive:true});
 await sharp(source).resize(1024,1024,{fit:"contain",background:{r:0,g:0,b:0,alpha:0}}).png().toFile(splashDir+"/zekify_splash_logo.png");
