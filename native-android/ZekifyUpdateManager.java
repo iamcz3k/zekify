@@ -192,7 +192,7 @@ public final class ZekifyUpdateManager {
 
     private static boolean isTrustedReleaseUrl(String value) {
         if (value == null || !value.startsWith("https://github.com/iamcz3k/zekify/releases/download/")) return false;
-        return value.indexOf('\\n') < 0 && value.indexOf(' ') < 0;
+        return value.indexOf('\n') < 0 && value.indexOf(' ') < 0;
     }
 
     private static String describeHttpError(Exception error) {
