@@ -98,8 +98,8 @@ jobs:
                   assert icon.find('foreground') is not None and icon.find('background') is not None
           foreground = ET.parse('android/app/src/main/res/drawable/zekify_launcher_foreground.xml').getroot()
           assert foreground.tag == 'bitmap'
-          assert foreground.attrib.get(ns + 'src') == '@drawable/zekify_launcher_foreground'
-          assert Path('android/app/src/main/res/drawable-nodpi/zekify_launcher_foreground.webp').is_file()
+          assert foreground.attrib.get(ns + 'src') == '@drawable/zekify_launcher_artwork'
+          assert Path('android/app/src/main/res/drawable-nodpi/zekify_launcher_artwork.webp').is_file()
           assert Path('android/app/src/main/res/drawable-nodpi/zekify_tv_logo.webp').is_file()
           assert not Path('android/app/src/main/res/drawable/zekify_launcher_monochrome.xml').exists()
           assert not Path('android/app/src/main/res/drawable-nodpi/zekify_launcher_monochrome_mask.png').exists()
