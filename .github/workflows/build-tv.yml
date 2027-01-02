@@ -80,6 +80,31 @@ jobs:
           node scripts/patch-native-android.mjs
           node scripts/fix-player-playback-state.mjs
           node scripts/patch-native-tv.mjs
+      - name: Verify themed icons, manifest and updater regression tests
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          ns = '{http://schemas.android.com/apk/res/android}'
+          manifest = ET.parse('android/app/src/main/AndroidManifest.xml').getroot()
+          app = manifest.find('application')
+          assert app is not None
+          assert app.attrib.get(ns + 'icon') == '@mipmap/ic_launcher'
+          assert app.attrib.get(ns + 'roundIcon') == '@mipmap/ic_launcher_round'
+          v26 = Path('android/app/src/main/res/mipmap-anydpi-v26')
+          v33 = Path('android/app/src/main/res/mipmap-anydpi-v33')
+          for name in ('ic_launcher.xml', 'ic_launcher_round.xml'):
+              old = ET.parse(v26 / name).getroot()
+              new = ET.parse(v33 / name).getroot()
+              assert old.find('monochrome') is None, 'Monochrome layer must not be parsed on pre-33 devices'
+              assert new.find('monochrome') is not None, 'API 33 themed icon layer is missing'
+              assert new.find('foreground') is not None and new.find('background') is not None
+          ET.parse('android/app/src/main/res/drawable/zekify_launcher_monochrome.xml')
+          print('Adaptive, round, monochrome and legacy fallback icon resources verified.')
+          PY
+          cd android
+          chmod +x gradlew
+          ./gradlew test
       - name: Configure independent TV release identity and signing
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
