@@ -9,9 +9,7 @@ await sharp(source).resize(2732,2732,{fit:"contain",background:{r:9,g:10,b:13,al
 const nativeIconDir="native-android/res/drawable-nodpi";
 await mkdir(nativeIconDir,{recursive:true});
 await sharp(source).resize(1024,1024,{fit:"contain",background:{r:0,g:0,b:0,alpha:0}}).webp({lossless:true,method:6}).toFile(nativeIconDir+"/zekify_tv_logo.webp");
-const alpha=await sharp(source).ensureAlpha().extractChannel("alpha").png().toBuffer();
-await sharp({create:{width:metadata.width,height:metadata.height,channels:3,background:{r:255,g:255,b:255}}}).joinChannel(alpha).png().toFile(nativeIconDir+"/zekify_launcher_monochrome_mask.png");
 const splashDir="android/app/src/main/res/drawable-nodpi";
 await mkdir(splashDir,{recursive:true});
 await sharp(source).resize(1024,1024,{fit:"contain",background:{r:0,g:0,b:0,alpha:0}}).png().toFile(splashDir+"/zekify_splash_logo.png");
-console.log("Generated original full-colour Zekify launcher artwork and its matching alpha-only monochrome mask.");
+console.log("Generated the original full-colour Zekify launcher artwork.");

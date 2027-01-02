@@ -24,6 +24,4 @@ const launcherMetadata=await sharp(launcherSource).metadata();
 const nativeIconDir="native-android/res/drawable-nodpi";
 await mkdir(nativeIconDir,{recursive:true});
 await sharp(launcherSource).resize(1024,1024,{fit:"contain",background:{r:0,g:0,b:0,alpha:0}}).webp({lossless:true,method:6}).toFile(nativeIconDir+"/zekify_tv_logo.webp");
-const alpha=await sharp(launcherSource).ensureAlpha().extractChannel("alpha").png().toBuffer();
-await sharp({create:{width:launcherMetadata.width,height:launcherMetadata.height,channels:3,background:{r:255,g:255,b:255}}}).joinChannel(alpha).png().toFile(nativeIconDir+"/zekify_launcher_monochrome_mask.png");
-console.log("Generated launcher artwork from navyicon.png and a separate monochrome mask from that exact image.");
+console.log("Fetched official full-colour Zekify launcher and separate in-app artwork.");

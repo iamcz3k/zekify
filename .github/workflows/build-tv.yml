@@ -80,7 +80,7 @@ jobs:
           node scripts/patch-native-android.mjs
           node scripts/fix-player-playback-state.mjs
           node scripts/patch-native-tv.mjs
-      - name: Verify themed icons, manifest and updater regression tests
+      - name: Verify original full-colour launcher icon, manifest and updater regression tests
         run: |
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
@@ -91,21 +91,17 @@ jobs:
           assert app is not None
           assert app.attrib.get(ns + 'icon') == '@mipmap/ic_launcher'
           assert app.attrib.get(ns + 'roundIcon') == '@mipmap/ic_launcher_round'
-          v26 = Path('android/app/src/main/res/mipmap-anydpi-v26')
-          v33 = Path('android/app/src/main/res/mipmap-anydpi-v33')
-          for name in ('ic_launcher.xml', 'ic_launcher_round.xml'):
-              old = ET.parse(v26 / name).getroot()
-              new = ET.parse(v33 / name).getroot()
-              assert old.find('monochrome') is None, 'Monochrome layer must not be parsed on pre-33 devices'
-              assert new.find('monochrome') is not None, 'API 33 themed icon layer is missing'
-              assert new.find('foreground') is not None and new.find('background') is not None
+          for folder in ('mipmap-anydpi-v26', 'mipmap-anydpi-v33'):
+              for name in ('ic_launcher.xml', 'ic_launcher_round.xml'):
+                  icon = ET.parse(Path('android/app/src/main/res') / folder / name).getroot()
+                  assert icon.find('monochrome') is None, 'Unwanted monochrome icon layer remains'
+                  assert icon.find('foreground') is not None and icon.find('background') is not None
           foreground = ET.parse('android/app/src/main/res/drawable/zekify_launcher_foreground.xml').getroot()
-          monochrome = ET.parse('android/app/src/main/res/drawable/zekify_launcher_monochrome.xml').getroot()
           assert foreground.attrib.get(ns + 'drawable') == '@drawable/zekify_tv_logo'
-          assert monochrome.tag == 'bitmap' and monochrome.attrib.get(ns + 'src') == '@drawable/zekify_launcher_monochrome_mask'
           assert Path('android/app/src/main/res/drawable-nodpi/zekify_tv_logo.webp').is_file()
-          assert Path('android/app/src/main/res/drawable-nodpi/zekify_launcher_monochrome_mask.png').is_file()
-          print('Original full-colour Zekify launcher and matching monochrome mask verified.')
+          assert not Path('android/app/src/main/res/drawable/zekify_launcher_monochrome.xml').exists()
+          assert not Path('android/app/src/main/res/drawable-nodpi/zekify_launcher_monochrome_mask.png').exists()
+          print('Original full-colour Zekify icon verified; monochrome icon support removed.')
           PY
           cd android
           chmod +x gradlew

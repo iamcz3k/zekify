@@ -213,12 +213,10 @@ manifest=manifest.replace(/(<activity\b(?=[^>]*android:name="\.MainActivity")[^>
 if (manifest.includes('android:name=".MainActivity"') && !manifest.includes('android:theme="@style/Zekify.Splash"')) throw new Error("Launcher activity is missing the AndroidX splash theme");
 
 // Android adaptive icons retain the existing full-colour logo as their foreground.
-// API 33 gets a separate alpha-only monochrome mask; pre-33 uses the v26 adaptive icon
 // and older Android versions keep the generated legacy PNG mipmaps.
 const iconRes = "android/app/src/main/res";
 for (const [source, destination] of [
  ["native-android/res/drawable/zekify_launcher_foreground.xml", iconRes + "/drawable/zekify_launcher_foreground.xml"],
- ["native-android/res/drawable/zekify_launcher_monochrome.xml", iconRes + "/drawable/zekify_launcher_monochrome.xml"],
  ["native-android/res/mipmap-anydpi-v26/ic_launcher.xml", iconRes + "/mipmap-anydpi-v26/ic_launcher.xml"],
  ["native-android/res/mipmap-anydpi-v26/ic_launcher_round.xml", iconRes + "/mipmap-anydpi-v26/ic_launcher_round.xml"],
  ["native-android/res/mipmap-anydpi-v33/ic_launcher.xml", iconRes + "/mipmap-anydpi-v33/ic_launcher.xml"],
@@ -301,7 +299,6 @@ await mkdir(drawableRoot, {recursive:true});
 const drawableNodpiRoot = "android/app/src/main/res/drawable-nodpi";
 await mkdir(drawableNodpiRoot, {recursive:true});
 await copyFile("native-android/res/drawable-nodpi/zekify_tv_logo.webp", drawableNodpiRoot + "/zekify_tv_logo.webp");
-await copyFile("native-android/res/drawable-nodpi/zekify_launcher_monochrome_mask.png", drawableNodpiRoot + "/zekify_launcher_monochrome_mask.png");
 const assetsRoot = "android/app/src/main/assets";
 await mkdir(assetsRoot, {recursive:true});
 await copyFile("native-android/res/drawable-nodpi/zekify_tv_logo.webp", assetsRoot + "/zekify_tv_logo.webp");
