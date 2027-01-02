@@ -23,6 +23,14 @@ public class ZekifyUpdateMetadataTest {
         assertTrue(ZekifyUpdateMetadata.compareVersions("3.8.9-alpha.2", "3.8.9-alpha.1") > 0);
     }
 
+    @Test public void legacyAlphaBuildCanGraduateToNewerStableBuild() {
+        assertTrue(ZekifyUpdateMetadata.isNewer("3.9.1", 400L, "3.8.9-alpha", 395L));
+        assertFalse(ZekifyUpdateMetadata.isNewer("3.8.9-alpha", 395L, "3.9.1", 400L));
+        assertTrue(ZekifyUpdateMetadata.channelEligible(true, false));
+        assertTrue(ZekifyUpdateMetadata.channelEligible(true, true));
+        assertFalse(ZekifyUpdateMetadata.channelEligible(false, true));
+    }
+
     @Test public void constructsCorrectAssetNamesFromTags() {
         assertEquals("zekify-v3.9.1.apk", ZekifyUpdateMetadata.expectedApkName("zekify-", "v3.9.1"));
         assertEquals("zekify-tv-v3.8.9-alpha.apk", ZekifyUpdateMetadata.expectedApkName("zekify-tv-", "v3.8.9-alpha"));
