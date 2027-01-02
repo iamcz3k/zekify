@@ -19,7 +19,7 @@ await writeFile("assets/navyicon.png",bytes);
 await writeFile("assets/navyicon2.png",inAppBytes);
 await sharp(bytes).resize(1024,1024,{fit:"contain",background:{r:0,g:0,b:0,alpha:0}}).png().toFile("assets/zekify-logo-v3.png");
 await sharp(inAppBytes).resize(1024,1024,{fit:"contain",background:{r:0,g:0,b:0,alpha:0}}).webp({lossless:true,method:6}).toFile("assets/zekify-tv-logo.webp");
-const launcherSource="assets/zekify-logo-v3.png";
+const launcherSource="assets/navyicon.png";
 const launcherMetadata=await sharp(launcherSource).metadata();
 const nativeIconDir="native-android/res/drawable-nodpi";
 await mkdir(nativeIconDir,{recursive:true});
