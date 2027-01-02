@@ -1,0 +1,196 @@
+name: Zekify Android TV and Fire TV CI
+
+on:
+  push:
+    branches: [platform-expansion]
+    paths:
+      - "src/**"
+      - "native-android/**"
+      - "scripts/**"
+      - "assets/**"
+      - "package.json"
+      - "src-tauri/**"
+      - ".github/workflows/build-tv.yml"
+  release:
+    types: [published]
+  pull_request:
+    paths:
+      - "src/**"
+      - "native-android/**"
+      - "scripts/**"
+      - "assets/**"
+      - "package.json"
+      - ".github/workflows/build-tv.yml"
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publish the verified platform installers to the latest Zekify release after device testing"
+        type: boolean
+        required: false
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  android-tv:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: platform-expansion
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Android SDK packages
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          test -n "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - name: Install Node dependencies
+        env:
+          SHARP_IGNORE_GLOBAL_LIBVIPS: "1"
+          npm_config_fetch_retries: "3"
+          npm_config_fetch_timeout: "120000"
+        run: npm install --include=optional --no-audit --no-fund
+      - name: Build TV-optimized shared frontend
+        run: npm run build
+        env:
+          VITE_ZEKIFY_TARGET: tv
+      - name: Generate Android project and assets
+        run: |
+          npx cap add android
+          node scripts/generate-platform-assets.mjs
+          npx capacitor-assets generate --android
+          npx cap sync android
+      - name: Apply shared native Android player and app
+        run: |
+          node scripts/patch-native-android.mjs
+          node scripts/fix-player-playback-state.mjs
+          node scripts/patch-native-tv.mjs
+      - name: Verify themed icons, manifest and updater regression tests
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          ns = '{http://schemas.android.com/apk/res/android}'
+          manifest = ET.parse('android/app/src/main/AndroidManifest.xml').getroot()
+          app = manifest.find('application')
+          assert app is not None
+          assert app.attrib.get(ns + 'icon') == '@mipmap/ic_launcher'
+          assert app.attrib.get(ns + 'roundIcon') == '@mipmap/ic_launcher_round'
+          v26 = Path('android/app/src/main/res/mipmap-anydpi-v26')
+          v33 = Path('android/app/src/main/res/mipmap-anydpi-v33')
+          for name in ('ic_launcher.xml', 'ic_launcher_round.xml'):
+              old = ET.parse(v26 / name).getroot()
+              new = ET.parse(v33 / name).getroot()
+              assert old.find('monochrome') is None, 'Monochrome layer must not be parsed on pre-33 devices'
+              assert new.find('monochrome') is not None, 'API 33 themed icon layer is missing'
+              assert new.find('foreground') is not None and new.find('background') is not None
+          ET.parse('android/app/src/main/res/drawable/zekify_launcher_monochrome.xml')
+          print('Adaptive, round, monochrome and legacy fallback icon resources verified.')
+          PY
+          cd android
+          chmod +x gradlew
+          ./gradlew test
+      - name: Configure independent TV release identity and signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || (echo "Missing KEYSTORE_BASE64 secret" && exit 1)
+          test -n "$KEYSTORE_PASSWORD" || (echo "Missing KEYSTORE_PASSWORD secret" && exit 1)
+          test -n "$KEY_ALIAS" || (echo "Missing KEY_ALIAS secret" && exit 1)
+          test -n "$KEY_PASSWORD" || (echo "Missing KEY_PASSWORD secret" && exit 1)
+          RELEASE_JSON="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest")"
+          TAG="$(printf '%s' "$RELEASE_JSON" | jq -r '.tag_name')"
+          VERSION="${TAG#v}"
+          BUILD_CODE="$(printf '%s' "$RELEASE_JSON" | jq -r '.body // ""' | sed -nE 's/^[[:space:]]*[-*]?[[:space:]]*Build code:[[:space:]]*([0-9]+)\.?[[:space:]]*$/\1/p' | head -n 1)"
+          test -n "$VERSION" || (echo "Could not read latest Zekify release version" && exit 1)
+          test -n "$BUILD_CODE" || (echo "Latest Zekify release has no Build code" && exit 1)
+          sed -i -E "s/versionCode [0-9]+/versionCode $BUILD_CODE/" android/app/build.gradle
+          sed -i -E "s/versionName \"[^\"]+\"/versionName \"$VERSION\"/" android/app/build.gradle
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "BUILD_CODE=$BUILD_CODE" >> "$GITHUB_ENV"
+          echo "Building Android TV variants as $VERSION ($BUILD_CODE)"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/zekify-release.jks
+          cat >> android/app/build.gradle <<'GRADLE'
+          android {
+              signingConfigs {
+                  release {
+                      storeFile file("../zekify-release.jks")
+                      storePassword System.getenv("KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("KEY_ALIAS")
+                      keyPassword System.getenv("KEY_PASSWORD")
+                  }
+              }
+              buildTypes {
+                  release {
+                      minifyEnabled true
+                      shrinkResources false
+                      proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+                      signingConfig signingConfigs.release
+                  }
+              }
+          }
+          GRADLE
+      - name: Build mobile, Android TV and Fire TV APKs
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleTvRelease assembleFiretvRelease
+          cd ..
+                    cp android/app/build/outputs/apk/tv/release/app-tv-release.apk "Zekify-TV-v$VERSION.apk"
+          cp android/app/build/outputs/apk/firetv/release/app-firetv-release.apk "Zekify-FireTV-v$VERSION.apk"
+          rm -f android/zekify-release.jks
+      - name: Verify signatures and package identities
+        run: |
+          set -o pipefail
+          for apk in "Zekify-TV-v$VERSION.apk" "Zekify-FireTV-v$VERSION.apk"; do
+            CERT="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$apk" | awk '/Signer #1 certificate SHA-256 digest:/ {print $NF; exit}')"
+            test "$CERT" = "f8f7f6f4ee9dabfb6004af5862edffbe78fd48622d90a8ac6eb79128a63f7119" || (echo "Unexpected Zekify signing certificate: $CERT" && exit 1)
+            "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | grep -F "name='com.v3x.zekify' versionCode='$BUILD_CODE' versionName='$VERSION'"
+            sha256sum "$apk" > "$apk.sha256"
+          done
+      - name: Verify APK package, signature and checksums
+        run: |
+          for apk in "Zekify-TV-v$VERSION.apk" "Zekify-FireTV-v$VERSION.apk"; do
+            test -s "$apk"
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
+            sha256sum -c "$apk.sha256"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zekify-tv-preview-apks
+          path: |
+            Zekify-TV-v*.apk
+            Zekify-TV-v*.apk.sha256
+            Zekify-FireTV-v*.apk
+            Zekify-FireTV-v*.apk.sha256
+          if-no-files-found: error
+      - name: Publish platform APKs to the matching Zekify release
+        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true) || (github.event_name == 'push' && github.ref == 'refs/heads/platform-expansion')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "$TAG" "Zekify-TV-v$VERSION.apk" "Zekify-TV-v$VERSION.apk.sha256" "Zekify-FireTV-v$VERSION.apk" "Zekify-FireTV-v$VERSION.apk.sha256" --repo "$GITHUB_REPOSITORY" --clobber

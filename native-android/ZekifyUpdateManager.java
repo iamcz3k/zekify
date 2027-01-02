@@ -42,7 +42,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class ZekifyUpdateManager {
-    private static final String RELEASE_API = "https://api.github.com/repos/iamcz3k/zekify/releases?per_page=30";
+    private static final String RELEASE_API = "https://api.github.com/repos/iamcz3k/zekify/releases?per_page=100&page=1";
+    private static final String LATEST_RELEASE_API = "https://api.github.com/repos/iamcz3k/zekify/releases/latest";
     private static final String PREFS = "zekify_updates";
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
     private static volatile boolean installPromptVisible = false;
@@ -73,59 +74,73 @@ public final class ZekifyUpdateManager {
     private ZekifyUpdateManager() {}
 
     public static void check(Activity activity, CheckCallback callback) {
+        if (activity == null || callback == null || activity.isFinishing() || activity.isDestroyed()) return;
         IO.execute(() -> {
             Update update = null;
             String error = null;
             try {
-                JSONArray releases = getJsonArray(RELEASE_API);
-                String installed;
-                long installedBuildCode;
+                PackageInfo installedInfo = activity.getPackageManager()
+                    .getPackageInfo(activity.getPackageName(), 0);
+                String installedVersion = installedInfo.versionName == null ? "0.0.0" : installedInfo.versionName;
+                long installedBuildCode = getVersionCode(installedInfo);
+                boolean installedAlpha = ZekifyUpdateMetadata.isAlpha(
+                    installedVersion, installedVersion, false);
+
+                JSONArray releases;
                 try {
-                    PackageInfo info = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0);
-                    installed = info.versionName == null ? "0.0.0" : info.versionName;
-                    installedBuildCode = getVersionCode(info);
-                } catch (Exception e) {
-                    installed = "0.0.0";
-                    installedBuildCode = 0L;
+                    releases = getJsonArray(RELEASE_API);
+                } catch (Exception apiError) {
+                    // The unauthenticated GitHub REST API is rate-limited. Try its stable-release
+                    // endpoint, then the public Atom feed, which does not consume REST API quota.
+                    try {
+                        JSONObject latest = getJsonObject(LATEST_RELEASE_API);
+                        releases = new JSONArray().put(latest);
+                    } catch (Exception latestError) {
+                        Update feedUpdate = getLatestFromAtom(
+                            installedVersion, installedBuildCode, installedAlpha);
+                        update = feedUpdate;
+                        releases = null;
+                    }
                 }
 
-                String selectedVersion = "";
-                String selectedNotes = "";
-                String selectedApk = "";
-                String selectedChecksum = "";
-                long selectedBuildCode = installedBuildCode;
-
                 if (releases != null) {
+                    String selectedVersion = "";
+                    long selectedBuildCode = 0L;
+                    Update selected = null;
+                    String missingAssetVersion = "";
+                    String platformPrefix = platformAssetPrefix();
+
                     for (int releaseIndex = 0; releaseIndex < releases.length(); releaseIndex++) {
                         JSONObject release = releases.optJSONObject(releaseIndex);
                         if (release == null || release.optBoolean("draft", false)) continue;
 
-                        String releaseNotes = release.optString("body", "Bug fixes and improvements.");
-                        long candidateBuildCode = parseBuildCode(releaseNotes);
-
                         String tag = release.optString("tag_name", "").trim();
-                        String candidateVersion = tag.startsWith("v") ? tag.substring(1) : tag;
-                        String releaseName = release.optString("name", "").trim();
-                        if (releaseName.matches("(?i)^Zekify(?:\\s+TV)?\\s+\\d+\\.\\d+\\.\\d+.*$")) {
-                            candidateVersion = releaseName.replaceFirst("(?i)^Zekify(?:\\s+TV)?\\s+", "").trim();
-                        }
+                        String candidateVersion = ZekifyUpdateMetadata.normalizeTag(tag);
                         if (candidateVersion.isEmpty()) continue;
+                        String releaseName = release.optString("name", "");
+                        boolean candidateAlpha = ZekifyUpdateMetadata.isAlpha(
+                            tag, releaseName, release.optBoolean("prerelease", false));
 
-                        // Prefer the explicit build code when present. Older/manual releases may
-                        // omit it, so fall back to semantic version comparison instead of skipping.
-                        boolean candidateIsNewer = candidateBuildCode > 0L
-                            ? candidateBuildCode > installedBuildCode
-                            : compareVersions(candidateVersion, installed) > 0;
-                        if (!candidateIsNewer) continue;
-                        if (!selectedVersion.isEmpty()) {
-                            boolean newerThanSelected = candidateBuildCode > 0L && selectedBuildCode > 0L
+                        // Stable installations never move backwards onto an Alpha channel.
+                        // Alpha installations may move to a newer Alpha or graduate to Stable.
+                        if (!ZekifyUpdateMetadata.channelEligible(installedAlpha, candidateAlpha)) continue;
+
+                        String releaseNotes = release.optString("body", "Bug fixes and improvements.");
+                        long candidateBuildCode = ZekifyUpdateMetadata.parseBuildCode(releaseNotes);
+                        boolean newer = ZekifyUpdateMetadata.isNewer(
+                            candidateVersion, candidateBuildCode, installedVersion, installedBuildCode);
+                        if (!newer) continue;
+
+                        boolean beatsSelected = selectedVersion.isEmpty()
+                            || (candidateBuildCode > 0L && selectedBuildCode > 0L
                                 ? candidateBuildCode > selectedBuildCode
-                                : compareVersions(candidateVersion, selectedVersion) > 0;
-                            if (!newerThanSelected) continue;
-                        }
+                                : ZekifyUpdateMetadata.compareVersions(candidateVersion, selectedVersion) > 0);
+                        if (!beatsSelected) continue;
 
-                        String candidateApk = "";
-                        String candidateChecksum = "";
+                        String expectedApkName = ZekifyUpdateMetadata.expectedApkName(platformPrefix, tag);
+                        String expectedChecksumName = expectedApkName + ".sha256";
+                        String apkUrl = "";
+                        String checksumUrl = "";
                         JSONArray assets = release.optJSONArray("assets");
                         if (assets != null) {
                             for (int i = 0; i < assets.length(); i++) {
@@ -133,39 +148,139 @@ public final class ZekifyUpdateManager {
                                 if (asset == null) continue;
                                 String name = asset.optString("name", "").toLowerCase(Locale.ROOT);
                                 String url = asset.optString("browser_download_url", "");
-                                if (name.endsWith(".apk")) candidateApk = url;
-                                if (name.endsWith(".sha256") || name.endsWith(".sha256sum")) candidateChecksum = url;
+                                long size = asset.optLong("size", 0L);
+                                if (name.equals(expectedApkName) && size > 0L && isTrustedReleaseUrl(url)) apkUrl = url;
+                                if (name.equals(expectedChecksumName) && size > 0L && isTrustedReleaseUrl(url)) checksumUrl = url;
                             }
                         }
-                        if (candidateApk.isEmpty() || candidateChecksum.isEmpty()) continue;
 
                         selectedVersion = candidateVersion;
-                        selectedNotes = releaseNotes;
-                        selectedApk = candidateApk;
-                        selectedChecksum = candidateChecksum;
                         selectedBuildCode = candidateBuildCode;
+                        if (apkUrl.isEmpty()) {
+                            selected = null;
+                            missingAssetVersion = candidateVersion + " (APK asset missing)";
+                        } else if (checksumUrl.isEmpty()) {
+                            selected = null;
+                            missingAssetVersion = candidateVersion + " (checksum asset missing)";
+                        } else {
+                            selected = new Update(candidateVersion, candidateBuildCode, releaseNotes, apkUrl, checksumUrl);
+                            missingAssetVersion = "";
+                        }
+                    }
+
+                    if (selected != null) {
+                        update = selected;
+                    } else if (!missingAssetVersion.isEmpty()) {
+                        error = "A newer Zekify release was found (" + missingAssetVersion
+                            + "), but its verified download assets are unavailable. Please try again later.";
                     }
                 }
-
-                boolean selectedIsNewer = selectedBuildCode > 0L
-                    ? selectedBuildCode > installedBuildCode
-                    : !selectedVersion.isEmpty() && compareVersions(selectedVersion, installed) > 0;
-                if (!selectedApk.isEmpty() && !selectedChecksum.isEmpty() && selectedIsNewer) {
-                    update = new Update(selectedVersion, selectedBuildCode, selectedNotes, selectedApk, selectedChecksum);
-                }
             } catch (Exception e) {
-                error = e.getMessage() == null ? "Could not check for updates." : e.getMessage();
+                error = e.getMessage() == null ? "Could not check for updates. Please retry." : e.getMessage();
             }
 
             Update result = update;
             String failure = error;
             activity.runOnUiThread(() -> {
-                if (!activity.isFinishing()) {
+                if (!activity.isFinishing() && !activity.isDestroyed()) {
                     if (result != null) notifyUpdateAvailable(activity, result);
                     callback.onResult(result, failure);
                 }
             });
         });
+    }
+
+    private static boolean isTrustedReleaseUrl(String value) {
+        if (value == null || !value.startsWith("https://github.com/iamcz3k/zekify/releases/download/")) return false;
+        return value.indexOf('\n') < 0 && value.indexOf(' ') < 0;
+    }
+
+    private static String describeHttpError(Exception error) {
+        if (error == null || error.getMessage() == null) return "network error";
+        return error.getMessage();
+    }
+
+    private static Update getLatestFromAtom(String installedVersion, long installedBuildCode, boolean installedAlpha) throws Exception {
+        String xml = downloadText("https://github.com/iamcz3k/zekify/releases.atom");
+        java.util.regex.Matcher entries = java.util.regex.Pattern
+            .compile("(?is)<entry\\b.*?</entry>").matcher(xml);
+        while (entries.find()) {
+            String entry = entries.group();
+            java.util.regex.Matcher link = java.util.regex.Pattern
+                .compile("(?is)href=[\\\"']https://github\\.com/iamcz3k/zekify/releases/tag/([^\\\"']+)[\\\"']")
+                .matcher(entry);
+            if (!link.find()) continue;
+            String tag = link.group(1).trim();
+            boolean candidateAlpha = ZekifyUpdateMetadata.isAlpha(tag, "", false);
+            if (!ZekifyUpdateMetadata.channelEligible(installedAlpha, candidateAlpha)) continue;
+            String version = ZekifyUpdateMetadata.normalizeTag(tag);
+            if (ZekifyUpdateMetadata.compareVersions(version, installedVersion) <= 0) continue;
+
+            String prefix = platformAssetPrefix();
+            String fileName;
+            if (prefix.contains("firetv")) fileName = "Zekify-FireTV-v" + version + ".apk";
+            else if (prefix.contains("tv")) fileName = "Zekify-TV-v" + version + ".apk";
+            else fileName = "Zekify-v" + version + ".apk";
+            String base = "https://github.com/iamcz3k/zekify/releases/download/" + tag + "/";
+            String apkUrl = base + fileName;
+            String checksumUrl = apkUrl + ".sha256";
+            if (!isRemoteAssetAvailable(apkUrl) || !isRemoteAssetAvailable(checksumUrl)) {
+                throw new Exception("The latest stable release " + version + " is missing its APK or checksum asset.");
+            }
+            return new Update(version, 0L,
+                (candidateAlpha ? "Alpha" : "Stable") + " release discovered through GitHub's public release feed. The downloaded APK will be checked for package, version and checksum before installation.",
+                apkUrl, checksumUrl);
+        }
+        throw new Exception("The public GitHub release feed contains no published stable release.");
+    }
+
+    private static boolean isRemoteAssetAvailable(String address) throws Exception {
+        HttpURLConnection connection = (HttpURLConnection) new URL(address).openConnection();
+        connection.setRequestMethod("HEAD");
+        connection.setConnectTimeout(9000);
+        connection.setReadTimeout(12000);
+        connection.setInstanceFollowRedirects(true);
+        connection.setUseCaches(false);
+        connection.setRequestProperty("User-Agent", "Zekify TV-Android-Updater");
+        try {
+            int status = connection.getResponseCode();
+            long contentLength = connection.getHeaderFieldLong("Content-Length", -1L);
+            return status >= 200 && status < 300 && contentLength != 0L;
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    private static JSONObject getJsonObject(String address) throws Exception {
+        HttpURLConnection connection = (HttpURLConnection) new URL(address).openConnection();
+        connection.setConnectTimeout(9000);
+        connection.setReadTimeout(12000);
+        connection.setUseCaches(false);
+        connection.setRequestProperty("Accept", "application/vnd.github+json");
+        connection.setRequestProperty("Cache-Control", "no-cache");
+        connection.setRequestProperty("User-Agent", "Zekify TV-Android-Updater");
+        try {
+            int status = connection.getResponseCode();
+            InputStream stream = status >= 200 && status < 300
+                ? connection.getInputStream() : connection.getErrorStream();
+            String body = readResponse(stream);
+            if (status < 200 || status >= 300) {
+                throw new Exception("GitHub API HTTP " + status + ": " + body);
+            }
+            return new JSONObject(body);
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    private static String readResponse(InputStream input) throws Exception {
+        if (input == null) return "";
+        try (InputStream stream = input; ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[8192];
+            int count;
+            while ((count = stream.read(buffer)) != -1) output.write(buffer, 0, count);
+            return output.toString("UTF-8");
+        }
     }
 
     private static void notifyUpdateAvailable(Activity activity, Update update) {
@@ -206,36 +321,37 @@ public final class ZekifyUpdateManager {
         prefs.edit().putString("last_notified_version", update.notificationKey()).apply();
     }
 
-    private static int compareVersions(String left, String right) {
-        String[] a = left.replaceFirst("^[vV]", "").split("[.+-]");
-        String[] b = right.replaceFirst("^[vV]", "").split("[.+-]");
-        int length = Math.max(a.length, b.length);
-        for (int i = 0; i < length; i++) {
-            int x = i < a.length ? number(a[i]) : 0;
-            int y = i < b.length ? number(b[i]) : 0;
-            if (x != y) return Integer.compare(x, y);
-        }
-        return 0;
+    private static String platformAssetPrefix() {
+        String flavor = BuildConfig.FLAVOR == null ? "" : BuildConfig.FLAVOR.toLowerCase(Locale.ROOT);
+        if (flavor.contains("firetv")) return "zekify-firetv-";
+        if (flavor.equals("tv") || flavor.contains("tv")) return "zekify-tv-";
+        return "zekify-";
     }
 
-    private static int number(String value) {
-        try { return Integer.parseInt(value.replaceAll("[^0-9].*$", "")); }
-        catch (Exception ignored) { return 0; }
+    private static int compareVersions(String left, String right) {
+        return ZekifyUpdateMetadata.compareVersions(left, right);
     }
 
     private static JSONArray getJsonArray(String address) throws Exception {
         HttpURLConnection connection = (HttpURLConnection) new URL(address).openConnection();
         connection.setConnectTimeout(9000);
         connection.setReadTimeout(12000);
+        connection.setUseCaches(false);
         connection.setRequestProperty("Accept", "application/vnd.github+json");
+        connection.setRequestProperty("Cache-Control", "no-cache");
         connection.setRequestProperty("User-Agent", "Zekify TV-Android-Updater");
-        try (InputStream input = connection.getInputStream();
-             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-            byte[] buffer = new byte[8192];
-            int count;
-            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
-            return new JSONArray(output.toString("UTF-8"));
-        } finally { connection.disconnect(); }
+        try {
+            int status = connection.getResponseCode();
+            InputStream stream = status >= 200 && status < 300
+                ? connection.getInputStream() : connection.getErrorStream();
+            String body = readResponse(stream);
+            if (status < 200 || status >= 300) {
+                throw new Exception("GitHub API HTTP " + status + ": " + body);
+            }
+            return new JSONArray(body);
+        } finally {
+            connection.disconnect();
+        }
     }
 
     private static GradientDrawable rounded(Activity activity, int color, int radius) {
@@ -614,12 +730,7 @@ public final class ZekifyUpdateManager {
     }
 
     private static long parseBuildCode(String notes) {
-        if (notes == null) return 0L;
-        java.util.regex.Matcher matcher = java.util.regex.Pattern
-            .compile("(?im)^\\s*Build code\\s*:\\s*(\\d+)\\s*\\.?\\s*$").matcher(notes);
-        if (!matcher.find()) return 0L;
-        try { return Long.parseLong(matcher.group(1)); }
-        catch (NumberFormatException ignored) { return 0L; }
+        return ZekifyUpdateMetadata.parseBuildCode(notes);
     }
 
     // The Android package installer is the authority for signing-certificate compatibility.

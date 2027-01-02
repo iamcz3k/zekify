@@ -126,6 +126,10 @@ await writeFile(playerActivityPath, playerActivity);
 await copyFile("native-android/MatchReminderReceiver.java",root+"/MatchReminderReceiver.java");
 await copyFile("native-android/MatchReminderBootReceiver.java",root+"/MatchReminderBootReceiver.java");
 await copyFile("native-android/ZekifyUpdateManager.java",root+"/ZekifyUpdateManager.java");
+await copyFile("native-android/ZekifyUpdateMetadata.java",root+"/ZekifyUpdateMetadata.java");
+const testRoot = "android/app/src/test/java/" + pkg.replaceAll(".", "/");
+await mkdir(testRoot, {recursive:true});
+await copyFile("native-android/test/ZekifyUpdateMetadataTest.java", testRoot + "/ZekifyUpdateMetadataTest.java");
 await copyFile("native-android/LiveSourcePrefetchWorker.java",root+"/LiveSourcePrefetchWorker.java");
 await copyFile("native-android/LiveSourcePrefetch.java",root+"/LiveSourcePrefetch.java");
 
@@ -207,6 +211,27 @@ await writeFile(xmlRoot+"/zekify_file_paths.xml",'<?xml version="1.0" encoding="
 manifest=manifest.replace(/(<activity\b(?=[^>]*android:name="\.MainActivity")[^>]*?)android:theme="@style\/AppTheme\.NoActionBarLaunch"/, '$1android:theme="@style/Zekify.Splash"');
 manifest=manifest.replace(/(<activity\b(?=[^>]*android:name="\.MainActivity")[^>]*?)android:theme="@style\/AppTheme\.NoActionBar"/, '$1android:theme="@style/Zekify.Splash"');
 if (manifest.includes('android:name=".MainActivity"') && !manifest.includes('android:theme="@style/Zekify.Splash"')) throw new Error("Launcher activity is missing the AndroidX splash theme");
+
+// Android adaptive icons retain the existing full-colour logo as their foreground.
+// API 33 gets a separate alpha-only monochrome mask; pre-33 uses the v26 adaptive icon
+// and older Android versions keep the generated legacy PNG mipmaps.
+const iconRes = "android/app/src/main/res";
+for (const [source, destination] of [
+ ["native-android/res/drawable/zekify_launcher_foreground.xml", iconRes + "/drawable/zekify_launcher_foreground.xml"],
+ ["native-android/res/drawable/zekify_launcher_monochrome.xml", iconRes + "/drawable/zekify_launcher_monochrome.xml"],
+ ["native-android/res/mipmap-anydpi-v26/ic_launcher.xml", iconRes + "/mipmap-anydpi-v26/ic_launcher.xml"],
+ ["native-android/res/mipmap-anydpi-v26/ic_launcher_round.xml", iconRes + "/mipmap-anydpi-v26/ic_launcher_round.xml"],
+ ["native-android/res/mipmap-anydpi-v33/ic_launcher.xml", iconRes + "/mipmap-anydpi-v33/ic_launcher.xml"],
+ ["native-android/res/mipmap-anydpi-v33/ic_launcher_round.xml", iconRes + "/mipmap-anydpi-v33/ic_launcher_round.xml"],
+ ["native-android/res/values/zekify_launcher.xml", iconRes + "/values/zekify_launcher.xml"]
+]) {
+ await mkdir(destination.slice(0, destination.lastIndexOf("/")), {recursive:true});
+ await copyFile(source, destination);
+}
+manifest = manifest.replace(/<application\b([^>]*)>/, (match, attrs) => {
+ const clean = attrs.replace(/\sandroid:icon="[^"]*"/, "").replace(/\sandroid:roundIcon="[^"]*"/, "");
+ return '<application' + clean + ' android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round">';
+});
 await writeFile(manifestPath,manifest);
 const rootGradlePath="android/build.gradle";
 let rootGradle=await readFile(rootGradlePath,"utf8");
@@ -222,6 +247,7 @@ if(!gradle.includes("org.jetbrains.kotlin.android")&&!gradle.includes("kotlin-an
  else if(gradle.includes("plugins {"))gradle=gradle.replace("plugins {","plugins {\n    id 'org.jetbrains.kotlin.android' version '2.1.0'");
  else throw new Error("Could not enable Kotlin Android plugin");
 }
+if(!gradle.includes("junit:junit"))gradle=gradle.replace(/dependencies\s*\{/, 'dependencies {\n    testImplementation "junit:junit:4.13.2"');
 if(!gradle.includes("androidx.core:core-splashscreen"))gradle=gradle.replace(/dependencies\s*\{/, 'dependencies {\n    implementation "androidx.core:core-splashscreen:1.0.1"');
 if(!gradle.includes("androidx.media3:media3-exoplayer")) {
  gradle=gradle.replace(/dependencies\s*\{/, 'dependencies {\n    implementation "androidx.media3:media3-exoplayer:1.5.1"\n    implementation "androidx.media3:media3-exoplayer-hls:1.5.1"\n    implementation "androidx.media3:media3-ui:1.5.1"');

@@ -114,22 +114,6 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Zekify-v3.9.1.apk | tee apk-badging.txt
           grep -F "versionCode='400' versionName='3.9.1'" apk-badging.txt
           sha256sum Zekify-v3.9.1.apk > Zekify-v3.9.1.apk.sha256
-      - name: Restore exact canonical mobile APK from verified December 31 build
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p canonical-apk
-          gh run download 52876907120 --repo "$GITHUB_REPOSITORY" --name zekify-v3.9.1-apk --dir canonical-apk
-          test -s canonical-apk/Zekify-v3.9.1.apk
-          printf '%s  %s\n' "67cd2ca959e1c70312bde44584e0717425a4c587082e35320763fb902c31cd2d" "canonical-apk/Zekify-v3.9.1.apk" | sha256sum -c -
-          cp canonical-apk/Zekify-v3.9.1.apk Zekify-v3.9.1.apk
-          cp canonical-apk/Zekify-v3.9.1.apk.sha256 Zekify-v3.9.1.apk.sha256
-          test "$(stat -c %s Zekify-v3.9.1.apk)" = "17867394"
-      - name: Reverify restored canonical mobile APK
-        run: |
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs Zekify-v3.9.1.apk
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Zekify-v3.9.1.apk | grep -F "versionCode='400' versionName='3.9.1'"
-          printf '%s  %s\n' "67cd2ca959e1c70312bde44584e0717425a4c587082e35320763fb902c31cd2d" "Zekify-v3.9.1.apk" | sha256sum -c -
       - uses: actions/upload-artifact@v4
         with:
           name: zekify-v3.9.1-apk
