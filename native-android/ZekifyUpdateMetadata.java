@@ -57,6 +57,16 @@ final class ZekifyUpdateMetadata {
         catch (Exception ignored) { return 0L; }
     }
 
+    static boolean isNewer(String candidateVersion, long candidateCode, String installedVersion, long installedCode) {
+        return candidateCode > 0L && installedCode > 0L
+            ? candidateCode > installedCode
+            : compareVersions(candidateVersion, installedVersion) > 0;
+    }
+
+    static boolean channelEligible(boolean installedAlpha, boolean candidateAlpha) {
+        return installedAlpha || !candidateAlpha;
+    }
+
     static String expectedApkName(String prefix, String tag) {
         return (prefix == null ? "zekify-" : prefix)
             + "v" + normalizeTag(tag).toLowerCase(Locale.ROOT) + ".apk";
